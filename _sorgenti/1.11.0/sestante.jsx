@@ -678,7 +678,9 @@ const DEFAULT_CFG = {
   fixed: [],                 /* spese fisse: escono da un Fondo, da sole */
   accounts: [{ id: "a1", name: "Conto principale" }],
   backup: { last: null, since: null },
-  collapsed: { funds: false, stars: false },
+  collapsed: { funds: false, stars: false, invest: false, plan: true },   /* del dispositivo; plan: Piano del mese chiuso */
+  ui: { chart: true, panes: { past: true, present: true, future: true }, widths: null, histH: 1 },   /* plancia e grafici: del dispositivo */
+  log: [],                   /* Storia: le modifiche al Piano */
   startMode: "prop",         /* primo riempimento di nuovi Fondi e Stelle */
   hints: true,               /* nuvolette i */
   hide: false,               /* cifre oscurate */
@@ -778,14 +780,193 @@ const monthlyIncome = (cfg) => r2((cfg.incomes || []).filter((l) => {
     : recUnit(l) === "month" && recEvery(l) === 1);
 }).reduce((s, l) => s + (l.amount || 0), 0));
 
-const starAfter = (f) => (f.star && f.star.after === "keep" ? "keep" : "stop");
-const starStart = (f) => (f.star && f.star.start) || null;
-const startMonths = (f) => { const s = starStart(f); return s ? Math.max(0, monthsUntil(s)) : 0; };
 const backupDue = (b) => {
   if (!b) return false;
   if (b.last) return daysBetween(b.last, todayISO()) >= 90;
   return !!b.since && daysBetween(b.since, todayISO()) >= 30;
 };
+
+/* ==================== PIANO DI UN FONDO =================================
+   Ogni Fondo o Stella puo' avere un suo calendario delle ricariche:
+     plan: { from: "AAAA-MM" | null,          primo mese in cui riceve
+             pauses: [{ from, to }],          mesi senza ricarica (to null: senza fine)
+             over: { "AAAA-MM": importo } }   solo quel mese: 0 salta, altrimenti l'importo
+   Una sola funzione, planAmount, dice quanto riceve in un mese: la usano le
+   ricariche, le quote, le destinazioni e la previsione. L'eccezione di un
+   mese vince sulla pausa e sull'inizio, perche' e' la scelta piu' precisa. */
+const YM_RE = /^\d{4}-\d{2}$/;
+const ymAdd = (ym, n) => { const t = +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1) + n; return `${Math.floor(t / 12)}-${p2((t % 12) + 1)}`; };
+const ymGap = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
+const aMese = (ym) => (/^[aeiou]/.test(ymDash(ym)) ? "ad " : "a ") + ymDash(ym);
+const isComet = (f) => !!f && f.kind === "comet";
+const isOut = (f) => !!f && f.out === true;
+const incAuto = (l) => !l || l.auto !== false;
+const fundPlan = (f) => {
+  const p = (f && f.plan) || {};
+  const from = YM_RE.test(p.from || "") ? p.from : (f && f.star && f.star.start ? ymOf(f.star.start) : null);
+  const pauses = (Array.isArray(p.pauses) ? p.pauses : []).filter((x) => x && YM_RE.test(x.from || ""))
+    .map((x) => ({ from: x.from, to: YM_RE.test(x.to || "") && x.to >= x.from ? x.to : null }))
+    .sort((a, b) => a.from.localeCompare(b.from));
+  const over = {};
+  Object.entries(p.over && typeof p.over === "object" ? p.over : {}).forEach(([k, v]) => {
+    if (YM_RE.test(k) && v != null && isFinite(+v) && +v >= 0) over[k] = r2(+v); });
+  return { from, pauses, over };
+};
+const hasPlan = (f) => { const p = fundPlan(f); return !!p.from || p.pauses.length > 0 || Object.keys(p.over).length > 0; };
+/* stato del mese: k = "plain" | "before" (non ancora iniziato) | "pause" | "skip" | "over" */
+function planState(f, ym) {
+  const p = fundPlan(f);
+  if (p.over[ym] != null) return p.over[ym] <= 0.005 ? { k: "skip", v: 0 } : { k: "over", v: p.over[ym] };
+  if (p.from && ym < p.from) return { k: "before", v: 0, from: p.from };
+  const pause = p.pauses.find((x) => x.from <= ym && (!x.to || x.to >= ym));
+  if (pause) return { k: "pause", v: 0, pause };
+  return { k: "plain" };
+}
+/* quanto riceve nel mese ym un Fondo che di norma riceverebbe base */
+const planAmount = (f, ym, base) => { const s = planState(f, ym); return s.k === "plain" ? r2(base || 0) : s.v; };
+/* la pausa attiva nel mese (oggi, se non si dice altro), oppure null */
+const pauseNow = (f, ym) => { const s = planState(f, ym || ymOf(todayISO())); return s.k === "pause" ? s.pause : null; };
+const pauseLabel = (f, ym) => { const p = pauseNow(f, ym); return !p ? "" : p.to ? "fino " + aMese(p.to) : "in pausa"; };
+const starAfter = (f) => (f.star && f.star.after === "keep" ? "keep" : "stop");
+const starStart = (f) => fundPlan(f).from;
+const startMonths = (f) => { const s = starStart(f); return s ? Math.max(0, ymDiff(s)) : 0; };
+/* modifiche al calendario: rendono il nuovo plan, senza toccare il Fondo.
+   Le voci piu' vecchie di un anno si tolgono da sole. */
+const planClean = (p) => {
+  const lim = ymAdd(ymOf(todayISO()), -12);
+  const over = {}; Object.keys(p.over).sort().forEach((k) => { if (k >= lim) over[k] = p.over[k]; });
+  return { from: p.from || null, pauses: p.pauses.filter((x) => !x.to || x.to >= lim), over };
+};
+const planFrom = (f, ym) => planClean({ ...fundPlan(f), from: YM_RE.test(ym || "") ? ym : null });
+const planAddPause = (f, from, to) => {
+  const p = fundPlan(f);
+  if (!YM_RE.test(from || "")) return planClean(p);
+  let a = from, b = YM_RE.test(to || "") ? to : null;
+  if (b && b < a) { const x = a; a = b; b = x; }
+  /* una pausa che tocca o si sovrappone a un'altra diventa una sola */
+  const rest = [];
+  p.pauses.forEach((x) => {
+    const touch = (!b || x.from <= ymAdd(b, 1)) && (!x.to || ymAdd(x.to, 1) >= a);
+    if (!touch) { rest.push(x); return; }
+    if (x.from < a) a = x.from;
+    b = !b || !x.to ? null : (x.to > b ? x.to : b);
+  });
+  return planClean({ ...p, pauses: [...rest, { from: a, to: b }].sort((x, y) => x.from.localeCompare(y.from)) });
+};
+const planDelPause = (f, from) => { const p = fundPlan(f); return planClean({ ...p, pauses: p.pauses.filter((x) => x.from !== from) }); };
+/* v null toglie l'eccezione, 0 salta il mese, altrimenti e' l'importo di quel mese */
+const planSetOver = (f, ym, v) => {
+  const p = fundPlan(f), over = { ...p.over };
+  if (!YM_RE.test(ym || "")) return planClean(p);
+  if (v == null || v === "" || !isFinite(+v) || +v < 0) delete over[ym]; else over[ym] = r2(+v);
+  return planClean({ ...p, over });
+};
+const pauseText = (x) => (x.to ? `Pausa da ${ymDash(x.from)} ${aMese(x.to)}, riparte ${aMese(ymAdd(x.to, 1))}` : `Pausa da ${ymDash(x.from)}, senza una fine`);
+/* "In programma": inizio, pause ed eccezioni attive o future, in ordine di
+   mese. Quello che e' passato non compare piu'. */
+function planAgenda(f, today) {
+  const now = ymOf(today || todayISO()), p = fundPlan(f), out = [];
+  if (p.from && p.from > now) out.push({ kind: "from", ym: p.from, from: p.from, to: null, active: true,
+    text: `${f && f.rule && f.rule.kind === "percent" ? "Quota" : "Ricarica"} da ${ymDash(p.from)}` });
+  p.pauses.forEach((x) => {
+    if (x.to && x.to < now) return;
+    const active = x.from <= now;
+    out.push({ kind: "pause", ym: x.from, from: x.from, to: x.to, active,
+      text: !active ? pauseText(x) : x.to ? `In pausa fino ${aMese(x.to)}, riparte ${aMese(ymAdd(x.to, 1))}` : "In pausa, senza una fine" });
+  });
+  Object.keys(p.over).forEach((ym) => {
+    if (ym < now) return;
+    const v = p.over[ym], skip = v <= 0.005;
+    out.push({ kind: skip ? "skip" : "over", ym, from: ym, to: ym, amount: v, active: ym === now,
+      text: skip ? `Salta ${ymDash(ym)}` : `${eur(v)} solo ${aMese(ym)}` });
+  });
+  return out.sort((a, b) => a.ym.localeCompare(b.ym) || a.kind.localeCompare(b.kind));
+}
+const planAgendaAll = (cfg, today) => (cfg.funds || []).filter((f) => f.state !== "closed")
+  .map((f) => ({ f, items: planAgenda(f, today) })).filter((x) => x.items.length);
+
+/* ============================ STORIA ====================================
+   Registro delle modifiche al Piano: cfg.log, una riga per modifica
+   { id, at, kind, ref, text }, le ultime 300. kind: "fund" (creato, chiuso,
+   eliminato, rinominato, fuori conto), "amount" (assegnazione e traguardo),
+   "plan" (inizio, pause, eccezioni), "income", "fixed", "refill", "worth",
+   "note". ref e' il codice del Fondo (per le spese fisse quello del loro
+   Fondo) o dell'entrata. Le righe nascono da sole dal confronto fra il
+   Piano di prima e quello di dopo: logDiff. */
+const LOG_MAX = 300;
+const logLine = (kind, ref, text, at) => ({ id: nid(), at: at || new Date().toISOString(), kind, ref: ref || null, text });
+const logAdd = (cfg, lines) => (lines && lines.length ? { ...cfg, log: [...(cfg.log || []), ...lines].slice(-LOG_MAX) } : cfg);
+const logFor = (cfg, ref) => (cfg.log || []).filter((x) => !ref || x.ref === ref).slice().reverse();
+const giornoRic = (d) => (d === 0 ? "ultimo giorno del mese" : "giorno " + d);
+const ruleTxt = (f) => (isComet(f) ? "quota calcolata da sola" : f.rule && f.rule.kind === "percent" ? `${pctFmt(f.rule.value || 0)} delle entrate` : `${eur((f.rule && f.rule.value) || 0)} al mese`);
+const cadKey = (r) => JSON.stringify([recUnit(r), recEvery(r), recMonths(r), r.start || null, r.until || null, r.times || null, r.startYm || null, r.endYm || null]);
+const tipoDi = (f) => (isComet(f) ? "Cometa" : isOut(f) ? "Investimento" : f.star ? "Stella" : "Fondo");
+function logDiff(a, b) {
+  const out = [], add = (kind, ref, text) => out.push(logLine(kind, ref, text));
+  const byId = (l) => new Map((l || []).map((x) => [x.id, x]));
+  const fa = byId(a.funds), fb = byId(b.funds);
+  (b.funds || []).forEach((f) => {
+    const o = fa.get(f.id);
+    const T = tipoDi(f), fem = T === "Stella" || T === "Cometa";
+    if (!o) { add("fund", f.id, `${T} creat${fem ? "a" : "o"}: ${f.name}, ${f.star ? `traguardo ${eur(f.star.target || 0)}, ` : ""}${ruleTxt(f)}`); return; }
+    if (o.name !== f.name) add("fund", f.id, `${o.name}: ora si chiama ${f.name}`);
+    if ((o.state || "active") !== (f.state || "active")) add("fund", f.id, f.state === "closed" ? `${f.name}: chius${fem ? "a" : "o"}`
+      : f.state === "paused" ? `${f.name}: ricarica fermata` : o.state === "closed" ? `${f.name}: riapert${fem ? "a" : "o"}` : `${f.name}: ricarica ripresa`);
+    if (!isComet(f) && ((o.rule?.kind || "calendar") !== (f.rule?.kind || "calendar") || r2(o.rule?.value || 0) !== r2(f.rule?.value || 0)))
+      add("amount", f.id, `${f.name}: da ${ruleTxt(o)} a ${ruleTxt(f)}`);
+    if ((o.cap || "accumulate") !== (f.cap || "accumulate")) add("amount", f.id, `${f.name}: ${f.cap === "top" ? "la ricarica riporta all'importo" : "la ricarica si somma a quello che resta"}`);
+    if (!o.star && f.star) add("amount", f.id, `${f.name}: ora ha un traguardo di ${eur(f.star.target || 0)}`);
+    else if (o.star && !f.star) add("amount", f.id, `${f.name}: traguardo tolto`);
+    else if (o.star && f.star) {
+      if (r2(o.star.target || 0) !== r2(f.star.target || 0)) add("amount", f.id, `${f.name}: traguardo da ${eur(o.star.target || 0)} a ${eur(f.star.target || 0)}`);
+      if ((o.star.date || "") !== (f.star.date || "") && f.star.date) add("amount", f.id, `${f.name}: data del traguardo ${o.star.date ? `da ${ymDash(ymOf(o.star.date))} ` : ""}${aMese(ymOf(f.star.date))}`);
+      if (starAfter(o) !== starAfter(f)) add("amount", f.id, `${f.name}: al traguardo ${starAfter(f) === "keep" ? "continua a riempirsi" : "si ferma"}`);
+    }
+    if (isOut(o) !== isOut(f)) add("fund", f.id, `${f.name}: ${isOut(f) ? "ora è fuori conto" : "non è più fuori conto"}`);
+    const wo = o.worth ? r2(o.worth.v) : null, wf = f.worth ? r2(f.worth.v) : null;
+    if (wo !== wf) add("worth", f.id, wf == null ? `${f.name}: valore di oggi tolto` : `${f.name}: vale ${eur(wf)}`);
+    const po = fundPlan(o), pf = fundPlan(f);
+    if (po.from !== pf.from) add("plan", f.id, pf.from ? `${f.name}: ricarica da ${ymDash(pf.from)}` : `${f.name}: tolto il mese di inizio`);
+    const key = (x) => x.from + "/" + (x.to || "");
+    pf.pauses.filter((x) => !po.pauses.some((y) => key(y) === key(x))).forEach((x) => add("plan", f.id, `${f.name}: ${pauseText(x).replace(/^P/, "p")}`));
+    po.pauses.filter((x) => !pf.pauses.some((y) => key(y) === key(x)) && !pf.pauses.some((y) => y.from <= x.from && (!y.to || (x.to && y.to >= x.to))))
+      .forEach((x) => add("plan", f.id, `${f.name}: tolta la pausa da ${ymDash(x.from)}${x.to ? " " + aMese(x.to) : ""}`));
+    const lim = ymOf(todayISO());
+    Object.keys(pf.over).forEach((ym) => { if (po.over[ym] !== pf.over[ym]) add("plan", f.id, pf.over[ym] <= 0.005 ? `${f.name}: salta ${ymDash(ym)}` : `${f.name}: ${eur(pf.over[ym])} solo ${aMese(ym)}`); });
+    Object.keys(po.over).forEach((ym) => { if (pf.over[ym] == null && ym >= lim) add("plan", f.id, `${f.name}: tolta l'eccezione di ${ymDash(ym)}`); });
+  });
+  (a.funds || []).forEach((o) => { if (!fb.has(o.id)) { const T = tipoDi(o); add("fund", o.id, `${T} eliminat${T === "Stella" || T === "Cometa" ? "a" : "o"}: ${o.name}`); } });
+  const ia = byId(a.incomes), ib = byId(b.incomes);
+  (b.incomes || []).forEach((l) => {
+    const o = ia.get(l.id);
+    if (!o) { add("income", l.id, `Entrata stimata aggiunta: ${l.name}, ${eur(l.amount || 0)}${incAuto(l) ? "" : ", la registro io"}`); return; }
+    if (o.name !== l.name) add("income", l.id, `${o.name}: ora si chiama ${l.name}`);
+    if (r2(o.amount || 0) !== r2(l.amount || 0)) add("income", l.id, `${l.name}: stima da ${eur(o.amount || 0)} a ${eur(l.amount || 0)}`);
+    if ((o.active !== false) !== (l.active !== false)) add("income", l.id, `${l.name}: ${l.active === false ? "fermata" : "riattivata"}`);
+    if (incAuto(o) !== incAuto(l)) add("income", l.id, `${l.name}: ${incAuto(l) ? "ora si registra da sola" : "ora la registro io"}`);
+    if (cadKey(o) !== cadKey(l)) add("income", l.id, `${l.name}: ${recSummary(l)}`);
+    if (JSON.stringify(o.dest || []) !== JSON.stringify(l.dest || [])) add("income", l.id, `${l.name}: destinazione cambiata`);
+  });
+  (a.incomes || []).forEach((o) => { if (!ib.has(o.id)) add("income", o.id, `Entrata stimata eliminata: ${o.name}`); });
+  const xa = byId(a.fixed), xb = byId(b.fixed);
+  const inComet = (cfg, r) => isComet((cfg.funds || []).find((f) => f.id === r.fundId));
+  (b.fixed || []).forEach((r) => {
+    const o = xa.get(r.id), ref = r.fundId || r.id, com = inComet(b, r);
+    if (!o) { add("fixed", ref, `${com ? "Ricorrenza" : "Spesa fissa"} aggiunta: ${r.name}, ${eur(r.amount || 0)} ${recCadenza(r)}`); return; }
+    if (o.name !== r.name) add("fixed", ref, `${o.name}: ora si chiama ${r.name}`);
+    if (r2(o.amount || 0) !== r2(r.amount || 0)) add("fixed", ref, `${r.name}: da ${eur(o.amount || 0)} a ${eur(r.amount || 0)}`);
+    if ((o.active !== false) !== (r.active !== false)) add("fixed", ref, `${r.name}: ${r.active === false ? "fermata" : "riattivata"}`);
+    if ((o.auto !== false) !== (r.auto !== false)) add("fixed", ref, `${r.name}: ${r.auto === false ? "ora la spendo a mano" : "ora esce da sola"}`);
+    if (cadKey(o) !== cadKey(r)) add("fixed", ref, `${r.name}: ${recSummary(r)}`);
+    if ((o.fundId || null) !== (r.fundId || null) && r.fundId) add("fixed", ref, `${r.name}: ora esce da ${(b.funds || []).find((f) => f.id === r.fundId)?.name || "un altro Fondo"}`);
+  });
+  (a.fixed || []).forEach((o) => { if (!xb.has(o.id)) add("fixed", o.fundId || o.id, `${inComet(a, o) ? "Ricorrenza" : "Spesa fissa"} eliminata: ${o.name}`); });
+  const da = a.refill ? a.refill.day : 1, db = b.refill ? b.refill.day : 1;
+  if (da !== db) add("refill", null, `Giorno di ricarica: da ${giornoRic(da)} a ${giornoRic(db)}`);
+  return out;
+}
+/* il Piano di dopo, con in piu' le righe di Storia di cio' che e' cambiato */
+const withLog = (a, b) => logAdd(b, logDiff(a, b));
 
 /* ============================ PERSISTENZA ================================ */
 const archivio = {
@@ -866,8 +1047,8 @@ const cifra = {
    codice vince la modifica piu' recente, e un segno di eliminazione piu'
    recente della modifica la toglie. Occhio, spiegazioni, sezioni chiuse e
    promemoria del backup restano del dispositivo. */
-const SYNC_LISTS = [["f", "funds"], ["i", "incomes"], ["x", "fixed"], ["a", "accounts"]];
-const SYNC_LOCAL = ["hide", "hints", "collapsed", "backup"];
+const SYNC_LISTS = [["f", "funds"], ["i", "incomes"], ["x", "fixed"], ["a", "accounts"], ["l", "log"]];
+const SYNC_LOCAL = ["hide", "hints", "collapsed", "backup", "ui"];
 const syncEmpty = () => ({ upd: {}, gone: {}, cfgAt: 0 });
 const cfgShared = (cfg) => { const o = {}; Object.keys(cfg).sort().forEach((k) => {
   if (SYNC_LOCAL.includes(k) || SYNC_LISTS.some(([, l]) => l === k)) return; o[k] = cfg[k]; }); return o; };
@@ -907,6 +1088,8 @@ function mergeSync(L, R) {
   const remoteWins = (rm.cfgAt || 0) > (lm.cfgAt || 0);
   const cfg = { ...(remoteWins ? { ...L.cfg, ...cfgShared(R.cfg) } : L.cfg) };
   SYNC_LISTS.forEach(([p, l]) => { cfg[l] = pick(p, L.cfg[l], R.cfg[l]); });
+  /* la Storia resta in ordine di tempo e non supera il tetto */
+  cfg.log = cfg.log.map((x, i) => [x, i]).sort((a, b) => String(a[0].at || "").localeCompare(String(b[0].at || "")) || a[1] - b[1]).map((x) => x[0]).slice(-LOG_MAX);
   const mx = (a, b) => (!a ? b || null : !b ? a : a > b ? a : b);
   return { cfg, txs, lastPoint: mx(L.lastPoint, R.lastPoint), lastRefill: mx(L.lastRefill, R.lastRefill),
     sync: { upd, gone, cfgAt: Math.max(lm.cfgAt || 0, rm.cfgAt || 0) } };
@@ -1066,18 +1249,42 @@ function migrate(s) {
 
 /* Uno stato letto dal dispositivo o da un file diventa sempre uguale:
    valori mancanti riempiti, campi sbagliati riportati al sicuro. */
+/* Un Fondo scritto da una versione precedente: l'inizio di una Stella
+   (star.start, una data) diventa plan.from (un mese); un plan gia' presente
+   si rimette in forma. Chi non ha niente di nuovo resta com'e'. */
+function normFund(f) {
+  const old = f.star && f.star.start;
+  if (!old && !f.plan && !(isComet(f) && f.star)) return f;
+  const g = { ...f };
+  if (old || f.plan) g.plan = fundPlan(f);
+  if (old) g.star = { ...f.star, start: null };
+  if (isComet(f)) g.star = null;
+  return g;
+}
+const UI_H = [0, 1, 2];
+const normUi = (u) => {
+  const d = DEFAULT_CFG.ui, x = u && typeof u === "object" ? u : {};
+  const panes = { ...d.panes, ...(x.panes && typeof x.panes === "object" ? x.panes : {}) };
+  ["past", "present", "future"].forEach((k) => { panes[k] = panes[k] !== false; });
+  if (!panes.past && !panes.present && !panes.future) panes.present = true;
+  return { ...d, ...x, chart: x.chart !== false, panes,
+    widths: Array.isArray(x.widths) && x.widths.length === 3 && x.widths.every((w) => isFinite(+w) && +w > 0) ? x.widths.map((w) => +w) : null,
+    histH: UI_H.includes(x.histH) ? x.histH : d.histH };
+};
 function normState(s) {
   const c = s.cfg || {};
   return {
     cfg: { ...DEFAULT_CFG, ...c,
       horizon: HORIZONS.includes(c.horizon) ? c.horizon : 12,
       refill: { day: clamp(Math.round(c.refill?.day ?? 1), 0, 28) },
-      funds: Array.isArray(c.funds) ? c.funds : [],
+      funds: (Array.isArray(c.funds) ? c.funds : []).filter(Boolean).map(normFund),
       incomes: Array.isArray(c.incomes) ? c.incomes : [],
       fixed: Array.isArray(c.fixed) ? c.fixed : [],
       accounts: Array.isArray(c.accounts) && c.accounts.length ? c.accounts : DEFAULT_CFG.accounts,
       backup: { ...DEFAULT_CFG.backup, ...(c.backup || {}), since: c.backup?.since || s.lastPoint || todayISO() },
-      collapsed: { ...DEFAULT_CFG.collapsed, ...(c.collapsed || {}) } },
+      collapsed: { ...DEFAULT_CFG.collapsed, ...(c.collapsed || {}) },
+      ui: normUi(c.ui),
+      log: (Array.isArray(c.log) ? c.log : []).filter((x) => x && x.id && x.text).slice(-LOG_MAX) },
     txs: (Array.isArray(s.txs) ? s.txs : []).filter((t) => t && t.date && t.kind).map((t) => ({ ...t, id: t.id || nid(), amount: r2(+t.amount || 0) })),
     lastPoint: s.lastPoint || null,
     lastRefill: s.lastRefill || null,
@@ -1295,18 +1502,26 @@ function runEngine(txs, cfg) {
       log.push({ d: t.date, k: "point", v: t.amount, id: t.id });
     }
   }
-  const m = ymOf(todayISO());
-  const spentM = {}, refillM = {};
+  const today = todayISO(), m = ymOf(today);
+  /* spentM: speso nel mese di calendario; spentC: speso nel ciclo di
+     ricarica, dall'ultima ricarica (compresa) alla prossima (esclusa);
+     inBy: arrivato nel mese per ogni entrata stimata ("_" le altre) */
+  const cycle = refillWindow(cfg, today);
+  const spentM = {}, refillM = {}, spentC = {}, inBy = {};
   let inM = 0, outM = 0;
   txs.forEach((t) => {
+    if (t.kind === "out" && (!cycle.prev || t.date >= cycle.prev) && (!cycle.next || t.date < cycle.next)) spentC[t.fundId] = r2((spentC[t.fundId] || 0) + t.amount);
     if (ymOf(t.date) !== m) return;
     if (t.kind === "out") { spentM[t.fundId] = r2((spentM[t.fundId] || 0) + t.amount); outM = r2(outM + t.amount); }
-    else if (t.kind === "in") inM = r2(inM + t.amount);
+    else if (t.kind === "in") { inM = r2(inM + t.amount); const k = t.incomeId || "_"; inBy[k] = r2((inBy[k] || 0) + t.amount); }
     else if (t.kind === "mov" && t.dir === "fill") refillM[t.fundId] = r2((refillM[t.fundId] || 0) + t.amount);
   });
+  /* i Fondi fuori conto non sono soldi sui conti: stanno a parte (invested) */
   const active = cfg.funds.filter((f) => f.state !== "closed");
-  const inFunds = r2(active.reduce((s, f) => s + bal[f.id], 0));
-  return { bal, res, log: log.reverse(), spentM, refillM, inM, outM, inFunds, netWorth: r2(inFunds + res) };
+  const inFunds = r2(active.filter((f) => !isOut(f)).reduce((s, f) => s + bal[f.id], 0));
+  const invested = r2(active.filter(isOut).reduce((s, f) => s + bal[f.id], 0));
+  return { bal, res, log: log.reverse(), spentM, spentC, cycle: { prev: cycle.prev, next: cycle.next }, refillM, inM, outM, inBy,
+    inFunds, invested, netWorth: r2(inFunds + res) };
 }
 
 /* ==================== RICARICHE A CALENDARIO ============================ */
@@ -1330,23 +1545,132 @@ function refillDates(cfg, fromExclusive, toInclusive) {
   }
   return out;
 }
-function starCap(f, have, amount, date) {
+/* la ricarica del mese ym, e quante ricariche cadono fra due date (comprese) */
+const refillOn = (cfg, ym) => `${ym}-${p2(refillDay(cfg, daysInMonth(+ym.slice(0, 4), +ym.slice(5, 7) - 1)))}`;
+const refillCount = (cfg, a, b) => {
+  if (b < a) return 0;
+  let n = ymGap(ymOf(a), ymOf(b)) + 1;
+  if (refillOn(cfg, ymOf(a)) < a) n -= 1;
+  if (refillOn(cfg, ymOf(b)) > b) n -= 1;
+  return Math.max(0, n);
+};
+/* quanto ha gia' ricevuto ogni Fondo nel mese da ricariche, quote e
+   destinazioni: serve alle eccezioni "importo diverso", che fissano il
+   totale del mese */
+const monthGot = (txs, ym) => {
+  const o = {};
+  txs.forEach((t) => { if (t.kind === "mov" && t.dir === "fill" && (t.tag === "refill" || t.tag === "percent" || t.tag === "dest") && ymOf(t.date) === ym)
+    o[t.fundId] = r2((o[t.fundId] || 0) + t.amount); });
+  return o;
+};
+
+/* ============================ COMETA ====================================
+   Un solo Fondo speciale (kind "comet") che raccoglie le spese che tornano:
+   le sue voci sono spese fisse (fixed) che escono da lui, con unit "month",
+   every = ogni quanti mesi, start = la prima scadenza e auto (vero: esce da
+   sola; falso: la spendo a mano). La quota mensile non si scrive: si calcola.
+   E' la quota costante minima che fa trovare pronta ogni scadenza: per ogni
+   scadenza k, (somma delle scadenze fino a k meno il saldo) diviso le
+   ricariche che mancano a k; vale la piu' alta. */
+const COMET_LOOK = 60;   /* mesi di scadenze guardati in avanti */
+const cometOf = (cfg) => (cfg.funds || []).find((f) => isComet(f) && f.state !== "closed") || null;
+const cometRate = (r) => (recMonths(r) ? r2((r.amount || 0) * recMonths(r).length / 12)
+  : recUnit(r) === "month" ? r2((r.amount || 0) / recEvery(r))
+  : recUnit(r) === "week" ? r2((r.amount || 0) * 52 / 12 / recEvery(r)) : r2((r.amount || 0) * 30 / recEvery(r)));
+/* le scadenze fra due date (comprese), in ordine */
+function cometDues(cfg, from, to) {
+  const f = cometOf(cfg);
+  if (!f) return [];
+  const a = addDays(from, -1), out = [];
+  (cfg.fixed || []).filter((r) => r.fundId === f.id && r.active !== false && (r.amount || 0) > 0).forEach((r) => {
+    recDates(r, a, to).forEach((d) => out.push({ id: r.id, name: r.name, amount: r2(r.amount), date: d, auto: r.auto !== false }));
+  });
+  return out.sort((x, y) => x.date.localeCompare(y.date) || x.name.localeCompare(y.name));
+}
+/* bal: il saldo della Cometa; from: il giorno da cui si contano le scadenze
+   (il giorno della ricarica, oppure domani); dues: scadenze gia' calcolate.
+   Una scadenza che cade prima della prossima ricarica la paga il saldo. */
+function cometQuota(cfg, bal, from, dues) {
+  if (!cometOf(cfg)) return 0;
+  const lim = ymAdd(ymOf(from), COMET_LOOK) + "-31";
+  const list = (dues || cometDues(cfg, from, lim)).filter((d) => d.date >= from && d.date <= lim);
+  if (!list.length) return 0;
+  let r0 = refillOn(cfg, ymOf(from));
+  if (r0 < from) r0 = refillOn(cfg, ymAdd(ymOf(from), 1));
+  let have = Math.max(bal || 0, 0), sum = 0, q = 0;
+  list.forEach((d) => {
+    if (d.date < r0) { have = Math.max(0, r2(have - d.amount)); return; }
+    sum = r2(sum + d.amount);
+    q = Math.max(q, (sum - have) / Math.max(1, refillCount(cfg, r0, d.date)));
+  });
+  return q <= 0.005 ? 0 : Math.ceil(q * 100 - 1e-6) / 100;
+}
+/* le voci della Cometa, con la prossima scadenza e la quota a regime */
+function cometItems(cfg, today) {
+  const f = cometOf(cfg), t = today || todayISO();
+  if (!f) return [];
+  const far = ymAdd(ymOf(t), 121) + "-28";
+  return (cfg.fixed || []).filter((r) => r.fundId === f.id).map((r) => {
+    const auto = r.auto !== false;
+    const next = r.active === false ? null : recDates(r, auto ? t : addDays(t, -1), far)[0] || null;
+    return { r, id: r.id, name: r.name, amount: r2(r.amount || 0), every: recMonths(r) || recUnit(r) !== "month" ? null : recEvery(r),
+      cadenza: recCadenza(r), auto, active: r.active !== false, next, months: next ? ymGap(ymOf(t), ymOf(next)) : null, rate: cometRate(r) };
+  }).sort((a, b) => (a.next || "9").localeCompare(b.next || "9") || a.name.localeCompare(b.name));
+}
+/* tutto quello che serve alla scheda della Cometa */
+function cometInfo(cfg, E, today) {
+  const f = cometOf(cfg), t = today || todayISO();
+  if (!f) return null;
+  const items = cometItems(cfg, t), bal = (E && E.bal && E.bal[f.id]) || 0;
+  const dues = cometDues(cfg, addDays(t, 1), ymAdd(ymOf(t), 12) + "-31");
+  return { f, bal, items, dues, next: dues[0] || null,
+    quota: cometQuota(cfg, bal, addDays(t, 1)),
+    rate: r2(items.filter((x) => x.active).reduce((s, x) => s + x.rate, 0)),
+    year: r2(dues.reduce((s, d) => s + d.amount, 0)) };
+}
+/* una voce nuova: next e' la prossima scadenza, every ogni quanti mesi */
+const cometItem = (fundId, o, today) => {
+  const t = today || todayISO(), next = o.next || t;
+  return { id: o.id || nid(), name: String(o.name || "").trim() || "Ricorrenza", amount: r2(+o.amount || 0), fundId,
+    unit: "month", every: Math.max(1, Math.round(+o.every || 12)), months: null, start: next, until: o.until || null,
+    auto: o.auto !== false, active: true, lastApplied: next <= t ? addDays(t, -1) : t };
+};
+const cometFund = (o = {}) => ({ id: o.id || nid(), name: o.name || "Ricorrenze", icon: o.icon || "star", color: o.color || "#9A8FC4", kind: "comet",
+  rule: { kind: "calendar", value: 0 }, cap: "accumulate", state: "active", star: null, createdAt: todayISO() });
+
+/* ==================== INVESTIMENTI: FONDI FUORI CONTO ===================
+   Un Fondo "fuori conto" (out: true) si riempie come gli altri, ma i soldi
+   non sono piu' sui conti: il suo saldo e' il versato, non entra in "in
+   tutto" ne' nel Punto. worth: { v, at } e' il valore di oggi scritto a
+   mano, solo informativo. */
+function investSummary(cfg, E) {
+  const rows = (cfg.funds || []).filter((f) => isOut(f) && f.state !== "closed").map((f) => {
+    const paid = (E.bal && E.bal[f.id]) || 0, w = f.worth && isFinite(+f.worth.v) ? r2(+f.worth.v) : null;
+    return { f, paid, worth: w, at: w == null ? null : f.worth.at || null, gain: w == null ? null : r2(w - paid),
+      text: w == null ? `versato ${eur(paid)}` : `versato ${eur(paid)} - vale ${eur(w)}` };
+  });
+  const paid = r2(rows.reduce((s, x) => s + x.paid, 0)), worth = r2(rows.reduce((s, x) => s + (x.worth == null ? x.paid : x.worth), 0));
+  return { rows, paid, worth, gain: r2(worth - paid), any: rows.length > 0, valued: rows.some((x) => x.worth != null) };
+}
+function starCap(f, have, amount) {
   if (!f.star) return amount;
-  const s = starStart(f);
-  if (s && (date || todayISO()) < s) return 0;
   if (starAfter(f) === "keep") return amount;
   const room = r2(f.star.target - have);
   return room <= 0.005 ? 0 : r2(Math.min(amount, room));
 }
-function refillNeeds(cfg, bal, date) {
-  const needs = [];
+/* got: quanto ogni Fondo ha gia' ricevuto nel mese (monthGot); cometBal: il
+   saldo della Cometa prima di questa ricarica, se diverso da bal */
+function refillNeeds(cfg, bal, date, got, cometBal) {
+  const needs = [], ym = ymOf(date);
   cfg.funds.filter((f) => f.state === "active" && f.rule.kind === "calendar").forEach((f) => {
-    const target = r2(f.rule.value || 0);
+    const st = planState(f, ym);
+    if (st.k !== "plain" && st.k !== "over") return;
+    const target = st.k === "over" ? st.v : isComet(f) ? cometQuota(cfg, cometBal != null ? cometBal : bal[f.id] || 0, date) : r2(f.rule.value || 0);
     if (target <= 0) return;
     if (f.skipRefill && f.skipRefill === date) return;
     const have = Math.max(bal[f.id] || 0, 0);
-    let need = f.cap === "top" ? r2(Math.max(0, target - have)) : target;
-    need = starCap(f, bal[f.id] || 0, need, date);
+    let need = f.cap === "top" ? r2(Math.max(0, target - have)) : st.k === "over" ? r2(Math.max(0, target - ((got || {})[f.id] || 0))) : target;
+    need = starCap(f, bal[f.id] || 0, need);
     if (need > 0.005) needs.push({ id: f.id, need });
   });
   return needs;
@@ -1365,7 +1689,10 @@ function applyRefills(txs, cfg, lastRefill) {
   let short = 0;
   for (const d of dates) {
     const E = runEngine(work, cfg);
-    const needs = refillNeeds(cfg, E.bal, d);
+    /* la quota della Cometa si ricalcola a ogni ricarica, sul saldo di quel giorno */
+    const com = cometOf(cfg);
+    const cometBal = com ? runEngine(work.filter((t) => t.date < d || (t.date === d && (t.seq || 0) < 10)), cfg).bal[com.id] || 0 : null;
+    const needs = refillNeeds(cfg, E.bal, d, monthGot(work, ymOf(d)), cometBal);
     const tot = r2(needs.reduce((s, n) => s + n.need, 0));
     if (tot <= 0) continue;
     const avail = Math.max(E.res, 0);
@@ -1385,10 +1712,19 @@ function applyRefills(txs, cfg, lastRefill) {
    basta, tutto si riduce nella stessa proporzione. */
 const destOf = (cfg, l) => (l && Array.isArray(l.dest) ? l.dest : [])
   .filter((d) => d && d.pct > 0 && cfg.funds.some((f) => f.id === d.fundId && f.state === "active"));
-function destMoves(cfg, dest, amount, date, resAfter, bal, srcId) {
+/* Con il calendario del Fondo: niente prima dell'inizio, in pausa o nel mese
+   saltato; con un importo diverso per il mese, fino a quel totale. */
+const planNeed = (f, ym, base, got, fill) => {
+  const st = planState(f, ym);
+  if (st.k === "plain") return base;
+  if (st.k !== "over") return 0;
+  const room = r2(Math.max(0, st.v - ((got || {})[f.id] || 0)));
+  return fill ? room : Math.min(base, room);
+};
+function destMoves(cfg, dest, amount, date, resAfter, bal, srcId, got) {
   const needs = dest.map((d) => {
     const f = cfg.funds.find((x) => x.id === d.fundId);
-    return { id: d.fundId, need: f ? starCap(f, (bal || {})[f.id] || 0, r2((amount * d.pct) / 100), date) : 0 };
+    return { id: d.fundId, need: f ? starCap(f, (bal || {})[f.id] || 0, planNeed(f, ymOf(date), r2((amount * d.pct) / 100), got, false)) : 0 };
   }).filter((n) => n.need > 0.005);
   const tot = r2(needs.reduce((s, n) => s + n.need, 0));
   const avail = Math.max(resAfter, 0);
@@ -1399,16 +1735,86 @@ function destMoves(cfg, dest, amount, date, resAfter, bal, srcId) {
 /* un'entrata "di picco": fuori dal mese tipico, come una tredicesima */
 const isSpike = (cfg, l, amount) => { const m = monthlyIncome(cfg);
   return !destOf(cfg, l).length && ((recMonths(l) && recMonths(l).length < 12) || (m > 0 && amount > m * 1.5)); };
-function percentMoves(cfg, amount, date, resAfter, bal, srcId) {
+function percentMoves(cfg, amount, date, resAfter, bal, srcId, got) {
   const rules = cfg.funds.filter((f) => f.state === "active" && f.rule.kind === "percent");
   const needs = rules.map((f) => ({ id: f.id,
-    need: starCap(f, (bal || {})[f.id] || 0, r2((amount * (f.rule.value || 0)) / 100), date) }))
+    need: starCap(f, (bal || {})[f.id] || 0, planNeed(f, ymOf(date), r2((amount * (f.rule.value || 0)) / 100), got, true)) }))
     .filter((n) => n.need > 0.005);
   const tot = r2(needs.reduce((s, n) => s + n.need, 0));
   const avail = Math.max(resAfter, 0);
   const k = tot <= avail ? 1 : (avail > 0 ? avail / tot : 0);
   return needs.map((n, i) => ({ id: srcId ? `pc-${n.id}-${srcId}` : nid(), kind: "mov", dir: "fill", fundId: n.id,
     amount: r2(n.need * k), date, seq: 20 + i, tag: "percent" })).filter((t) => t.amount > 0.005);
+}
+
+/* Tutto quello che un'entrata muove quando arriva: prima le destinazioni
+   (dest), poi le quote % dei Fondi sul resto. work contiene gia' l'entrata. */
+function incomeMoves(cfg, work, tx, dest) {
+  const ym = ymOf(tx.date);
+  const E0 = runEngine(work, cfg);
+  const dm = dest && dest.length ? destMoves(cfg, dest, tx.amount, tx.date, E0.res, E0.bal, tx.id, monthGot(work, ym)) : [];
+  const w1 = dm.length ? [...work, ...dm] : work;
+  const E1 = dm.length ? runEngine(w1, cfg) : E0;
+  return [...dm, ...percentMoves(cfg, r2(tx.amount - dm.reduce((s, m) => s + m.amount, 0)), tx.date, E1.res, E1.bal, tx.id, monthGot(w1, ym))];
+}
+/* i movimenti nati da un'entrata (destinazioni e quote) */
+const linkedTo = (t, id) => t.kind === "mov" && (t.tag === "percent" || t.tag === "dest") && (t.id || "").endsWith("-" + id);
+
+/* ==================== ENTRATE STIMATE ED EFFETTIVE ======================
+   Ogni entrata stimata ha due modi (income.auto, vero se manca):
+     si registra da sola  nel suo giorno entra all'importo stimato; il
+                          movimento tiene la stima (tx.est) e per qualche
+                          giorno si puo' correggere o confermare (tx.ok);
+     la registro io       la stima resta una previsione, gli incassi veri si
+                          aggiungono a mano e si collegano alla voce (incomeId). */
+const INCOME_DAYS = 5;
+/* i dati del riquadro "Entrate del mese" */
+function incomeBox(cfg, txs, today) {
+  const t0 = today || todayISO(), ym = ymOf(t0);
+  const lOf = (id) => (cfg.incomes || []).find((l) => l.id === id) || null;
+  const auto = txs.filter((t) => t.kind === "in" && t.incomeId && t.est != null && !t.ok && t.date <= t0 && daysBetween(t.date, t0) <= INCOME_DAYS)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((t) => ({ tx: t, income: lOf(t.incomeId), name: lOf(t.incomeId)?.name || t.note || "Entrata", est: t.est, amount: t.amount, date: t.date,
+      left: INCOME_DAYS - daysBetween(t.date, t0) }));
+  const manual = (cfg.incomes || []).filter((l) => !incAuto(l) && incomeOn(l, ym)).map((l) => {
+    const mine = txs.filter((t) => t.kind === "in" && t.incomeId === l.id && ymOf(t.date) === ym);
+    const est = r2((l.amount || 0) * recCountIn(l, ym)), got = r2(mine.reduce((s, t) => s + t.amount, 0));
+    return { income: l, name: l.name, est, got, left: r2(Math.max(0, est - got)), p: est > 0 ? clamp(got / est, 0, 1) : got > 0 ? 1 : 0,
+      done: est > 0 && got >= est - 0.005, txs: mine, text: `arrivati ${eur(got)} di ${eur(est)} stimati` };
+  }).filter((x) => x.est > 0.005 || x.got > 0.005);
+  return { auto, manual, show: auto.length + manual.length > 0 };
+}
+/* Mese in corso: per ogni entrata conta il maggiore fra arrivato e stima.
+   inBy viene dal motore (E.inBy). val = somma dei maggiori piu' le entrate
+   non previste (extra). */
+function incomeNow(cfg, inBy) {
+  const ym = ymOf(todayISO()), est = incomeByAt(cfg, ym), by = {}, got0 = inBy || {};
+  let e = 0, g = 0, v = 0;
+  (cfg.incomes || []).forEach((l) => {
+    const x = { est: est[l.id] || 0, got: got0[l.id] || 0 };
+    x.val = Math.max(x.est, x.got); by[l.id] = x;
+    e = r2(e + x.est); g = r2(g + x.got); v = r2(v + x.val);
+  });
+  const known = new Set((cfg.incomes || []).map((l) => l.id));
+  const extra = r2(Object.entries(got0).reduce((s, [k, a]) => s + (known.has(k) ? 0 : a), 0));
+  return { by, est: e, got: r2(g + extra), extra, val: r2(v + extra) };
+}
+/* "Correggi": l'entrata prende l'importo vero. La differenza resta in
+   Riserva (e' li' che entra), destinazioni e quote si rifanno sull'importo
+   vero. La stima con cui era nata resta scritta (est). */
+function fixIncome(cfg, txs, txId, amount) {
+  const old = txs.find((t) => t.id === txId && t.kind === "in");
+  if (!old) return null;
+  const v = r2(+amount || 0);
+  const was = txs.filter((t) => linkedTo(t, txId));
+  const l = (cfg.incomes || []).find((x) => x.id === old.incomeId) || null;
+  /* la rotta: quella dell'entrata; se non ne ha, le parti date quella volta */
+  let dest = destOf(cfg, l);
+  if (!dest.length && old.amount > 0) dest = destOf(cfg, { dest: was.filter((t) => t.tag === "dest").map((t) => ({ fundId: t.fundId, pct: (t.amount / old.amount) * 100 })) });
+  const tx = { ...old, amount: v, est: old.est != null ? old.est : old.amount, ok: true };
+  const work = txs.filter((t) => t.id !== txId && !linkedTo(t, txId)).concat([tx]);
+  const moves = v > 0.005 ? incomeMoves(cfg, work, tx, dest) : [];
+  return { txs: [...work, ...moves], tx, moves, was, est: tx.est, diff: r2(v - old.amount), income: l };
 }
 
 /* ================= COSE CHE GIRANO DA SOLE ==============================
@@ -1429,15 +1835,15 @@ function applyAutomatic(txs, cfg, lastRefill) {
     for (const d of recDates(r, from, today)) {
       if (!incomeOn(r, ymOf(d))) { r.lastApplied = d; continue; }
       r.lastApplied = d;
+      /* "La registro io": la stima resta una previsione, la data passa e basta */
+      if (!incAuto(r)) { changed = true; continue; }
       const id = `in-${r.id}-${d}`;
       if (ids.has(id)) continue;
       changed = true; ids.add(id);
-      work.push({ id, kind: "in", amount: r.amount, date: d, incomeId: r.id, note: r.name, seq: 1 });
-      const E0 = runEngine(work, cfg);
-      const dm = destMoves(cfg, destOf(cfg, r), r.amount, d, E0.res, E0.bal, id);
-      dm.forEach((mv) => { if (!ids.has(mv.id)) { ids.add(mv.id); work.push(mv); } });
-      const E1 = dm.length ? runEngine(work, cfg) : E0;
-      percentMoves(cfg, r2(r.amount - dm.reduce((s, m) => s + m.amount, 0)), d, E1.res, E1.bal, id).forEach((mv) => { if (!ids.has(mv.id)) { ids.add(mv.id); work.push(mv); } });
+      /* est: la stima con cui e' nata, per poterla confrontare con l'arrivato */
+      const tx = { id, kind: "in", amount: r.amount, est: r.amount, date: d, incomeId: r.id, note: r.name, seq: 1 };
+      work.push(tx);
+      incomeMoves(cfg, work, tx, destOf(cfg, r)).forEach((mv) => { if (!ids.has(mv.id)) { ids.add(mv.id); work.push(mv); } });
       born.push({ k: "in", name: r.name, v: r.amount, txId: id, incomeId: r.id, spike: isSpike(cfg, r, r.amount) });
       r.lastApplied = d;
     }
@@ -1447,6 +1853,8 @@ function applyAutomatic(txs, cfg, lastRefill) {
     const from = r.lastApplied || today;
     for (const d of recDates(r, from, today)) {
       r.lastApplied = d;
+      /* "spendo a mano": la scadenza passa, la spesa la registra chi usa l'app */
+      if (r.auto === false) { changed = true; continue; }
       const id = `fx-${r.id}-${d}`;
       if (ids.has(id)) continue;
       changed = true; ids.add(id);
@@ -1544,11 +1952,22 @@ function buildForecast(cfg, E, horizon) {
     });
     return (destCache[key] = o);
   };
-  const monthly = (f, ym) => {
+  /* Cometa: scadenze da domani in avanti; la quota "di adesso" e' quella
+     che prenderebbe la prossima ricarica */
+  const today = todayISO(), tomorrow = addDays(today, 1);
+  const comet = act.find(isComet) || null;
+  const dues = comet ? cometDues(cfg, tomorrow, ymAdd(ymAt(H), COMET_LOOK) + "-31") : [];
+  const cometNow = comet ? cometQuota(cfg, E.bal[comet.id] || 0, tomorrow, dues) : 0;
+  /* quanto riceve un Fondo: senza mese e' il mese tipico; con il mese conta
+     anche il suo calendario (inizio, pause, eccezioni). q: quota della Cometa
+     gia' calcolata sul saldo simulato */
+  const monthly = (f, ym, q) => {
     const ds = destAt(ym)[f.id] || 0;
-    if (f.rule.kind !== "percent") return r2((f.rule.value || 0) + ds);
-    const base = (ym ? incomeOf(cfg, ym) : income) - destAt(ym)._tot;
-    return r2((base * (f.rule.value || 0)) / 100 + ds);
+    let v;
+    if (isComet(f)) v = r2((q != null ? q : cometNow) + ds);
+    else if (f.rule.kind !== "percent") v = r2((f.rule.value || 0) + ds);
+    else v = r2((((ym ? incomeOf(cfg, ym) : income) - destAt(ym)._tot) * (f.rule.value || 0)) / 100 + ds);
+    return ym ? planAmount(f, ym, v) : v;
   };
   const totalRefill = r2(act.reduce((s, f) => s + monthly(f), 0));
   const spendRefill = r2(act.filter((f) => !f.star && f.rule.kind === "calendar").reduce((s, f) => s + monthly(f), 0));
@@ -1562,33 +1981,58 @@ function buildForecast(cfg, E, horizon) {
   act.forEach((f) => { if (f.star) dl[f.id] = monthsUntil(f.star.date); });
   const starAdd = (f, m, have) => {
     let a = monthly(f, ymAt(m));
-    if (m < startMonths(f)) a = 0;
-    else if (starAfter(f) === "stop") { const room = r2(f.star.target - have); a = room <= 0.005 ? 0 : r2(Math.min(a, room)); }
+    if (starAfter(f) === "stop") { const room = r2(f.star.target - have); a = room <= 0.005 ? 0 : r2(Math.min(a, room)); }
     return a;
   };
   let resNegAt = null;
   act.forEach((f) => { if (f.star && (E.bal[f.id] || 0) >= f.star.target - 0.005) arrive[f.id] = 0; });
-  months.push({ ym: ymAt(0), m: 0, label: ymAxis(ymAt(0), true), res, net, perFund: { ...bal }, add: {},
-    inc: incomeOf(cfg, ymAt(0)), incBy: incomeByAt(cfg, ymAt(0)) });
+  /* mese in corso: per ogni entrata il maggiore fra arrivato e stima */
+  const now = incomeNow(cfg, E.inBy);
+  const nowBy = {}; Object.keys(now.by).forEach((k) => { nowBy[k] = now.by[k].val; });
+  const ym0 = ymAt(0);
+  const st0 = {}; act.forEach((f) => { const s = planState(f, ym0); if (s.k !== "plain") st0[f.id] = s.k; });
+  months.push({ ym: ym0, m: 0, label: ymAxis(ym0, true), res, net, perFund: { ...bal }, add: {},
+    inc: now.val, incBy: nowBy, st: st0, due: comet ? { [comet.id]: dues.filter((d) => ymOf(d.date) === ym0) } : {} });
   for (let m = 1; m <= H; m++) {
-    const add = {};
-    let outflow = 0, spent = 0;
+    const add = {}, st = {}, due = {};
+    let outflow = 0, spent = 0, cover = 0;
     const ym = ymAt(m);
     const inc = incomeOf(cfg, ym);
     const incBy = incomeByAt(cfg, ym);
     act.forEach((f) => {
+      const ps = planState(f, ym);
+      if (ps.k !== "plain") st[f.id] = ps.k;
+      if (isComet(f)) {
+        /* le scadenze tolgono l'importo dalla Cometa: prima quelle che cadono
+           prima della ricarica (e quelle rimaste del mese in corso), poi la
+           quota ricalcolata, poi le altre. Se manca, copre la Riserva. */
+        const rd = refillOn(cfg, ym);
+        const mine = dues.filter((d) => ymOf(d.date) === ym);
+        const early = mine.filter((d) => d.date < rd).concat(m === 1 ? dues.filter((d) => ymOf(d.date) === ym0) : []);
+        const pay = (list) => list.forEach((d) => {
+          const c = r2(Math.max(0, d.amount - Math.max(bal[f.id], 0)));
+          bal[f.id] = r2(bal[f.id] - (d.amount - c)); cover = r2(cover + c); spent = r2(spent + d.amount);
+        });
+        pay(early);
+        const a = monthly(f, ym, cometQuota(cfg, bal[f.id], rd, dues));
+        add[f.id] = a; outflow = r2(outflow + a); bal[f.id] = r2(bal[f.id] + a);
+        pay(mine.filter((d) => d.date >= rd));
+        if (mine.length) due[f.id] = mine;
+        return;
+      }
       const a = f.star ? starAdd(f, m, bal[f.id]) : monthly(f, ym);
       add[f.id] = a;
       outflow = r2(outflow + a);
-      if (f.star || f.rule.kind === "percent") bal[f.id] = r2(bal[f.id] + a);
+      if (isOut(f)) { bal[f.id] = r2(bal[f.id] + a); spent = r2(spent + a); }   /* versato: esce dai conti */
+      else if (f.star || f.rule.kind === "percent") bal[f.id] = r2(bal[f.id] + a);
       else { bal[f.id] = f.cap === "top" ? Math.max(bal[f.id], a) : a; spent = r2(spent + a); }
       if (f.star && arrive[f.id] == null && bal[f.id] >= f.star.target - 0.005) arrive[f.id] = m;
       if (f.star && m === dl[f.id]) atDl[f.id] = bal[f.id];
     });
-    res = r2(res + inc - outflow);
+    res = r2(res + inc - outflow - cover);
     net = r2(net + inc - spent);
     if (res < -0.005 && resNegAt == null) resNegAt = m;
-    months.push({ ym, m, label: ymAxis(ym), res, net, perFund: { ...bal }, add, inc, incBy });
+    months.push({ ym, m, label: ymAxis(ym), res, net, perFund: { ...bal }, add, inc, incBy, st, due });
   }
   /* le Stelle che non arrivano entro l'orizzonte: la stessa simulazione va
      avanti, solo per loro, cosi' l'arrivo conta anche le entrate destinate */
@@ -1606,9 +2050,11 @@ function buildForecast(cfg, E, horizon) {
   const stars = act.filter((f) => f.star).map((f) => {
     const have = E.bal[f.id] || 0;
     const need = Math.max(0, r2(f.star.target - have));
+    /* per: la quota del mese prossimo; se quel mese e' fermo (pausa, salto), il ritmo e' quello tipico */
     const per = monthly(f, ymAt(1));
+    const rate = per > 0 ? per : monthly(f);
     const start = startMonths(f);
-    const monthsNeed = need <= 0 ? 0 : (per > 0 ? start + Math.ceil(need / per) : Infinity);
+    const monthsNeed = need <= 0 ? 0 : (rate > 0 ? start + Math.ceil(need / rate) : Infinity);
     /* monthsNeed e' una stima a quota costante (serve solo al testo "ci vogliono N mesi");
        in tempo o in ritardo si decide sull'arrivo simulato, lo stesso che si legge in "arriva a..." */
     const arriveM = arrive[f.id] != null ? arrive[f.id] : monthsNeed === Infinity ? Infinity : Math.max(monthsNeed, FAR + 1);
@@ -1629,7 +2075,8 @@ function buildForecast(cfg, E, horizon) {
       : recUnit(r) === "week" ? r2(r.amount * 52 / 12 / recEvery(r)) : r2(r.amount * 30 / recEvery(r));
     fixedBy[r.fundId] = r2((fixedBy[r.fundId] || 0) + per);
   });
-  return { months, series, stars, resDelta, totalRefill, spendRefill, income, resNegAt, monthly, H, act, fixedBy };
+  return { months, series, stars, resDelta, totalRefill, spendRefill, income, resNegAt, monthly, H, act, fixedBy,
+    now, arrive, comet: comet ? { f: comet, quota: cometNow, dues } : null };
 }
 const monthsWord = (n) => (n === 1 ? "un mese" : `${n} mesi`);
 const FAR = 120;
@@ -2455,6 +2902,37 @@ function avgOf(flows, n, gran) {
   const k = UNIT_DAYS[gran] / days;
   return { key: "avg", inv: r2(inv * k), outv: r2(outv * k), k, clipped: first > start0,
     test: (d) => d >= start && d <= today };
+}
+/* Media del Passato (1.11): solo periodi completi, escluso quello in corso,
+   nella stessa unita' del grafico. gran "w": ultime n settimane (da lunedi'
+   a domenica); "m": ultimi n mesi; "y": ultimi n anni. Un periodo conta solo
+   se e' tutto dentro lo storico: quello del primo movimento conta se il
+   movimento cade nel suo primo giorno. Rende la media per periodo (inv,
+   outv), su quanti periodi (n) e fra quali date. Per gli anni, senza un
+   anno completo, rende la proiezione annua: media mensile per 12 (proj
+   vero, label "proiezione annua"). null se non c'e' nemmeno un periodo. */
+const AVG_OPTS = { w: [4, 8, 13, 26], m: [3, 6, 12, 24], y: [1, 2, 3, 5] };
+function avgPast(flows, gran, n, today) {
+  const t0 = today || todayISO();
+  const first = flows.reduce((m, t) => (!m || t.date < m ? t.date : m), null);
+  if (!first) return null;
+  const g = gran === "w" || gran === "y" ? gran : "m";
+  const want = Math.max(1, Math.round(n || AVG_OPTS[g][0]));
+  /* i periodi completi, dal piu' recente indietro: [inizio, fine] */
+  const per = [];
+  if (g === "w") { let a = addDays(mondayOf(t0), -7); for (let i = 0; i < want && a >= first; i++, a = addDays(a, -7)) per.push([a, addDays(a, 6)]); }
+  else if (g === "m") { let ym = ymAdd(ymOf(t0), -1); for (let i = 0; i < want && `${ym}-01` >= first; i++, ym = ymAdd(ym, -1)) per.push([`${ym}-01`, monthEnd(ym)]); }
+  else { let y = +t0.slice(0, 4) - 1; for (let i = 0; i < want && `${y}-01-01` >= first; i++, y -= 1) per.push([`${y}-01-01`, `${y}-12-31`]); }
+  if (!per.length) {
+    if (g !== "y") return null;
+    const m = avgPast(flows, "m", 12, t0);
+    return m && { ...m, gran: "y", inv: r2(m.inv * 12), outv: r2(m.outv * 12), asked: want, proj: true, months: m.n, n: 0, label: "proiezione annua" };
+  }
+  const from = per[per.length - 1][0], to = per[0][1];
+  let inv = 0, outv = 0;
+  flows.forEach((t) => { if (t.date < from || t.date > to) return; if (t.kind === "in") inv += t.amount; else if (t.kind === "out") outv += t.amount; });
+  return { key: "avg", gran: g, inv: r2(inv / per.length), outv: r2(outv / per.length), n: per.length, asked: want, short: per.length < want,
+    from, to, proj: false, label: AVG_WORD[g].toLowerCase(), test: (d) => d >= from && d <= to };
 }
 const PastView = ({ cfg, txs, open }) => {
   const [view, setView] = useState("cat");
@@ -3470,6 +3948,111 @@ const buildDistribution = (cfg, F, E, txs) => {
   const net = (c) => (c.kind === "plan" ? c.m.net : endBal[c.ym].net);
   return { cols, incomes, funds, stars, moved, cell, plan, planTotInc, planTotOut, totInc, totOut, res, net };
 };
+/* ===================== MESE PER MESE (1.11) =============================
+   I dati della tabella, senza disegnarla. Colonne: i mesi passati che hanno
+   movimenti (kind "past", effettivo), il mese in corso ("now", effettivo e
+   pianificato), i mesi del Piano ("plan"). Gruppi: Entrate, Ai Fondi, Alle
+   Stelle (con la Cometa), Investimenti (i Fondi fuori conto, se ci sono).
+   Effettivo: per un'entrata l'arrivato; per un Fondo lo speso (in put il
+   ricevuto); per Stelle e Investimenti il messo da parte netto (in spent le
+   spese). Piano: quanto riceve nel mese, con pause ed eccezioni.
+   Ogni cella: { v, plan, marks, note, due }; nel mese in corso v e'
+   l'effettivo e plan il pianificato (per le entrate val e' il maggiore fra
+   arrivato e stima). marks: "pause", "from" (non ancora iniziato), "skip",
+   "over" (importo diverso), "done" (traguardo raggiunto), "due" (scadenza
+   di una ricorrenza, con l'elenco in due). */
+const MONTH_MARKS = { pause: "Pausa", from: "Non ancora iniziato", skip: "Mese saltato", over: "Importo diverso solo quel mese",
+  done: "Traguardo raggiunto", due: "Scadenza di una ricorrenza" };
+function buildMonths(cfg, F, E, txs, opt) {
+  const nPast = (opt && opt.past) || 12;
+  const now = ymAt(0);
+  const firstYm = txs.reduce((m, t) => (!m || t.date < m ? t.date : m), null);
+  const past = Array.from({ length: nPast }, (_, i) => ymAt(i - nPast)).filter((ym) => firstYm && ym >= ymOf(firstYm));
+  const fOf = (id) => cfg.funds.find((x) => x.id === id) || null;
+  const cls = (f) => (isOut(f) ? "invest" : f.star || isComet(f) ? "stars" : "funds");
+  const hist = {};
+  [...past, now].forEach((ym) => { hist[ym] = { inc: {}, spent: {}, put: {} }; });
+  const bump = (o, k, v) => { o[k] = r2((o[k] || 0) + v); };
+  txs.forEach((t) => {
+    const h = hist[ymOf(t.date)]; if (!h) return;
+    if (t.kind === "in") bump(h.inc, t.incomeId && cfg.incomes.some((l) => l.id === t.incomeId) ? t.incomeId : "_", t.amount);
+    else if (t.kind === "out") bump(h.spent, t.fundId && fOf(t.fundId) ? t.fundId : RES_KEY, t.amount);
+    else if (t.kind === "mov" && t.dir === "fill") { if (!t.boot) bump(h.put, t.fundId, t.amount); }
+    else if (t.kind === "mov" && t.dir === "empty") bump(h.put, t.fundId, -t.amount);
+    else if (t.kind === "mov" && t.dir === "xfer") { bump(h.put, t.fundId, t.amount); bump(h.put, t.fromFundId, -t.amount); }
+  });
+  const endBal = {};
+  past.forEach((ym) => { const lim = monthEnd(ym); const R = runEngine(txs.filter((t) => t.date <= lim), cfg); endBal[ym] = { res: R.res, net: R.netWorth }; });
+  endBal[now] = { res: E.res, net: E.netWorth };
+  const cols = [
+    ...past.map((ym) => ({ ym, kind: "past", label: ymDash(ym), sub: "effettivo" })),
+    { ym: now, kind: "now", label: ymDash(now), sub: "in corso" },
+    ...F.months.slice(1).map((m) => ({ ym: m.ym, kind: "plan", label: ymDash(m.ym), sub: "piano", m })),
+  ];
+  const used = (k, id) => [...past, now].some((ym) => Math.abs(hist[ym][k][id] || 0) > 0.005);
+  /* righe: le voci attive, piu' quelle ferme o chiuse che hanno storia nei mesi mostrati */
+  const incRows = cfg.incomes.filter((l) => l.active !== false || used("inc", l.id)).map((l) => ({ id: l.id, name: l.name, icon: l.icon, color: colOf(l), income: l }));
+  if (used("inc", "_")) incRows.push({ id: "_", name: "Entrate extra", icon: "salary", color: null, income: null });
+  const fundRows = { funds: [], stars: [], invest: [] };
+  cfg.funds.forEach((f) => {
+    const live = F.act.some((x) => x.id === f.id);
+    if (!live && !used("spent", f.id) && !used("put", f.id)) return;
+    fundRows[cls(f)].push({ id: f.id, name: f.name, icon: f.icon, color: colOf(f), f, live });
+  });
+  if (used("spent", RES_KEY)) fundRows.funds.push({ id: RES_KEY, name: "Dalla Riserva", icon: "wallet", color: null, f: null, live: false });
+  const legend = new Set();
+  const dueNow = F.comet ? cometDues(cfg, `${now}-01`, monthEnd(now)) : [];
+  const fundCell = (row, c, key) => {
+    const f = row.f, marks = [];
+    let note = "", due = null;
+    if (f && row.live && c.kind !== "past") {
+      const s = planState(f, c.ym);
+      if (s.k === "pause") { marks.push("pause"); note = s.pause.to ? `Pausa fino ${aMese(s.pause.to)}` : "In pausa"; }
+      else if (s.k === "before") { marks.push("from"); note = `Comincia ${aMese(s.from)}`; }
+      else if (s.k === "skip") { marks.push("skip"); note = "Questo mese salta"; }
+      else if (s.k === "over") { marks.push("over"); note = `Solo questo mese: ${eur(s.v)}`; }
+      const at = F.arrive[f.id];
+      if (f.star && at != null && (c.kind === "now" ? at === 0 : c.m.m >= at)) { marks.push("done"); if (!note) note = "Traguardo raggiunto"; }
+      if (isComet(f)) {
+        const list = c.kind === "now" ? dueNow : (c.m.due[f.id] || []);
+        if (list.length) { marks.push("due"); due = list; note = list.map((d) => `${d.name} ${eur(d.amount)}`).join(", "); }
+      }
+    }
+    marks.forEach((k) => legend.add(k));
+    if (c.kind === "plan") return { v: row.live ? c.m.add[row.id] || 0 : 0, plan: null, marks, note, due };
+    const h = hist[c.ym], spent = h.spent[row.id] || 0, put = h.put[row.id] || 0;
+    return { v: key === "funds" ? spent : put, spent, put, plan: c.kind === "now" && row.live ? F.monthly(f, now) : null, marks, note, due };
+  };
+  const incCell = (row, c) => {
+    if (c.kind === "plan") return { v: c.m.incBy[row.id] || 0, plan: null, marks: [], note: "" };
+    const v = hist[c.ym].inc[row.id] || 0;
+    if (c.kind === "past") return { v, plan: null, marks: [], note: "" };
+    const x = F.now.by[row.id];
+    return { v, plan: x ? x.est : 0, val: x ? x.val : v, marks: [], note: "" };
+  };
+  const sum = (rows, i, k) => r2(rows.reduce((s, r) => s + (r.cells[i][k] || 0), 0));
+  const mkGroup = (key, title, rows, cell) => {
+    rows.forEach((r) => { r.cells = cols.map((c) => cell(r, c, key)); });
+    const tot = cols.map((c, i) => (c.kind === "now" ? { v: sum(rows, i, "v"), plan: sum(rows, i, "plan"), ...(key === "inc" ? { val: sum(rows, i, "val") } : {}) }
+      : { v: sum(rows, i, "v"), plan: null }));
+    return { key, title, rows, tot };
+  };
+  const groups = [mkGroup("inc", "Entrate", incRows, incCell), mkGroup("funds", "Ai Fondi", fundRows.funds, fundCell),
+    mkGroup("stars", "Alle Stelle", fundRows.stars, fundCell)];
+  if (fundRows.invest.length) groups.push(mkGroup("invest", "Investimenti", fundRows.invest, fundCell));
+  const outs = groups.slice(1);
+  /* Restano liberi: entrate meno assegnazioni. Nel mese in corso plan usa,
+     per le entrate, il maggiore fra arrivato e stima. */
+  const free = cols.map((c, i) => {
+    const o = r2(outs.reduce((s, g) => s + g.tot[i].v, 0));
+    return c.kind === "now" ? { v: r2(groups[0].tot[i].v - o), plan: r2(groups[0].tot[i].val - outs.reduce((s, g) => s + g.tot[i].plan, 0)) }
+      : { v: r2(groups[0].tot[i].v - o), plan: null };
+  });
+  const res = cols.map((c) => (c.kind === "plan" ? c.m.res : endBal[c.ym].res));
+  const net = cols.map((c) => (c.kind === "plan" ? c.m.net : endBal[c.ym].net));
+  return { cols, now: past.length, groups, free, res, net, legend: Object.keys(MONTH_MARKS).filter((k) => legend.has(k)).map((k) => ({ k, label: MONTH_MARKS[k] })),
+    agenda: planAgendaAll(cfg) };
+}
 const DASH = "-";
 const cellNum = (v) => (v == null ? DASH : Math.abs(v) < 0.005 ? DASH : eurK(v));
 /* cella del mese in corso: effettivo / pianificato, con una barra sottile */
@@ -4639,7 +5222,7 @@ export default function Sestante() {
      dispositivo occhio, spiegazioni e promemoria */
   const syncAdopt = (rs) => {
     const local = stateRef.current;
-    const merged = mergeSync({ cfg: { ...local.cfg, funds: [], incomes: [], fixed: [], accounts: [] }, txs: [], lastPoint: null, lastRefill: null,
+    const merged = mergeSync({ cfg: { ...local.cfg, funds: [], incomes: [], fixed: [], accounts: [], log: [] }, txs: [], lastPoint: null, lastRefill: null,
       sync: { ...syncEmpty(), cfgAt: -1 } }, rs);
     const n = normState(merged);
     syncRef.current = merged.sync; snapRef.current = syncSnap(n.cfg, n.txs);
@@ -4665,7 +5248,79 @@ export default function Sestante() {
     return () => { clearTimeout(t1); document.removeEventListener("visibilitychange", wake); window.removeEventListener("online", wake); window.removeEventListener("offline", offline); };
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* come setCfg, ma ogni modifica al Piano lascia la sua riga nella Storia */
+  const setPlan = (fn) => setCfg((c) => withLog(c, typeof fn === "function" ? fn(c) : fn));
+  const editFunds = (id, fn) => setPlan((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? fn(f) : f)) }));
+  /* un'entrata nuova con tutto quello che muove; rende le righe del riepilogo */
+  const saveIncomeTx = (tx, to) => {
+    const work = [...txs, tx];
+    const l = tx.incomeId ? cfg.incomes.find((x) => x.id === tx.incomeId) : null;
+    /* la rotta: il Fondo scelto a mano, oppure quella della voce se e' una "La registro io" */
+    const dest = to ? [{ fundId: to, pct: 100 }] : l && !incAuto(l) ? destOf(cfg, l) : [];
+    const moves = incomeMoves(cfg, work, tx, dest);
+    setTxs([...work, ...moves]);
+    const rows = [{ k: "Riserva", v: r2(tx.amount - moves.reduce((s, m) => s + m.amount, 0)) }];
+    moves.forEach((m) => rows.push({ k: cfg.funds.find((f) => f.id === m.fundId)?.name || "", v: m.amount }));
+    return rows;
+  };
   const act = {
+    /* Calendario di un Fondo o di una Stella: inizio, pause, eccezioni di un mese */
+    setPlanFrom: (id, ym) => editFunds(id, (f) => ({ ...f, plan: planFrom(f, ym), ...(f.star ? { star: { ...f.star, start: null } } : {}) })),
+    addPause: (id, from, to) => { editFunds(id, (f) => ({ ...f, plan: planAddPause(f, from, to) })); toast("Pausa salvata"); },
+    removePause: (id, from) => { editFunds(id, (f) => ({ ...f, plan: planDelPause(f, from) })); toast("Pausa tolta"); },
+    /* v null toglie l'eccezione, 0 salta il mese, altrimenti l'importo di quel solo mese */
+    setOver: (id, ym, v) => { editFunds(id, (f) => ({ ...f, plan: planSetOver(f, ym, v) }));
+      toast(v == null ? "Eccezione tolta" : +v <= 0.005 ? `${ymDash(ym)}: salta` : `${ymDash(ym)}: ${eur(+v)}`); },
+    /* Investimenti: fuori conto e valore di oggi (v null lo toglie) */
+    setOut: (id, on) => editFunds(id, (f) => ({ ...f, out: !!on })),
+    setWorth: (id, v) => { editFunds(id, (f) => ({ ...f, worth: v == null || v === "" || !isFinite(+v) ? null : { v: r2(+v), at: todayISO() } })); toast("Valore di oggi salvato"); },
+    /* Cometa: una sola; le voci sono spese fisse che escono da lei */
+    addComet: (patch) => {
+      const ex = cometOf(cfg);
+      if (ex) return ex.id;
+      const f = cometFund(patch || {});
+      setPlan((c) => (cometOf(c) ? c : { ...c, funds: [...c.funds, f] }));
+      toast("Cometa creata");
+      return f.id;
+    },
+    addCometItem: (o) => {
+      const f = cometOf(cfg) || cometFund();
+      const item = cometItem(f.id, o);
+      setPlan((c) => ({ ...c, funds: cometOf(c) ? c.funds : [...c.funds, f], fixed: [...c.fixed, { ...item, fundId: (cometOf(c) || f).id }] }));
+      toast("Ricorrenza aggiunta");
+      return item.id;
+    },
+    /* patch: name, amount, every, auto, active, next (la prossima scadenza) */
+    editCometItem: (id, patch) => {
+      const { next, ...rest } = patch || {}, today = todayISO();
+      setPlan((c) => ({ ...c, fixed: c.fixed.map((r) => (r.id !== id ? r : { ...r, ...rest,
+        ...(rest.amount != null ? { amount: r2(+rest.amount || 0) } : {}),
+        ...(rest.every != null ? { unit: "month", months: null, every: Math.max(1, Math.round(+rest.every || 1)) } : {}),
+        ...(next ? { start: next, lastApplied: next <= today ? addDays(today, -1) : today } : {}) })) }));
+      toast("Salvato");
+    },
+    removeCometItem: (id) => { const prima = cfg; setPlan((c) => ({ ...c, fixed: c.fixed.filter((r) => r.id !== id) })); toast("Ricorrenza eliminata", () => setCfg(prima)); },
+    /* Entrate del mese: "Va bene così", "Correggi", "Aggiungi incasso" */
+    incomeOk: (txId) => setTxs((p) => p.map((t) => (t.id === txId ? { ...t, ok: true } : t))),
+    incomeFix: (txId, amount, updateEst) => {
+      const r = fixIncome(cfg, txs, txId, amount);
+      if (!r) return;
+      const prima = { cfg, txs };
+      setTxs(r.txs);
+      if (updateEst && r.income) setPlan((c) => ({ ...c, incomes: c.incomes.map((l) => (l.id === r.income.id ? { ...l, amount: r.tx.amount } : l)) }));
+      showRecap([{ k: r.tx.note || "Entrata", v: r.tx.amount }, ...r.moves.map((m) => ({ k: cfg.funds.find((f) => f.id === m.fundId)?.name || "", v: m.amount })),
+        { k: "Riserva", v: r2(r.tx.amount - r.moves.reduce((s2, m) => s2 + m.amount, 0)) }],
+        updateEst && r.income ? "stima aggiornata per i prossimi mesi" : `stimati ${eur(r.est)}, arrivati ${eur(r.tx.amount)}`);
+      toast("Entrata corretta", () => { setCfg(prima.cfg); setTxs(prima.txs); });
+    },
+    addIncasso: (incomeId, amount, note, date) => {
+      const l = cfg.incomes.find((x) => x.id === incomeId);
+      const v = r2(+amount || 0);
+      if (v <= 0.005) return;
+      showRecap(saveIncomeTx({ id: nid(), kind: "in", amount: v, date: date || todayISO(), incomeId: l ? l.id : null, note: (note || "").trim() || (l ? l.name : ""), seq: 1 }, null));
+    },
+    /* preferenze del dispositivo per plancia e grafici: non si sincronizzano */
+    setUi: (patch) => setCfg((c) => ({ ...c, ui: normUi({ ...(c.ui || {}), ...patch }) })),
     /* Sicurezza */
     secEnable: async (kind, secret) => {
       const raw = randBytes(32);
@@ -4722,22 +5377,22 @@ export default function Sestante() {
         add.push(...startMoves(plan, today, false));
       }
       const extra = plan && plan.skip ? { skipRefill: plan.skip } : {};
-      setCfg((c) => ({ ...c, funds: [...c.funds, { id: fid, state: "active", cap: "accumulate", createdAt: today, ...patch, ...extra }] }));
+      setPlan((c) => ({ ...c, funds: [...c.funds, { id: fid, state: "active", cap: "accumulate", createdAt: today, ...patch, ...extra }] }));
       if (add.length) setTxs((p) => [...p, ...add]);
       const moved = r2(add.reduce((s2, t) => s2 + t.amount, 0));
       if (moved > 0.005) showRecap([{ k: patch.name, v: moved }, { k: "Riserva", v: -moved }], plan && plan.skip ? `la ricarica del ${dayShort(plan.skip)} salta` : null);
       else toast(patch.star ? "Stella creata" : "Fondo creato");
     },
-    editFund: (id, patch) => { setCfg((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, ...patch } : f)) })); toast("Salvato"); },
+    editFund: (id, patch) => { setPlan((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, ...patch } : f)) })); toast("Salvato"); },
     editTx: (id, patch) => { setTxs((p) => p.map((t) => (t.id === id ? { ...t, ...patch } : t))); toast("Movimento corretto"); },
-    togglePause: (id) => setCfg((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, state: f.state === "paused" ? "active" : "paused" } : f)) })),
+    togglePause: (id) => setPlan((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, state: f.state === "paused" ? "active" : "paused" } : f)) })),
     /* Dove va? movimenti dalla Riserva alle buste, legati all'entrata */
     allocate: (t, vals, inc) => {
       const add = Object.entries(vals).filter(([, v]) => v > 0.005).map(([fid, v], i) => ({ id: `ds-${fid}-${t.id}`, kind: "mov", dir: "fill", fundId: fid,
         amount: r2(v), date: t.date, seq: 15 + i / 100, tag: "dest" }));
       setTxs((p) => { const ids = new Set(add.map((x) => x.id)); const keep = p.filter((x) => !ids.has(x.id));
         const old = p.filter((x) => ids.has(x.id)); return [...keep, ...add.map((x) => { const o = old.find((y) => y.id === x.id); return o ? { ...x, amount: r2(o.amount + x.amount) } : x; })]; });
-      if (inc) setCfg((c) => ({ ...c, incomes: c.incomes.map((l) => (l.id === inc.id ? { ...l, dest: add.map((x) => ({ fundId: x.fundId, pct: r2((x.amount / t.amount) * 100) })) } : l)) }));
+      if (inc) setPlan((c) => ({ ...c, incomes: c.incomes.map((l) => (l.id === inc.id ? { ...l, dest: add.map((x) => ({ fundId: x.fundId, pct: r2((x.amount / t.amount) * 100) })) } : l)) }));
       showRecap([...add.map((x) => ({ k: cfg.funds.find((f) => f.id === x.fundId)?.name || "", v: x.amount })), { k: "Riserva", v: -r2(add.reduce((s, x) => s + x.amount, 0)) }],
         inc ? `da ora ${inc.name} va così ogni volta` : null);
     },
@@ -4746,7 +5401,7 @@ export default function Sestante() {
       const prima = { cfg, txs }, f = cfg.funds.find((x) => x.id === id);
       const r = reassignFund(txs, cfg.fixed, id, to);
       setTxs(r.txs);
-      setCfg((c) => ({ ...c, funds: c.funds.filter((x) => x.id !== id), fixed: r.fixed,
+      setPlan((c) => ({ ...c, funds: c.funds.filter((x) => x.id !== id), fixed: r.fixed,
         incomes: c.incomes.map((l) => (l.dest ? { ...l, dest: l.dest.map((d) => (d.fundId === id ? (to ? { ...d, fundId: to } : null) : d)).filter(Boolean) } : l)) }));
       toast(`${f?.star ? "Stella" : "Fondo"} eliminat${f?.star ? "a" : "o"}`, () => { setCfg(prima.cfg); setTxs(prima.txs); });
     },
@@ -4766,11 +5421,11 @@ export default function Sestante() {
     closeFund: (id) => {
       const bal = E.bal[id] || 0;
       if (Math.abs(bal) > 0.005) setTxs((p) => [...p, { id: nid(), kind: "mov", dir: "empty", fundId: id, amount: r2(bal), date: todayISO(), seq: 100, tag: "residual" }]);
-      setCfg((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, state: "closed" } : f)) }));
+      setPlan((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, state: "closed" } : f)) }));
       toast(Math.abs(bal) > 0.005 ? `${eur(bal)} tornati in Riserva` : "Chiuso");
     },
     toggleSection: (k) => setCfg((c) => ({ ...c, collapsed: { ...DEFAULT_CFG.collapsed, ...(c.collapsed || {}), [k]: !(c.collapsed || {})[k] } })),
-    setRule: (id, value) => setCfg((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, rule: { ...f.rule, value } } : f)) })),
+    setRule: (id, value) => setPlan((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, rule: { ...f.rule, value } } : f)) })),
     setHorizon: (h) => setCfg((c) => ({ ...c, horizon: h })),
     toggleHide: () => setCfg((c) => ({ ...c, hide: !c.hide })),
     setPref: (k, v) => setCfg((c) => ({ ...c, [k]: v })),
@@ -4781,7 +5436,7 @@ export default function Sestante() {
       const y = +now.slice(0, 4), m = +now.slice(5, 7) - 1, dim = daysInMonth(y, m);
       const nd = `${now}-${p2(refillDay({ refill: { day } }, dim))}`;
       const done = txs.some((t) => t.tag === "refill" && ymOf(t.date) === now);
-      const apply = (skip) => { setCfg((c) => ({ ...c, refill: { day } })); if (skip) setLastRefill(`${now}-${p2(dim)}`); };
+      const apply = (skip) => { setPlan((c) => ({ ...c, refill: { day } })); if (skip) setLastRefill(`${now}-${p2(dim)}`); };
       if (!(done && nd > today)) { apply(false); return; }
       push({ type: "confirm", title: "Due ricariche questo mese?", pops: 1,
         text: `La ricarica di questo mese c'è già stata. Con il nuovo giorno ci sarebbe di nuovo il ${dayShort(nd)}.`,
@@ -4794,19 +5449,19 @@ export default function Sestante() {
       const key = kind === "incomes" ? "incomeId" : "fixedId";
       const hit = txs.find((t) => t[key] === id && ymOf(t.date) === now);
       const again = hit && ex ? recDates({ ...ex, ...patch }, ex.lastApplied || today, endM).filter((d) => ymOf(d) === now) : [];
-      const apply = (skip) => setCfg((c) => ({ ...c, [kind]: c[kind].map((x) => (x.id === id ? { ...x, ...patch, ...(skip ? { lastApplied: endM } : {}) } : x)) }));
+      const apply = (skip) => setPlan((c) => ({ ...c, [kind]: c[kind].map((x) => (x.id === id ? { ...x, ...patch, ...(skip ? { lastApplied: endM } : {}) } : x)) }));
       if (!again.length) { apply(false); toast("Salvato"); done(); return; }
       push({ type: "confirm", title: kind === "incomes" ? "Due volte questo mese?" : "Due addebiti questo mese?", pops: 2,
         text: `${ex.name} c'è già stata il ${dayShort(hit.date)}. Con la modifica ci sarebbe di nuovo il ${dayShort(again[0])}.`,
         a: "Dal mese prossimo", b: "Anche questo mese", onA: () => apply(true), onB: () => apply(false) });
     },
     setAccounts: (accounts) => setCfg((c) => ({ ...c, accounts: accounts.length ? accounts : c.accounts })),
-    addIncome: (patch) => { setCfg((c) => ({ ...c, incomes: [...c.incomes, { id: nid(), active: true, lastApplied: todayISO(), ...patch }] })); toast("Entrata aggiunta: si registra da sola"); },
-    editIncome: (id, patch) => setCfg((c) => ({ ...c, incomes: c.incomes.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
-    removeIncome: (id) => { const prima = cfg; setCfg((c) => ({ ...c, incomes: c.incomes.filter((x) => x.id !== id) })); toast("Entrata eliminata", () => setCfg(prima)); },
-    addFixed: (patch) => { setCfg((c) => ({ ...c, fixed: [...c.fixed, { id: nid(), active: true, lastApplied: todayISO(), ...patch }] })); toast("Spesa fissa aggiunta"); },
-    editFixed: (id, patch) => setCfg((c) => ({ ...c, fixed: c.fixed.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
-    removeFixed: (id) => { const prima = cfg; setCfg((c) => ({ ...c, fixed: c.fixed.filter((x) => x.id !== id) })); toast("Spesa fissa eliminata", () => setCfg(prima)); },
+    addIncome: (patch) => { setPlan((c) => ({ ...c, incomes: [...c.incomes, { id: nid(), active: true, lastApplied: todayISO(), ...patch }] })); toast(patch && patch.auto === false ? "Entrata aggiunta: gli incassi li registri tu" : "Entrata aggiunta: si registra da sola"); },
+    editIncome: (id, patch) => setPlan((c) => ({ ...c, incomes: c.incomes.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+    removeIncome: (id) => { const prima = cfg; setPlan((c) => ({ ...c, incomes: c.incomes.filter((x) => x.id !== id) })); toast("Entrata eliminata", () => setCfg(prima)); },
+    addFixed: (patch) => { setPlan((c) => ({ ...c, fixed: [...c.fixed, { id: nid(), active: true, lastApplied: todayISO(), ...patch }] })); toast("Spesa fissa aggiunta"); },
+    editFixed: (id, patch) => setPlan((c) => ({ ...c, fixed: c.fixed.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+    removeFixed: (id) => { const prima = cfg; setPlan((c) => ({ ...c, fixed: c.fixed.filter((x) => x.id !== id) })); toast("Spesa fissa eliminata", () => setCfg(prima)); },
     backup: () => {
       dlFile("sestante-backup-" + todayISO() + ".json", JSON.stringify({ cfg, txs, lastPoint, lastRefill }, null, 2), "application/json");
       setCfg((c) => ({ ...c, backup: { ...DEFAULT_CFG.backup, ...(c.backup || {}), last: todayISO() } }));
@@ -4821,7 +5476,7 @@ export default function Sestante() {
     doImport: (p) => {
       const n = normState({ cfg: p.cfg, txs: p.txs, lastPoint, lastRefill: p.lastRefill });
       const a = applyAutomatic(n.txs, n.cfg, n.lastRefill || todayISO());
-      setCfg({ ...n.cfg, incomes: a.incomes, fixed: a.fixed, onboarded: true }); setTxs(a.txs); setLastRefill(a.lastRefill);
+      setCfg(logAdd({ ...n.cfg, incomes: a.incomes, fixed: a.fixed, onboarded: true }, [logLine("note", null, "Importazione da file")])); setTxs(a.txs); setLastRefill(a.lastRefill);
     },
     safetyCopy: () => dlFile("sestante-prima-di-importare-" + todayISO() + ".json", JSON.stringify({ cfg, txs, lastPoint, lastRefill }, null, 2), "application/json"),
     exportCsv: (opt = {}) => {
@@ -4852,17 +5507,8 @@ export default function Sestante() {
   };
 
   const onSaveTx = (tx, to) => {
-    if (tx.kind === "in") {
-      const work = [...txs, tx];
-      const E0 = runEngine(work, cfg);
-      const dm = to ? destMoves(cfg, [{ fundId: to, pct: 100 }], tx.amount, tx.date, E0.res, E0.bal, tx.id) : [];
-      const E1 = dm.length ? runEngine([...work, ...dm], cfg) : E0;
-      const moves = [...dm, ...percentMoves(cfg, r2(tx.amount - dm.reduce((s, m) => s + m.amount, 0)), tx.date, E1.res, E1.bal, tx.id)];
-      setTxs([...work, ...moves]);
-      const rows = [{ k: "Riserva", v: r2(tx.amount - moves.reduce((s, m) => s + m.amount, 0)) }];
-      moves.forEach((m) => rows.push({ k: cfg.funds.find((f) => f.id === m.fundId)?.name || "", v: m.amount }));
-      showRecap(rows);
-    } else {
+    if (tx.kind === "in") showRecap(saveIncomeTx(tx, to));
+    else {
       const have = Math.max(E.bal[tx.fundId] || 0, 0);
       const cov = r2(Math.max(0, tx.amount - have));
       setTxs((p) => [...p, tx]);
@@ -4874,7 +5520,7 @@ export default function Sestante() {
     setSheet(null);
   };
   const onDeleteTx = (id) => {
-    const prima = txs, linked = (t) => t.kind === "mov" && (t.tag === "percent" || t.tag === "dest") && (t.id || "").endsWith("-" + id);
+    const prima = txs, linked = (t) => linkedTo(t, id);
     setTxs((p) => p.filter((t) => t.id !== id && !linked(t))); toast("Eliminato", () => setTxs(prima)); close();
   };
   const onPoint = (delta) => {
@@ -4902,7 +5548,8 @@ export default function Sestante() {
     const plan = startPlan(nc, clean.map((f) => ({ id: f.id, value: f.rule.value, star: f.star })), mode || nc.startMode || "prop", E1.res, today);
     const moves = startMoves(plan, today, true);
     if (plan.skip) nc.funds = nc.funds.map((f) => (clean.some((c) => c.id === f.id) ? { ...f, skipRefill: plan.skip } : f));
-    setCfg(nc); setTxs([...base, ...moves]); setLastRefill(lastRefill || today); setLastPoint(today);
+    setCfg(logAdd(nc, [logLine("note", null, `Avvio: ${clean.length} fra Fondi e Stelle, ${newInc.length} ${newInc.length === 1 ? "entrata stimata" : "entrate stimate"}`)]));
+    setTxs([...base, ...moves]); setLastRefill(lastRefill || today); setLastPoint(today);
     if (moves.length) showRecap([{ k: "Fondi e Stelle", v: plan.tot }, { k: "Riserva", v: -plan.tot }],
       plan.short ? "ridotti in proporzione: la Riserva non bastava" : plan.skip ? `la ricarica del ${dayShort(plan.skip)} salta` : plan.next ? `prossima ricarica il ${dayShort(plan.next)}` : null);
     else toast("Tutto pronto: registra la prima spesa con il +");
