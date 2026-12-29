@@ -1,0 +1,8 @@
+node_modules
+pkg/dist
+pkg/sestante.build.jsx
+test_src.jsx
+test/test_bundle.mjs
+state.json
+__pycache__
+*.png.tmp
