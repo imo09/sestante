@@ -1,0 +1,14 @@
+# sestante 1.9.0 - sorgenti
+
+Per ricostruire e provare in una nuova sessione (Node e Python con Playwright).
+
+1. `npm install` (installa esbuild, react 18, react-dom 18, lucide-react 0.383.0, jsdom, @fontsource/space-grotesk, @fontsource/space-mono, @fontsource/poppins).
+2. Build di produzione: `cd pkg && python3 build.py` crea `pkg/dist` (index.html, sestante-x.y.z.js, manifest, sw.js, CNAME, icone, fonts). La versione si legge da `const VERSION` in `sestante.jsx`.
+3. Test del motore: copiare `sestante.jsx` in `test_src.jsx`, aggiungere in fondo la riga di export indicata in cima a `test/test_engine.mjs` (le funzioni interne usate dai test), poi
+   `npx esbuild test_src.jsx --bundle --format=esm --platform=node --jsx=automatic --loader:.jsx=jsx --outfile=test/test_bundle.mjs` e `node test/test_engine.mjs` (90 controlli).
+4. Dati di prova: `python3 test/mkstate.py` crea `state.json` (14 mesi di movimenti).
+5. Test di rendering: `node test/test_render.mjs` (105 controlli, legge `pkg/dist` e `state.json`).
+6. Prove nel browser: servire `pkg/dist` su `http://localhost:8812` e lanciare `python3 test/shoot18.py 360 640` (novità 1.8) e `python3 test/shoot19.py 360 640` (novità 1.9: schermate, Sicurezza con PIN, password e impronta su un autenticatore virtuale con PRF, dati di prova, avvio da file). Python Playwright deve corrispondere al Chromium installato.
+7. Modifiche: `rep.py` contiene l'aiuto `rep(old, new, n)` che controlla il numero di occorrenze prima di sostituire.
+8. Istruzioni per un'altra app: `sestante-converti.md` è la copia di riferimento del testo incorporato in `sestante.jsx` (costante `CONVERTI_MD`). Se si cambia il documento, va ricopiato nella costante (i caratteri ` vanno scritti \`).
+9. Dropbox: la chiave dell'app va in `const DROPBOX_APP_KEY` in `sestante.jsx`. Finché è vuota, l'opzione resta "in arrivo". Prima di pubblicarla va aggiunta la cifratura del file su Dropbox quando la Sicurezza è attiva.

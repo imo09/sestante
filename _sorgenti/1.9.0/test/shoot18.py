@@ -1,0 +1,57 @@
+import json, sys
+from playwright.sync_api import sync_playwright
+W, H = int(sys.argv[1]), int(sys.argv[2]); tag = f"v18_{W}x{H}"
+state = open("state.json").read()
+merge = {"cfg": {"funds": [{"id": "f2", "name": "Casa e affitto"}, {"id": "nn", "name": "Palestra", "icon": "sport", "rule": {"kind": "calendar", "value": 0}}],
+  "incomes": [{"id": "i1", "name": "Entrate mensili"}]},
+  "txs": [{"id": "im-1", "kind": "out", "amount": 35, "fundId": "nn", "date": "2026-09-12", "note": "Palestra"},
+          {"id": "im-2", "kind": "adj", "amount": 5, "date": "2026-09-13"}]}
+open("merge18.json", "w").write(json.dumps(merge))
+p = sync_playwright().start(); b = p.chromium.launch(); errs = []
+def ctx(pre=True):
+    c = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, accept_downloads=True)
+    c.grant_permissions(["clipboard-read", "clipboard-write"], origin="http://localhost:8812")
+    if pre: c.add_init_script(f"try{{if(!localStorage.getItem('sestante-v15'))localStorage.setItem('sestante-v15', {json.dumps(state)})}}catch(e){{}}")
+    pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
+    pg.goto("http://localhost:8812/"); pg.wait_for_timeout(1300); pg.click(".splash"); pg.wait_for_timeout(700); return pg
+def shot(pg, n): pg.screenshot(path=f"shots/{tag}_{n}.png")
+pg = ctx()
+pg.click(".plancard"); pg.wait_for_timeout(500); shot(pg, "piano")
+pg.evaluate("document.querySelector('.sheet .bd').scrollTop = 9999"); pg.wait_for_timeout(200); shot(pg, "piano_fondo")
+pg.click(".sheet .rowcmd >> nth=0"); pg.wait_for_timeout(400); shot(pg, "entrata_ferma")
+pg.click(".sheet .btn >> text=Ferma"); pg.wait_for_timeout(400)
+pg.click(".sheet .rowcmd >> nth=3"); pg.wait_for_timeout(400); shot(pg, "fondo_fine")
+pg.click(".sheet .btn.danger >> text=Elimina"); pg.wait_for_timeout(400)
+pg.click(".sheet .chip >> text=Riserva"); pg.wait_for_timeout(200); shot(pg, "fondo_elimina")
+pg.click(".sheet .ft .btn.danger"); pg.wait_for_timeout(500)
+pg.mouse.click(10, 10); pg.wait_for_timeout(400)
+pg.click(".topbar .icobtn"); pg.wait_for_timeout(500)
+pg.evaluate("document.querySelector('.sheet .bd').scrollTop = 9999"); pg.wait_for_timeout(200); shot(pg, "impostazioni")
+pg.click(".sheet .btn >> text=Copia il testo"); pg.wait_for_timeout(400)
+clip = pg.evaluate("navigator.clipboard.readText()")
+print("copiato:", len(clip), "caratteri, inizia:", clip[:40].replace("\n", " "))
+with pg.expect_download() as dl: pg.click(".sheet .btn >> text=Scarica le istruzioni")
+print("scaricato:", dl.value.suggested_filename)
+with pg.expect_file_chooser() as fc: pg.click(".opt >> text=Importa un file")
+fc.value.set_files("merge18.json"); pg.wait_for_timeout(600); shot(pg, "importa1")
+pg.click(".sheet .seg button >> text=Sostituisci"); pg.wait_for_timeout(200); shot(pg, "importa1_sost")
+pg.click(".sheet .seg button >> text=Aggiungi"); pg.click(".sheet .btn >> text=Avanti"); pg.wait_for_timeout(300)
+with pg.expect_download() as dl: pg.click(".sheet .btn >> text=Scarica la copia")
+print("copia:", dl.value.suggested_filename)
+pg.wait_for_timeout(300); shot(pg, "importa3")
+pg.click(".sheet .ft .btn >> text=Aggiungi"); pg.wait_for_timeout(400); shot(pg, "importa4")
+pg.click(".sheet .btn >> text=Fai il Punto"); pg.wait_for_timeout(500); shot(pg, "importa_punto")
+st = json.loads(pg.evaluate("localStorage.getItem('sestante-v15')"))
+print("dopo import:", len(st["txs"]), "movimenti; Palestra:", [f["rule"]["value"] for f in st["cfg"]["funds"] if f["name"] == "Palestra"])
+pg2 = ctx(False)
+pg2.click(".startopt >> nth=1"); pg2.wait_for_timeout(300); pg2.click(".startopt >> nth=1"); pg2.wait_for_timeout(300)
+shot(pg2, "start_altra")
+pg2.evaluate("document.querySelector('.ob .bd').scrollTop = 9999"); pg2.wait_for_timeout(200); shot(pg2, "start_altra_fondo")
+pg3 = ctx(False)
+pg3.click(".startopt >> nth=1"); pg3.wait_for_timeout(300); pg3.click(".startopt >> nth=0"); pg3.wait_for_timeout(300)
+with pg3.expect_file_chooser() as fc: pg3.click(".ob .btn >> text=Scegli il file")
+fc.value.set_files("state.json"); pg3.wait_for_timeout(800)
+pg3.click(".ob .btn >> text=Comincia"); pg3.wait_for_timeout(1200)
+print("import iniziale, Riserva:", pg3.inner_text(".sky .big"))
+print(tag, "errori:", errs)
+b.close(); p.stop()

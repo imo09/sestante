@@ -1,0 +1,4828 @@
+/* ============================================================================
+   sestante - v19 - Nautargo
+   "Prima il punto, poi la rotta."
+   Passato / Presente / Futuro - local-first - italiano
+   ----------------------------------------------------------------------------
+   MODELLO
+     Riserva   il conto unico. Ogni entrata arriva qui, intera.
+     Fondo     una busta con icona, colore e una regola di ricarica
+               (importo fisso ogni mese, oppure una quota delle entrate).
+               Con un traguardo e una data diventa una Stella.
+     Piano     tutto quello che gira da solo: le Entrate (con la loro
+               cadenza), le assegnazioni ai Fondi e alle Stelle, le Spese
+               fisse. Le Entrate e le Spese fisse si registrano da sole
+               nel giorno in cui cadono.
+     Punto     sommi i saldi reali dei conti: lo scarto va in Riserva.
+   Il "+" registra solo cose successe: una spesa da un Fondo, un'entrata
+   extra. Niente cadenze nel "+": quello che si ripete vive nel Piano.
+   ============================================================================ */
+import React, { useState, useEffect, useMemo, useRef, useContext, createContext } from "react";
+import { createPortal } from "react-dom";
+import {
+  Plus, Settings, Trash2, Eye, EyeOff, Compass, Pause, Play, Download, Upload, RotateCcw,
+  AlertTriangle, Pencil, Delete, Check, Table2, ChevronLeft, ChevronRight,
+  ChevronDown, X, ShieldCheck, FileSpreadsheet, Repeat, BookOpen,
+  ShoppingBasket, UtensilsCrossed, Coffee, Home, Zap, Car, Fuel, Bus, Bike,
+  Heart, Dumbbell, Shirt, Gift, Plane, Hotel, Music, Gamepad2, Film,
+  Smartphone, Wifi, GraduationCap, Briefcase, PawPrint, Baby, Wrench,
+  Landmark, PiggyBank, Umbrella, Wallet, Star, Sparkles, Banknote,
+  TrendingUp, HandCoins, Receipt, Building2, Anchor, Scale, MoreHorizontal, Copy, FileText,
+  Fingerprint, Lock, KeyRound, Cloud, RefreshCw, List, FlaskConical, LogOut,
+} from "lucide-react";
+
+const VERSION = "1.9.0";
+const BUILD = "1";
+const TAGLINE = "Prima il punto, poi la rotta.";
+const PRIVACY_SHORT = "I tuoi dati restano su questo dispositivo.";
+
+/* ============================== STILE ==================================== */
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+:root{
+  --inchiostro:#0E1D2A; --nebbia:#E9EDEC; --ottone:#E8A867; --ottone-ink:#B8863F;
+  --sabbia:#E4DCC9; --acciaio:#71879A; --verde:#2F9184; --ruggine:#B4544A;
+  --paper:#E9EDEC; --card:#F5F8F7; --card-2:#EEF2F1;
+  --line:rgba(14,29,42,.09); --line-2:rgba(14,29,42,.16);
+  --ink:#0E1D2A; --ink-2:#41576A; --ink-3:#71879A;
+  --act:#B8863F; --act-weak:rgba(232,168,103,.18); --act-line:rgba(184,134,63,.45);
+  --pos:#2F9184; --neg:#B4544A; --neg-weak:rgba(180,84,74,.12);
+  --sky:#0E1D2A; --sky-2:#16293A; --sky-3:#213A50; --solid:#F5F8F7; --solid-2:#E6EBEA;
+  --r:18px; --r-s:12px;
+  --shadow:0 1px 2px rgba(14,29,42,.06), 0 10px 30px -18px rgba(14,29,42,.35);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; padding:0; background:#C9D4D6; height:100%; overflow:hidden}
+body{font-family:'Space Grotesk',system-ui,sans-serif; color:var(--ink)}
+button,input,select{font:inherit; color:inherit}
+button{cursor:pointer; border:0; background:none; padding:0; margin:0}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--act); outline-offset:2px}
+input::placeholder{color:var(--ink-3); opacity:.8}
+.num{font-family:'Space Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; letter-spacing:-.01em}
+.pos{color:var(--pos)} .neg{color:var(--neg)} .dim{color:var(--ink-2)} .faint{color:var(--ink-3)}
+.grow{flex:1} .row{display:flex; align-items:center; gap:10px}
+.t-xl{font-size:34px; font-weight:700; line-height:1}
+.t-l{font-size:22px; font-weight:700; line-height:1.1}
+.t-h{font-size:17px; font-weight:700; letter-spacing:-.01em}
+.t-m{font-size:14.5px} .t-s{font-size:13px} .t-xs{font-size:11.5px}
+.b{font-weight:600}
+
+/* La cornice ha l'altezza dello schermo e non cresce: scorre solo il
+   contenuto, e le due fasce fisse restano sempre al loro posto. Su uno
+   schermo grande l'app prende le proporzioni di un telefono. */
+.shell{height:100vh; height:100dvh; display:flex; justify-content:center; align-items:center;
+  background:radial-gradient(1100px 700px at 50% -20%, #DCE4E4 0%, #C9D4D6 60%, #B9C7CA 100%)}
+.app{position:relative; width:min(430px,100%); height:100vh; height:100dvh; background:var(--paper);
+  display:flex; flex-direction:column; overflow:hidden; color:var(--ink);
+  box-shadow:0 0 0 1px rgba(14,29,42,.06), 0 30px 90px -20px rgba(14,29,42,.45);
+  transition:background .5s ease}
+@media (min-width:600px) and (min-height:760px){
+  .app{height:min(calc(100dvh - 48px), 860px); width:400px; border-radius:30px}}
+.app.night{
+  --paper:#0B1A22; --card:rgba(233,237,236,.06); --card-2:rgba(233,237,236,.09);
+  --line:rgba(233,237,236,.1); --line-2:rgba(233,237,236,.2);
+  --ink:#E9EDEC; --ink-2:#B3C2CB; --ink-3:#7F93A3; --act:#E8A867;
+  --act-weak:rgba(232,168,103,.14); --act-line:rgba(232,168,103,.45);
+  --pos:#5DB8A8; --neg:#D97C71; --neg-weak:rgba(217,124,113,.14); --solid:#14283A; --solid-2:#1C3245;
+  background:radial-gradient(900px 640px at 62% 12%, #1B3348 0%, #0D1F2E 56%, #060E15 100%)}
+
+/* ---------- barra superiore: fissa, prende il colore della schermata ---------- */
+.demob{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:99px;
+  background:rgba(232,168,103,.18); color:var(--ottone); margin-left:8px; border:1px solid rgba(232,168,103,.4)}
+.topbar{position:relative; z-index:30; flex:none; display:flex; align-items:center; gap:6px;
+  height:calc(52px + env(safe-area-inset-top)); padding:env(safe-area-inset-top) 10px 0 20px;
+  transition:background-color .45s ease, color .45s ease, box-shadow .3s ease}
+.topbar.t-present{background:#0B1822; color:var(--nebbia)}
+.topbar.t-past{background:var(--paper); color:var(--ink); box-shadow:0 1px 0 var(--line)}
+.topbar.t-future{background:rgba(11,26,34,.6); color:var(--nebbia); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 1px 0 rgba(233,237,236,.07)}
+.topbar .icobtn{color:inherit; opacity:.88}
+.topbar.t-present .icobtn:hover,.topbar.t-future .icobtn:hover{background:rgba(233,237,236,.1)}
+.topbar.t-present .icobtn.dot::after{border-color:#0B1822}
+.topbar.t-future .icobtn.dot::after{border-color:#0D1F2E}
+.topbar .where{font-size:12px; font-weight:600; opacity:.55; letter-spacing:.02em}
+
+/* ---------- cielo: la fascia scura in testa al Presente ---------- */
+.sky{position:relative; background:linear-gradient(180deg,#0B1822 0%, #12283A 70%, #16304A 100%);
+  color:var(--nebbia); padding:4px 20px 32px; overflow:hidden;
+  border-radius:0 0 42% 42% / 0 0 26px 26px}
+.sky .st{position:absolute; border-radius:50%; background:#E9EDEC; pointer-events:none;
+  animation:respiro var(--d) ease-in-out var(--t) infinite alternate}
+.wordmark{font-family:'Poppins',sans-serif; font-weight:600; font-size:19px; letter-spacing:.08em}
+.skybody{position:relative; z-index:1; padding-top:6px}
+.sky .lbl{font-size:12.5px; color:rgba(233,237,236,.7); display:flex; align-items:center; gap:6px}
+.sky .big{display:block; font-size:clamp(31px, 10.4vw, 40px); font-weight:700; line-height:1; margin-top:6px; letter-spacing:-.02em; text-align:left; white-space:nowrap}
+.sky .big.neg{color:#F0A79C}
+.sky .sub{margin-top:10px; font-size:12.5px; color:rgba(233,237,236,.7); display:flex; gap:14px; flex-wrap:wrap}
+.sky .sub b{color:rgba(233,237,236,.95); font-weight:500}
+.pointbtn{display:flex; align-items:center; gap:9px; width:100%; height:42px; margin-top:16px; padding:0 14px;
+  border-radius:13px; background:var(--ottone); color:var(--inchiostro);
+  box-shadow:0 8px 24px -12px rgba(232,168,103,.9); transition:transform .15s ease}
+.pointbtn:active{transform:scale(.985)}
+.pointbtn b{font-size:14px; font-weight:700}
+.pointbtn small{margin-left:auto; font-size:12px; opacity:.72; font-weight:500}
+.pointbtn.due{background:#F3C58F}
+.pointbtn.due small{font-weight:700; opacity:1}
+
+/* ---------- il Piano del mese: striscia sotto il cielo ---------- */
+.plancard{margin:-18px 16px 0; position:relative; z-index:2; background:var(--card); cursor:pointer;
+  border-radius:var(--r); padding:13px 14px 12px; box-shadow:var(--shadow);
+  display:block; width:auto; text-align:left; border:1px solid rgba(255,255,255,.6)}
+.plancard .top{display:flex; align-items:center; gap:8px; margin-bottom:9px}
+.plancard .top b{font-size:14px}
+.plancard .cols{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
+.plancard .cols div{display:flex; flex-direction:column; gap:2px}
+.plancard .cols span{font-size:11px; color:var(--ink-3)}
+.plancard .cols em{font-style:normal; font-size:14px; font-weight:700}
+.trio{display:grid; grid-template-columns:repeat(3,1fr); column-gap:8px; row-gap:3px; align-items:end}
+.trio span{font-size:11.5px; color:var(--ink-3); line-height:1.25}
+.trio b{font-size:14.5px}
+.bar{height:5px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:10px}
+.bar i{display:block; height:100%; border-radius:99px; transition:width .6s cubic-bezier(.2,.8,.2,1)}
+
+/* ---------- contenuto ---------- */
+.content{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding:0 0 112px;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+.pad{padding:0 16px}
+.sec{display:flex; align-items:center; gap:8px; padding:22px 16px 8px}
+.sec h2{margin:0; font-size:15px; font-weight:700; letter-spacing:-.01em}
+.sec .cnt{font-size:12px; color:var(--ink-3)}
+.sec .tgl{display:grid; place-items:center; width:28px; height:28px; border-radius:8px; color:var(--ink-3)}
+.sec .tgl svg{transition:transform .25s ease} .sec .tgl.closed svg{transform:rotate(-90deg)}
+.sec .add{display:grid; place-items:center; width:32px; height:32px; border-radius:10px;
+  background:var(--card); color:var(--act); border:1.5px solid var(--act-line)}
+.list{display:flex; flex-direction:column; gap:8px; padding:0 16px}
+.fund{display:grid; grid-template-columns:40px 1fr auto; gap:12px; align-items:center;
+  background:var(--card); border-radius:var(--r); padding:12px 14px; text-align:left;
+  border:1px solid transparent; transition:transform .15s ease, border-color .2s ease}
+.fund:active{transform:scale(.985)}
+.fund.warn{border-color:rgba(180,84,74,.35); background:linear-gradient(0deg,var(--neg-weak),var(--neg-weak)),var(--card)}
+.fund .ico{width:40px; height:40px; border-radius:13px; display:grid; place-items:center; color:#fff}
+.fund .nm{font-weight:600; font-size:14.5px; display:flex; align-items:center; gap:6px; min-width:0}
+.fund .nm span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.fund .meta{font-size:11.5px; color:var(--ink-3); margin-top:3px}
+.fund .val{font-size:16px; font-weight:700; text-align:right}
+.fund .val small{display:block; font-size:11px; color:var(--ink-3); font-weight:400; margin-top:3px; font-family:'Space Grotesk',sans-serif}
+.fund{cursor:pointer}
+.fund .gauge{grid-column:2 / span 2; height:4px; border-radius:99px; background:var(--line); margin:-2px 6px 0 0; position:relative}
+.fund .gauge i{display:block; height:100%; border-radius:99px; transition:width .6s cubic-bezier(.2,.8,.2,1)}
+/* la punta dice il verso: la barra si riempie da sinistra verso destra */
+.fund .gauge b{position:absolute; top:-3px; width:0; height:0; margin-left:-2px; border-top:5px solid transparent; border-bottom:5px solid transparent;
+  border-left:6px solid; transition:left .6s cubic-bezier(.2,.8,.2,1)}
+.fund .ico.quick{position:relative}
+.fund .ico.quick::after{content:"+"; position:absolute; right:-5px; bottom:-5px; width:17px; height:17px; border-radius:50%;
+  background:var(--ottone); color:var(--inchiostro); font-size:13px; font-weight:700; line-height:16px; text-align:center; border:2px solid var(--card)}
+.tag{display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; padding:2px 7px; border-radius:99px;
+  background:var(--card-2); color:var(--ink-2)}
+.tag.warn{background:var(--neg-weak); color:var(--neg)} .tag.ok{background:rgba(47,145,132,.14); color:var(--pos)}
+.tag.star{background:var(--act-weak); color:var(--act)}
+.empty{background:var(--card); border:1px dashed var(--line-2); border-radius:var(--r); padding:16px 14px;
+  font-size:13.5px; color:var(--ink-2); line-height:1.45}
+.rail{display:flex; gap:8px; overflow-x:auto; padding:10px 16px 4px; scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail .chip{flex:none}
+.chip{display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border-radius:99px;
+  background:var(--card); border:1px solid var(--line); font-size:13px; font-weight:500; white-space:nowrap;
+  transition:background .15s ease, border-color .15s ease}
+.chip.on{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+.night .chip.on{background:var(--nebbia); color:var(--inchiostro); border-color:var(--nebbia)}
+.chip .pl{color:var(--act); display:grid}
+
+.alert{margin:0 16px; display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:var(--r-s);
+  background:var(--neg-weak); color:var(--ink); font-size:13px; line-height:1.4; text-align:left}
+.alert svg{flex:none; color:var(--neg); margin-top:1px}
+
+/* ---------- segmented, pillole, pulsanti ---------- */
+.seg{display:flex; background:var(--card-2); border-radius:12px; padding:3px; gap:2px}
+.seg button{flex:1; padding:8px 6px; border-radius:9px; font-size:13px; font-weight:600; color:var(--ink-2); transition:all .2s ease}
+.seg.grid2{display:grid; grid-template-columns:1fr 1fr}
+.seg button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(14,29,42,.12)}
+.night .seg button.on{background:rgba(233,237,236,.16); color:var(--nebbia); box-shadow:none}
+.pills{display:inline-flex; gap:4px; background:var(--card-2); padding:3px; border-radius:99px}
+.pills button{padding:4px 10px; border-radius:99px; font-size:12px; font-weight:600; color:var(--ink-2)}
+.pills button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(14,29,42,.12)}
+.night .pills button.on{background:rgba(233,237,236,.16); color:var(--nebbia); box-shadow:none}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 18px; border-radius:14px;
+  font-size:14.5px; font-weight:700; background:var(--ottone); color:var(--inchiostro); width:100%;
+  transition:transform .12s ease, opacity .2s ease}
+.btn:active{transform:scale(.98)} .btn:disabled{opacity:.4; cursor:default; transform:none}
+.btn.ghost{background:var(--card); color:var(--ink); border:1px solid var(--line-2)}
+.btn.line{background:transparent; border:1px solid var(--line-2); color:var(--ink)}
+.btn.danger{background:var(--neg-weak); color:var(--neg)}
+.btn.sm{padding:9px 13px; font-size:13px; width:auto; border-radius:11px}
+.btn.xs{padding:6px 10px; font-size:12px; width:auto; border-radius:9px}
+.icobtn{display:grid; place-items:center; width:38px; height:38px; border-radius:12px; color:var(--ink-2); position:relative; transition:background .15s ease}
+.icobtn:hover{background:var(--card-2)}
+.icobtn.dot::after{content:""; position:absolute; top:8px; right:8px; width:8px; height:8px; border-radius:50%; background:var(--ottone); border:2px solid var(--paper)}
+
+/* ---------- campi ---------- */
+.field{display:flex; flex-direction:column; gap:6px}
+.field label{font-size:12px; font-weight:600; color:var(--ink-2)}
+.inp{width:100%; padding:12px 13px; border-radius:12px; background:var(--card); border:1px solid var(--line-2); font-size:15px; transition:border-color .15s ease}
+.inp:focus{border-color:var(--act); outline:none}
+.inp.num{text-align:right}
+.inp.sm{padding:8px 10px; font-size:14px}
+.inline{display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line)}
+.inline:last-child{border-bottom:0}
+.inline .ico{width:32px; height:32px; border-radius:10px; display:grid; place-items:center; color:#fff; flex:none}
+.inline .nm{flex:1; min-width:0; font-weight:600; font-size:14px}
+.inline .nm small{display:block; font-weight:400; font-size:11.5px; color:var(--ink-3); margin-top:2px}
+.inline .amt{width:112px; text-align:right}
+.inline .amt input{width:100%; text-align:right; padding:8px 10px; border-radius:10px; background:var(--card-2); border:1px solid transparent; font-size:14px}
+.inline .amt input:focus{border-color:var(--act); background:var(--card); outline:none}
+.card{background:var(--card); border-radius:var(--r); padding:14px; border:1px solid var(--line)}
+.kv{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--ink-2)} .kv .k small{display:block; font-size:11.5px; color:var(--ink-3); margin-top:2px}
+.opt{display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); text-align:left; width:100%}
+.opt:last-child{border-bottom:0}
+.opt .ico{width:34px; height:34px; border-radius:11px; display:grid; place-items:center; background:var(--card-2); color:var(--ink-2); flex:none}
+.opt .tx{flex:1; min-width:0} .opt .tx b{display:block; font-size:14px} .opt .tx small{display:block; font-size:12px; color:var(--ink-3); margin-top:2px}
+.opt .arr{color:var(--ink-3); flex:none}
+
+/* ---------- fogli ---------- */
+.ovl{position:absolute; inset:0; z-index:40; background:rgba(6,14,21,.5); backdrop-filter:blur(2px);
+  display:flex; align-items:flex-end; animation:fade .2s ease both}
+.sheet{width:100%; max-height:92%; background:var(--paper); border-radius:24px 24px 0 0; display:flex; flex-direction:column;
+  animation:up .32s cubic-bezier(.2,.9,.25,1) both; box-shadow:0 -10px 40px rgba(6,14,21,.3)}
+.night .sheet{background:#0F2130}
+.sheet .hd{display:flex; align-items:center; gap:8px; padding:8px 12px 6px 18px; position:relative}
+.sheet .hd::before{content:""; position:absolute; top:7px; left:50%; width:40px; height:4px; border-radius:99px; background:var(--line-2); transform:translateX(-50%)}
+.sheet .hd h3{margin:14px 0 0; font-size:18px; font-weight:700; flex:1; letter-spacing:-.01em}
+.sheet .hd .icobtn{margin-top:12px}
+.sheet .bd{overflow-y:auto; padding:8px 18px 28px; display:flex; flex-direction:column; gap:14px}
+.sheet .ft{padding:10px 18px calc(16px + env(safe-area-inset-bottom)); display:flex; gap:10px; border-top:1px solid var(--line)}
+.sheet.tall .bd{min-height:min(60vh, 520px)}
+.sheet .bd>*,.ob .bd>*,.sheet>.rail{flex-shrink:0}
+.sub{font-size:13px; color:var(--ink-2); line-height:1.45}
+.sub.center{text-align:center}
+
+/* ---------- tastierino e importo ---------- */
+.amount{text-align:center; padding:8px 0 2px}
+.amount .v{font-size:44px; font-weight:700; letter-spacing:-.03em; line-height:1; min-height:44px; display:inline-flex; align-items:baseline; gap:6px}
+.amount .v.zero{color:var(--ink-3)}
+.amount .v .cur{font-size:16px; color:var(--ink-3); font-family:'Space Grotesk',sans-serif; font-weight:500}
+.keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
+.keypad button{height:46px; border-radius:12px; background:var(--card); font-size:20px; font-weight:500;
+  border:1px solid var(--line); transition:background .1s ease, transform .1s ease}
+.keypad button:active{background:var(--card-2); transform:scale(.96)}
+.keypad button.fn{background:var(--card-2); border-color:transparent; color:var(--ink-2); font-size:16px; display:grid; place-items:center}
+@media (max-height:760px){
+  .keypad button{height:40px}
+  .amount{padding:2px 0 0} .amount .v{font-size:36px; min-height:36px}
+  .sheet .bd.add{gap:8px !important}}
+.notef{position:relative; flex:1; min-width:0}
+.notes{position:absolute; left:0; right:0; bottom:calc(100% + 4px); z-index:6; max-height:156px; overflow-y:auto; background:var(--card);
+  border:1px solid var(--line-2); border-radius:12px; box-shadow:0 6px 20px rgba(6,14,21,.18); padding:3px}
+.notes button{display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:7px 9px; border-radius:9px; font-size:13px}
+.notes button span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.notes button small{font-size:11px; color:var(--ink-3)}
+.notes button:active,.notes button:hover{background:var(--card-2)}
+.dest button.pre{border-color:var(--act); box-shadow:0 0 0 2px var(--act-weak)}
+.dayh{font-size:11.5px; font-weight:600; color:var(--ink-3); padding:12px 0 2px}
+.dayh::first-letter{text-transform:uppercase}
+.dest{display:flex; gap:8px; overflow-x:auto; padding:2px 0 6px; scrollbar-width:none; margin:0 -18px; padding-left:18px; padding-right:18px}
+.dest::-webkit-scrollbar{display:none}
+.sheet .hd .row .icobtn{margin-top:0}
+.icobtn.recb{background:var(--act-weak); color:var(--act); width:34px; height:34px; border-radius:11px}
+.dest button{flex:none; width:100px; min-height:92px; border-radius:16px; padding:11px 10px 10px; background:var(--card); border:1px solid var(--line);
+  text-align:left; display:flex; flex-direction:column; gap:8px; transition:transform .12s ease, border-color .2s ease}
+.dest button:active{transform:scale(.96)}
+.dest button.over{border-color:rgba(180,84,74,.45); background:linear-gradient(0deg,var(--neg-weak),var(--neg-weak)),var(--card)}
+.dest .ico{width:30px; height:30px; border-radius:10px; display:grid; place-items:center; color:#fff}
+.dest .nm{font-size:12.5px; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%}
+.dest .bl{font-size:11.5px; color:var(--ink-3)} .dest .bl.neg{color:var(--neg); font-weight:600}
+.dest .miss{font-size:10.5px; color:var(--neg); font-weight:600}
+
+.tgsw{width:40px; height:24px; border-radius:99px; background:var(--line-2); position:relative; flex:none; transition:background .2s}
+.tgsw i{position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .2s}
+.tgsw.on{background:var(--ottone)} .tgsw.on i{left:19px}
+.gch .gp{margin-top:12px} .gch .gp b{display:block; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--act)}
+.gch .gp p{margin:3px 0 0; font-size:13.5px; line-height:1.5; color:var(--ink-2)}
+/* ---------- blocco: PIN, password, impronta ---------- */
+.lock{position:absolute; inset:0; z-index:150; background:radial-gradient(120% 80% at 50% 0%, #13283A 0%, #0B1822 55%, #040A11 100%); color:var(--nebbia);
+  display:flex; flex-direction:column; align-items:center; padding:calc(54px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); gap:14px; overflow-y:auto}
+.lock .wm{font-family:'Poppins',sans-serif; font-weight:600; font-size:26px; letter-spacing:-.01em}
+.lock .lk{width:52px; height:52px; border-radius:16px; display:grid; place-items:center; background:rgba(233,237,236,.08); color:var(--ottone)}
+.lock .msg{font-size:14px; opacity:.85; text-align:center; min-height:20px}
+.lock .err{color:#F0A49B; font-weight:600}
+.lock .lnk{font-size:13px; color:var(--ottone); text-decoration:underline; text-underline-offset:3px; margin-top:auto}
+.pin{display:flex; flex-direction:column; align-items:center; gap:22px; width:100%; max-width:300px}
+.pindots{display:flex; gap:14px}
+.pindots i{width:13px; height:13px; border-radius:50%; border:1.6px solid currentColor; opacity:.7}
+.pindots i.on{background:var(--ottone); border-color:var(--ottone); opacity:1}
+.pinpad{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:100%}
+.pinpad button{height:58px; border-radius:18px; font-family:'Space Mono',monospace; font-size:22px; font-weight:700; background:rgba(233,237,236,.07); display:grid; place-items:center}
+.pinpad button:active{background:rgba(233,237,236,.18)}
+.sheet .pinpad button{background:var(--card-2)}
+.sheet .pin{margin:6px auto 0}
+.secpwd{display:flex; flex-direction:column; gap:10px; width:100%; max-width:320px}
+.lock .secpwd .inp{background:rgba(233,237,236,.08); border-color:rgba(233,237,236,.2); color:var(--nebbia)}
+.ob-steps{display:flex; gap:6px; flex-wrap:wrap}
+.ob-steps span{font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:99px; background:var(--card-2); color:var(--ink-3)}
+.ob-steps span.on{background:var(--act-weak); color:var(--act)}
+.startopt{display:grid; grid-template-columns:44px 1fr auto; gap:12px; align-items:center; text-align:left; width:100%; padding:16px 14px}
+.startopt .ico{width:44px; height:44px; border-radius:14px; display:grid; place-items:center; background:var(--act-weak); color:var(--act)}
+.startopt b{display:block; font-size:15.5px} .startopt small{display:block; font-size:12.5px; color:var(--ink-2); margin-top:3px; line-height:1.4}
+.rowcmd{display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:9px; color:var(--ink-3); border:1px solid var(--line-2)}
+.ck{width:20px; height:20px; border-radius:6px; border:1.5px solid var(--line-2); display:grid; place-items:center; flex:none; color:transparent}
+.ck.on{background:var(--ottone); border-color:var(--ottone); color:var(--inchiostro)}
+.opt:disabled{opacity:.45; cursor:default}
+.conv{display:flex; flex-direction:column; gap:10px}
+.conv .row .btn{flex:1}
+.steps-list{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:10px; font-size:14px; line-height:1.5; color:var(--ink-2)}
+/* ---------- cifre oscurate ---------- */
+.mask{transition:filter .25s ease}
+.app.hide .mask{filter:blur(9px); user-select:none; -webkit-user-select:none}
+.icobtn.eye{width:34px; height:34px; border-radius:11px; color:var(--ink-3)}
+.icobtn.eye.dk{color:rgba(233,237,236,.8)}
+.icobtn.eye.dk:hover{background:rgba(233,237,236,.1)}
+
+/* ---------- nuvolette: la i discreta e la risposta breve ---------- */
+.hintb{width:17px; height:17px; border-radius:50%; border:1px solid var(--line-2); color:var(--ink-3); flex:none;
+  font-family:'Space Grotesk',sans-serif; font-size:10px; font-weight:700; line-height:1; display:inline-grid; place-items:center;
+  vertical-align:middle; transition:background .15s ease, color .15s ease, border-color .15s ease}
+.hintb.dk{border-color:rgba(233,237,236,.35); color:rgba(233,237,236,.75)}
+.hintb.on{background:var(--ink); border-color:var(--ink); color:var(--paper)}
+.hintb.dk.on{background:var(--nebbia); border-color:var(--nebbia); color:var(--inchiostro)}
+.hintlayer{position:absolute; inset:0; z-index:95; pointer-events:none}
+.hintbox{position:absolute; pointer-events:auto; background:#0E1D2A; color:#E9EDEC; border-radius:14px;
+  padding:10px 12px 11px; font-size:12.5px; line-height:1.45; border:1px solid rgba(233,237,236,.1);
+  box-shadow:0 16px 36px -12px rgba(4,10,17,.6); animation:hintin .18s ease both; text-align:left}
+.hintbox::before{content:""; position:absolute; top:-5px; left:calc(var(--ax) - 5px); width:9px; height:9px; background:#0E1D2A;
+  border-left:1px solid rgba(233,237,236,.1); border-top:1px solid rgba(233,237,236,.1); transform:rotate(45deg)}
+.hintbox.up::before{top:auto; bottom:-5px; transform:rotate(225deg)}
+.hintgo{display:inline-flex; align-items:center; gap:3px; margin-top:9px; font-size:11.5px; font-weight:700;
+  color:#0E1D2A; background:var(--ottone); padding:5px 10px 5px 11px; border-radius:99px}
+@keyframes hintin{from{opacity:0; transform:translateY(-4px)}to{opacity:1; transform:none}}
+
+/* ---------- toast e riepilogo ---------- */
+.toasts{position:absolute; left:0; right:0; bottom:96px; display:flex; flex-direction:column; align-items:center; gap:6px; z-index:60; pointer-events:none}
+.toast{pointer-events:auto; background:var(--inchiostro); color:var(--nebbia); padding:11px 16px; border-radius:14px; font-size:13.5px;
+  display:flex; align-items:center; gap:14px; box-shadow:0 12px 30px -10px rgba(6,14,21,.6); animation:up .3s ease both; max-width:88%}
+.night .toast{background:var(--nebbia); color:var(--inchiostro)}
+.toast button{color:var(--ottone); font-weight:700; font-size:13px}
+.night .toast button{color:var(--ottone-ink)}
+.recap{pointer-events:auto; background:var(--inchiostro); color:var(--nebbia); padding:12px 16px; border-radius:16px; min-width:240px; max-width:88%;
+  box-shadow:0 12px 30px -10px rgba(6,14,21,.6); animation:up .3s ease both}
+.night .recap{background:var(--nebbia); color:var(--inchiostro)}
+.recap .r{display:flex; justify-content:space-between; gap:16px; font-size:13.5px; padding:3px 0}
+.recap .r b{font-weight:500}
+.recap .num.pos{color:#8FD6C6} .recap .num.neg{color:#F0A79C} .night .recap .num.pos{color:#2F9184} .night .recap .num.neg{color:#B4544A}
+.recap .n{font-size:12px; opacity:.7; margin-top:6px; display:flex; gap:6px; align-items:center}
+
+/* ---------- navigazione ---------- */
+.bnav{position:absolute; left:0; right:0; bottom:0; z-index:30; display:flex; align-items:center; gap:4px;
+  padding:10px 14px calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(180deg, rgba(233,237,236,0), var(--paper) 40%)}
+.night .bnav{background:linear-gradient(180deg, rgba(11,26,34,0), #0B1A22 40%)}
+.nbwrap{flex:1; display:flex; background:var(--card); border-radius:22px; padding:5px; box-shadow:var(--shadow); border:1px solid var(--line)}
+.night .nbwrap{background:rgba(22,41,58,.94); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px)}
+.nb{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px 7px; border-radius:17px; color:var(--ink-3);
+  font-size:11px; font-weight:600; transition:background .2s ease, color .2s ease}
+.nb.on{background:var(--ink); color:var(--paper)}
+.night .nb.on{background:var(--nebbia); color:var(--inchiostro)}
+.addb{width:58px; height:58px; border-radius:20px; background:var(--ottone); color:var(--inchiostro); display:grid; place-items:center;
+  box-shadow:0 12px 28px -10px rgba(232,168,103,.95); margin-left:6px; transition:transform .15s ease}
+.addb:active{transform:scale(.94)}
+
+/* ---------- grafici ---------- */
+.chart{width:100%; height:auto; display:block; overflow:visible}
+.chart text{font-family:'Space Mono',monospace; font-size:10px; fill:var(--ink-3)}
+.chart .lbl{font-family:'Space Grotesk',sans-serif}
+.chart .lbl.mon{font-family:'Space Mono',monospace; font-size:9.5px}
+.chart.fixed{width:auto; flex:none}
+.pchart{display:flex; align-items:stretch}
+.pchart .scr{flex:1; min-width:0; overflow-x:auto; scrollbar-width:none}
+.pchart .scr::-webkit-scrollbar{display:none}
+.legend{display:flex; gap:14px; font-size:12px; color:var(--ink-2); align-items:center}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+.catbar{height:4px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:6px}
+.catbar i{display:block; height:100%; border-radius:99px}
+
+/* ---------- Futuro ---------- */
+.ctrls{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
+.night .starsbg{position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; z-index:0}
+.night .starsbg i{position:absolute; border-radius:50%; background:#E9EDEC; animation:respiro var(--d) ease-in-out var(--t) infinite alternate}
+.night .content{position:relative; z-index:1}
+.verdict{margin:0 16px; border-radius:var(--r); background:var(--card); border:1px solid var(--line)}
+.verdict .vh{display:flex; gap:12px; align-items:center; text-align:left; width:100%; padding:14px}
+.verdict .vh .chev{color:var(--ink-3); transition:transform .25s ease; flex:none} .verdict.open .vh .chev{transform:rotate(180deg)}
+.verdict .vd{padding:0 14px 12px 38px; display:flex; flex-direction:column; gap:10px; animation:fade .2s ease both}
+.verdict .vd div{font-size:12.5px; color:var(--ink-2); line-height:1.4}
+.verdict .vd div b{display:flex; align-items:center; gap:7px; font-size:13px; color:var(--ink)}
+.verdict .vd div b i{width:8px; height:8px; border-radius:50%; flex:none; margin-left:-15px}
+.verdict .tip{display:block; font-size:12px; color:var(--act); margin-top:4px; font-weight:600}
+.distbtn{margin:10px 16px 0; width:calc(100% - 32px); display:flex}
+.verdict .dotc{width:12px; height:12px; border-radius:50%; flex:none; box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+.verdict b{display:block; font-size:15px} .verdict small{display:block; font-size:12.5px; color:var(--ink-2); margin-top:2px}
+.starrow{display:grid; grid-template-columns:44px 1fr auto; gap:12px; align-items:center; padding:12px 14px; background:var(--card); border-radius:var(--r); border:1px solid var(--line); text-align:left}
+.ring{width:44px; height:44px}
+.starrow .nm{font-weight:600; font-size:14.5px} .starrow .ph{font-size:12px; color:var(--ink-2); margin-top:3px; line-height:1.35}
+.starrow .val{text-align:right; font-size:13px} .starrow .val small{display:block; font-size:11px; color:var(--ink-3); margin-top:2px}
+
+/* ---------- tabella mese per mese ----------
+   Quattro sezioni riconoscibili: Entrate (verde), Uscite (ruggine), Delta,
+   Riserva (ottone). Titoli di sezione in maiuscoletto e totali in grassetto,
+   voci piu' piccole e rientrate; il mese in corso e' una colonna evidenziata. */
+.dkey{font-size:11px; font-weight:600; padding:3px 8px; border-radius:99px; background:var(--card-2); color:var(--ink-3)}
+.dkey.now{background:var(--act-weak); color:var(--act)} .dkey.plan{color:var(--ink-2)}
+.dwrap{overflow:auto; max-height:62vh; border:1px solid var(--line); border-radius:14px; background:var(--solid)}
+.dt{border-collapse:separate; border-spacing:0; font-size:11px}
+.dt th,.dt td{padding:6px 9px; white-space:nowrap; text-align:right; border-bottom:1px solid var(--line); background:var(--solid)}
+.dt thead th{position:sticky; z-index:2; background:var(--solid-2); color:var(--ink-2); font-weight:600}
+.dt tr.grp th{top:0; height:24px; padding:4px 9px; font-size:9.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3); text-align:left; border-bottom:0}
+.dt tr.grp th.now{color:var(--act); text-align:center}
+.dt tr.mon th{top:24px; font-family:'Space Mono',monospace; font-size:10.5px}
+.dt th:first-child,.dt td:first-child{position:sticky; left:0; z-index:1; text-align:left; font-family:'Space Grotesk',sans-serif;
+  max-width:132px; overflow:hidden; text-overflow:ellipsis}
+.dt thead th:first-child{z-index:3}
+.dt td:first-child,.dt th:first-child{border-left:3px solid transparent}
+.dt td.n{font-family:'Space Mono',monospace}
+.dt .now{background-image:linear-gradient(var(--act-weak),var(--act-weak)); min-width:84px}
+.dt th.now{color:var(--act)}
+.dt td.past{color:var(--ink-3)}
+.dt tr.it td{font-size:11px; color:var(--ink-2)}
+.dt tr.it td:first-child{padding-left:16px; font-size:12px; font-weight:500}
+.dt tr.it td.past{color:var(--ink-3)}
+.dt tr.sh td{font-size:12px; font-weight:700; color:var(--ink); padding-top:8px; padding-bottom:8px}
+.dt tr.sh td:first-child{font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; border-left:3px solid var(--sc)}
+.dt tr.sh.in{--sc:var(--pos)} .dt tr.sh.out{--sc:var(--neg)} .dt tr.sh.dl{--sc:var(--ink-3)} .dt tr.sh.rs{--sc:var(--ottone)} .dt tr.sh.tt{--sc:var(--ink)}
+.dt tr.sh.tt td{background-color:var(--solid-2)}
+.dt tr.it.mv td{font-style:italic}
+.dt tr.sh.in td{background-color:color-mix(in srgb, var(--pos) 11%, var(--solid))}
+.dt tr.sh.out td{background-color:color-mix(in srgb, var(--neg) 10%, var(--solid))}
+.dt tr.sh.dl td{background-color:var(--solid-2)}
+.dt tr.sh.rs td{background-color:color-mix(in srgb, var(--ottone) 16%, var(--solid))}
+.dt tr.sh td.neg{color:var(--neg)}
+.dt tr.sg td{font-size:9.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3); padding:8px 9px 3px 16px; border-bottom:0; font-weight:600}
+.dt tr.gap td{height:8px; padding:0; border-bottom:0}
+.dt .pg{display:block} .dt .pg b{font-weight:700; color:var(--ink)} .dt .pg i{font-style:normal; color:var(--ink-3)}
+.dt .pb{display:block; height:2px; border-radius:99px; background:var(--line); margin-top:3px; overflow:hidden}
+.dt .pb i{display:block; height:100%; border-radius:99px}
+
+/* ---------- avvio guidato ---------- */
+.ob{position:absolute; inset:0; z-index:100; background:var(--paper); display:flex; flex-direction:column}
+.ob .steps{display:flex; gap:6px; padding:18px 20px 0}
+.ob .steps i{flex:1; height:3px; border-radius:99px; background:var(--line-2)} .ob .steps i.on{background:var(--ottone)}
+.ob .bd{flex:1; overflow-y:auto; padding:18px 20px 20px; display:flex; flex-direction:column; gap:14px}
+.ob h1{margin:6px 0 0; font-size:26px; font-weight:700; letter-spacing:-.02em; line-height:1.1}
+.ob .ft{padding:12px 20px calc(18px + env(safe-area-inset-bottom)); display:flex; gap:10px; border-top:1px solid var(--line)}
+.ob .steps{padding-top:calc(18px + env(safe-area-inset-top))}
+.obsec{display:flex; align-items:baseline; gap:10px; font-size:14px; margin-top:4px}
+.obsec b{font-size:15px} .obsec span{font-size:12px}
+.sugg{display:flex; flex-wrap:wrap; gap:8px}
+
+/* ---------- splash: il cielo, l'orizzonte, la stella (come nella v14) ----------
+   La scena e' un SVG 390x844 ritagliato a coprire lo schermo, con il fondo
+   dello stesso colore dell'angolo piu' scuro perche' ai bordi non compaia
+   mai una banda. Il testo resta in HTML, ancorato in basso. Il respiro
+   delle stelle e' l'unica animazione che non finisce. */
+.splash{position:absolute; inset:0; z-index:200; cursor:pointer; overflow:hidden; background:#040A11}
+.splash>svg{position:absolute; inset:0; width:100%; height:100%; display:block}
+.splash.out{animation:splashOut .45s ease both}
+.sp-mass{animation:spMass 1.92s cubic-bezier(.22,.68,.12,1) .12s both}
+.sp-star,.sp-halo{transform-box:fill-box; transform-origin:center;
+  animation:spStar 1.92s cubic-bezier(.22,.68,.12,1) .12s both}
+.sp-fld{animation:fade 1.8s ease-out .06s both}
+.sp-fld circle{fill:#E9EDEC; opacity:var(--o); animation:respiro var(--d) ease-in-out var(--t) infinite alternate}
+.sp-atmo{fill:none; stroke:url(#spRim); stroke-width:2.2; opacity:0; animation:spA1 1.1s ease-out 1.74s both}
+.sp-atmo2{fill:none; stroke:url(#spRim); stroke-width:10; opacity:0; animation:spA2 1.4s ease-out 1.74s both}
+.sp-text{position:absolute; left:0; right:0; text-align:center; bottom:calc(26px + env(safe-area-inset-bottom));
+  padding:0 20px; max-height:52%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end}
+.sp-word{font-family:'Poppins',sans-serif; font-weight:600; font-size:clamp(32px,10.5vw,44px); line-height:1.05;
+  color:#0E1D2A; opacity:0; animation:spApri 1.05s cubic-bezier(.16,1,.3,1) 2.2s both}
+.sp-tag{margin-top:10px; font-size:12.5px; color:#71879A; opacity:0; animation:spSub .6s ease-out 2.45s both}
+.sp-pv{margin-top:22px; display:flex; align-items:center; gap:6px; justify-content:center;
+  font-size:11px; color:#71879A; opacity:0; animation:spSub .6s ease-out 2.66s both}
+.sp-tap{margin-top:17px; font-size:11.4px; font-weight:500; letter-spacing:.3em; color:#71879A; opacity:0;
+  animation:spTap .8s ease-out 2.9s both, spBeat 2.7s cubic-bezier(.4,0,.3,1) 3.8s infinite}
+.sp-by{margin-top:20px; font-size:12px; letter-spacing:.42em; color:#71879A; opacity:0; animation:spSub .6s ease-out 2.52s both}
+.sp-by b{font-weight:700}
+
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes fadeout{to{opacity:0; visibility:hidden}}
+@keyframes up{from{transform:translateY(24px); opacity:0}to{transform:translateY(0); opacity:1}}
+@keyframes respiro{from{opacity:calc(var(--o) * .3)}to{opacity:var(--o)}}
+@keyframes spMass{0%{opacity:0; transform:translateY(118px)}20%{opacity:1}100%{opacity:1; transform:translateY(0)}}
+@keyframes spStar{0%{opacity:0; transform:translate(66.3px,-155.2px)}20%{opacity:1}100%{opacity:1; transform:translate(0,0)}}
+@keyframes spA1{from{opacity:0}to{opacity:.95}}
+@keyframes spA2{from{opacity:0}to{opacity:.24}}
+@keyframes spApri{0%{opacity:0; letter-spacing:.006em}24%{opacity:1}100%{opacity:1; letter-spacing:.11em}}
+@keyframes spSub{from{opacity:0}to{opacity:.85}}
+@keyframes spTap{from{opacity:0}to{opacity:.34}}
+@keyframes spBeat{0%{opacity:.34; transform:scale(1)}16%{opacity:.8; transform:scale(1.035)}34%{opacity:.7; transform:scale(1.012)}
+  62%{opacity:.36; transform:scale(1)}100%{opacity:.34; transform:scale(1)}}
+@keyframes splashOut{to{opacity:0; visibility:hidden}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}}
+`;
+
+/* ============================ HELPERS ==================================== */
+const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+const r2 = (v) => Math.round(v * 100) / 100;
+/* Le cifre si raggruppano sempre a tre: 2.310,00 come 18.539,93 (l'italiano
+   del browser non raggruppa sotto 10.000). */
+const grp = (s) => s.replace(/\d+/, (m) => m.replace(/\B(?=(\d{3})+(?!\d))/g, "."));
+const eur = (v) => grp(new Intl.NumberFormat("it-IT",
+  { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(v || 0));
+const eurK = (v) => Math.abs(v) >= 10000
+  ? grp(new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1, useGrouping: false }).format(v / 1000)) + "k"
+  : grp(new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0, useGrouping: false }).format(v || 0));
+const pctFmt = (v) => new Intl.NumberFormat("it-IT",
+  { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(v) + "%";
+const p2 = (n) => String(n).padStart(2, "0");
+const iso = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const todayISO = () => iso(new Date());
+const yestISO = () => { const d = new Date(); d.setDate(d.getDate() - 1); return iso(d); };
+const parseISO = (s) => new Date(s + "T12:00:00");
+const ymOf = (s) => s.slice(0, 7);
+const isoAt = (mOff, day) => {
+  const n = new Date();
+  return iso(new Date(n.getFullYear(), n.getMonth() + mOff, Math.min(day, 28)));
+};
+const ymAt = (n) => isoAt(n, 15).slice(0, 7);
+const ymDate = (ym) => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 15);
+const ymShort = (ym) => new Intl.DateTimeFormat("it-IT", { month: "short" })
+  .format(ymDate(ym)).replace(".", "");
+const ymTag = (ym) => `${ymShort(ym)} ${ym.slice(0, 4)}`;
+const ymAxis = (ym, first) => ymShort(ym) + (first || ym.slice(5, 7) === "01" ? " " + ym.slice(2, 4) : "");
+const ymDash = (ym) => MESI[+ym.slice(5, 7) - 1] + "-" + ym.slice(2, 4);
+const ymLong = (ym) => new Intl.DateTimeFormat("it-IT",
+  { month: "long", year: "numeric" }).format(ymDate(ym));
+const dayLabel = (s) => new Intl.DateTimeFormat("it-IT",
+  { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(parseISO(s)).replace(".", "");
+const dayShort = (s) => new Intl.DateTimeFormat("it-IT",
+  { day: "numeric", month: "short" }).format(parseISO(s)).replace(".", "");
+const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
+const monthsUntil = (d) => {
+  const n = new Date(), t = parseISO(d);
+  return (t.getFullYear() - n.getFullYear()) * 12 + (t.getMonth() - n.getMonth());
+};
+const ymDiff = (ym) => {
+  const n = new Date();
+  return (+ym.slice(0, 4) - n.getFullYear()) * 12 + (+ym.slice(5, 7) - 1 - n.getMonth());
+};
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+const numOnly = (s) => {
+  let v = String(s ?? "").replace(/\./g, ",").replace(/[^0-9,]/g, "");
+  const i = v.indexOf(",");
+  if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/,/g, "");
+  if (v.startsWith(",")) v = "0" + v;
+  const [a, b] = v.split(",");
+  return b === undefined ? a : a + "," + b.slice(0, 2);
+};
+const parseAmt = (s) => {
+  const v = parseFloat(String(s).replace(/\./g, "").replace(",", "."));
+  return isNaN(v) ? 0 : v;
+};
+const fmtIn = (v) => (v == null || v === "" ? "" : String(v).replace(".", ","));
+const nid = () => (typeof crypto !== "undefined" && crypto.randomUUID)
+  ? crypto.randomUUID() : "id" + Date.now() + Math.random().toString(36).slice(2, 8);
+const dlFile = (name, text, mime) => {
+  const b = new Blob([text], { type: mime });
+  const u = URL.createObjectURL(b);
+  const a = document.createElement("a");
+  a.href = u; a.download = name; a.click();
+  URL.revokeObjectURL(u);
+};
+const csvNum = (v) => v.toFixed(2).replace(".", ",");
+const csvEsc = (s) => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
+
+/* ==================== CATALOGO ICONE E COLORI =========================== */
+const ICONS = {
+  basket:   { C: ShoppingBasket,  label: "Spesa",         color: "#5FA98C" },
+  meal:     { C: UtensilsCrossed, label: "Ristoranti",    color: "#7CBBA0" },
+  coffee:   { C: Coffee,          label: "Bar",           color: "#C2996B" },
+  home:     { C: Home,            label: "Casa",          color: "#9A8FC4" },
+  bolt:     { C: Zap,             label: "Utenze",        color: "#D6A25E" },
+  car:      { C: Car,             label: "Auto",          color: "#6E9DC4" },
+  fuel:     { C: Fuel,            label: "Carburante",    color: "#D79A5E" },
+  bus:      { C: Bus,             label: "Trasporti",     color: "#7FAFCC" },
+  bike:     { C: Bike,            label: "Bici",          color: "#8CC0A8" },
+  heart:    { C: Heart,           label: "Salute",        color: "#D4849A" },
+  sport:    { C: Dumbbell,        label: "Sport",         color: "#CC7C9B" },
+  shirt:    { C: Shirt,           label: "Abbigliamento", color: "#C88BA4" },
+  gift:     { C: Gift,            label: "Regali",        color: "#E098AC" },
+  plane:    { C: Plane,           label: "Viaggi",        color: "#4FA69C" },
+  hotel:    { C: Hotel,           label: "Alloggi",       color: "#62B4AA" },
+  music:    { C: Music,           label: "Svago",         color: "#E0A874" },
+  game:     { C: Gamepad2,        label: "Giochi",        color: "#B08FC8" },
+  film:     { C: Film,            label: "Cinema",        color: "#8F86BC" },
+  phone:    { C: Smartphone,      label: "Tecnologia",    color: "#8FA3B3" },
+  wifi:     { C: Wifi,            label: "Abbonamenti",   color: "#A3B4C0" },
+  study:    { C: GraduationCap,   label: "Studio",        color: "#6E9DC4" },
+  work:     { C: Briefcase,       label: "Lavoro",        color: "#6C93B5" },
+  pet:      { C: PawPrint,        label: "Animali",       color: "#C2A177" },
+  baby:     { C: Baby,            label: "Famiglia",      color: "#E0A3B4" },
+  wrench:   { C: Wrench,          label: "Manutenzione",  color: "#D79A5E" },
+  tax:      { C: Landmark,        label: "Tasse",         color: "#C97268" },
+  piggy:    { C: PiggyBank,       label: "Risparmio",     color: "#5FA98C" },
+  umbrella: { C: Umbrella,        label: "Imprevisti",    color: "#8FA3B3" },
+  star:     { C: Star,            label: "Traguardo",     color: "#E8A867" },
+  wallet:   { C: Wallet,          label: "Generico",      color: "#93A7B5" },
+  salary:   { C: Banknote,        label: "Entrate",       color: "#4FA69C" },
+  invoice:  { C: Receipt,         label: "Fatture",       color: "#62B4AA" },
+  gain:     { C: TrendingUp,      label: "Rendite",       color: "#7CBBA0" },
+  cash:     { C: HandCoins,       label: "Contanti",      color: "#D79A5E" },
+  company:  { C: Building2,       label: "Azienda",       color: "#6C93B5" },
+};
+const ICON_KEYS = Object.keys(ICONS);
+const INC_ICONS = ["salary", "invoice", "cash", "gain", "company", "work", "gift"];
+const IcoOf = ({ k, size = 15 }) => {
+  const C = (ICONS[k] || ICONS.wallet).C;
+  return <C size={size} strokeWidth={1.9} />;
+};
+const colOf = (o) => o?.color || (ICONS[o?.icon] || ICONS.wallet).color;
+const PALETTE = ["#5FA98C", "#4FA69C", "#6E9DC4", "#9A8FC4", "#CC7C9B", "#D79A5E",
+  "#E8A867", "#C97268", "#7CBBA0", "#93A7B5", "#C2996B", "#E0A3B4"];
+const STAR_OK = "#E8A867", STAR_LATE = "#D97C71";
+
+/* ==================== CONFIGURAZIONE DI PARTENZA ======================== */
+const STORAGE_KEY = "sestante-v15";
+const LEGACY_KEY = "sestante-v7";
+const HORIZONS = [6, 12, 24];
+const SUGGEST = [
+  { icon: "basket", name: "Spesa alimentare", value: 300 },
+  { icon: "home",   name: "Casa e affitto",   value: 600 },
+  { icon: "bolt",   name: "Utenze",           value: 120 },
+  { icon: "music",  name: "Svago e uscite",   value: 120 },
+  { icon: "car",    name: "Auto",             value: 150 },
+];
+const SUGGEST_STARS = [
+  { icon: "umbrella", name: "Fondo emergenze", value: 80, target: 3000, months: 24 },
+  { icon: "plane",    name: "Viaggio",         value: 100, target: 1500, months: 12 },
+];
+const DEFAULT_CFG = {
+  onboarded: false,
+  horizon: 12,
+  refill: { day: 1 },        /* 1-28, oppure 0 = ultimo giorno del mese */
+  incomes: [],               /* entrate previste, con cadenza: si registrano da sole */
+  funds: [],
+  fixed: [],                 /* spese fisse: escono da un Fondo, da sole */
+  accounts: [{ id: "a1", name: "Conto principale" }],
+  backup: { last: null, since: null },
+  collapsed: { funds: false, stars: false },
+  startMode: "prop",         /* primo riempimento di nuovi Fondi e Stelle */
+  hints: true,               /* nuvolette i */
+  hide: false,               /* cifre oscurate */
+};
+const START_LABEL = { full: "Intero", prop: "In proporzione", skip: "Intero, salta la prossima" };
+const START_HINT = {
+  full: "L'assegnazione intera adesso, poi le ricariche normali.",
+  prop: "Adesso solo la parte di mese che manca alla prossima ricarica.",
+  skip: "L'assegnazione intera adesso; la prossima ricarica salta se arriva entro 15 giorni.",
+};
+
+/* ==================== CADENZE ==========================================
+   Una sola grammatica per Entrate e Spese fisse: un'unità (giorni,
+   settimane, mesi), ogni quanto, oppure i mesi precisi spuntati. L'ancora
+   è la prima data: da lì si conta. */
+const recUnit = (r) => (r && r.unit) || "month";
+const recEvery = (r) => (r && r.every ? Math.max(1, Math.round(r.every)) : 1);
+const recMonths = (r) => (r && Array.isArray(r.months) && r.months.length
+  ? [...r.months].sort((a, b) => a - b) : null);
+const recStart = (r) => r.start || todayISO();
+function recDateAt(r, i) {
+  const st = recStart(r);
+  const day = +st.slice(8, 10);
+  const ms = recMonths(r);
+  const dm = (y, mm) => `${y}-${p2(mm + 1)}-${p2(Math.min(day, daysInMonth(y, mm)))}`;
+  if (ms) {
+    const y0 = +st.slice(0, 4);
+    return dm(y0 + Math.floor(i / ms.length), ms[i % ms.length] - 1);
+  }
+  const u = recUnit(r), ev = recEvery(r);
+  if (u === "month") {
+    const t = (+st.slice(5, 7) - 1) + i * ev;
+    return dm(+st.slice(0, 4) + Math.floor(t / 12), ((t % 12) + 12) % 12);
+  }
+  const d = parseISO(st);
+  d.setDate(d.getDate() + i * ev * (u === "week" ? 7 : 1));
+  return iso(d);
+}
+function recDates(r, fromExclusive, toInclusive) {
+  const out = [];
+  const st = recStart(r);
+  const lim = (r.until && r.until < toInclusive) ? r.until : toInclusive;
+  if (!st || st > lim) return out;
+  const volte = r.times > 0 ? r.times : Infinity;
+  for (let i = 0; i < 4000; i++) {
+    if (i >= volte) break;
+    const k = recDateAt(r, i);
+    if (k > lim) break;
+    if (k >= st && k > fromExclusive) out.push(k);
+    if (out.length > 900) break;
+  }
+  return out;
+}
+const recCadenza = (r) => {
+  const ms = recMonths(r);
+  if (ms) {
+    if (ms.length === 12) return "ogni mese";
+    const n = ms.map((m) => MESI[m - 1]);
+    return "a " + (n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " e " + n[n.length - 1]);
+  }
+  const u = recUnit(r), ev = recEvery(r);
+  const one = { day: "giorno", week: "settimana", month: "mese" }[u];
+  const many = { day: "giorni", week: "settimane", month: "mesi" }[u];
+  if (ev === 1) return u === "day" ? "ogni giorno" : "ogni " + one;
+  return `ogni ${ev} ${many}`;
+};
+const recSummary = (r) => {
+  const st = recStart(r);
+  let t = recCadenza(r);
+  if (recMonths(r) || recUnit(r) === "month") t += `, il ${+st.slice(8, 10)}`;
+  else t += `, dal ${dayShort(st)}`;
+  if (r.until) t += ` fino al ${dayShort(r.until)}`;
+  return t;
+};
+/* quante volte una cadenza cade dentro un mese (per la proiezione) */
+const recCountIn = (r, ym) => {
+  const y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1;
+  const a = `${ym}-00`, b = `${ym}-${p2(daysInMonth(y, m))}`;
+  return recDates(r, a, b).length;
+};
+/* le entrate hanno un inizio e a volte una fine, a mese */
+const incomeOn = (l, ym) => l.active !== false && (!l.startYm || l.startYm <= ym) && (!l.endYm || l.endYm >= ym);
+const incomeByAt = (cfg, ym) => {
+  const m = ym || ymOf(todayISO());
+  const o = {};
+  (cfg.incomes || []).forEach((l) => {
+    o[l.id] = incomeOn(l, m) ? r2((l.amount || 0) * recCountIn(l, m)) : 0;
+  });
+  return o;
+};
+const incomeOf = (cfg, ym) =>
+  r2(Object.values(incomeByAt(cfg, ym)).reduce((s, v) => s + v, 0));
+/* entrata "tipica" del mese: solo le mensili, senza picchi come tredicesime */
+const monthlyIncome = (cfg) => r2((cfg.incomes || []).filter((l) => {
+  const ms = recMonths(l);
+  return incomeOn(l, ymOf(todayISO())) && (ms ? ms.length === 12
+    : recUnit(l) === "month" && recEvery(l) === 1);
+}).reduce((s, l) => s + (l.amount || 0), 0));
+
+const starAfter = (f) => (f.star && f.star.after === "keep" ? "keep" : "stop");
+const starStart = (f) => (f.star && f.star.start) || null;
+const startMonths = (f) => { const s = starStart(f); return s ? Math.max(0, monthsUntil(s)) : 0; };
+const backupDue = (b) => {
+  if (!b) return false;
+  if (b.last) return daysBetween(b.last, todayISO()) >= 90;
+  return !!b.since && daysBetween(b.since, todayISO()) >= 30;
+};
+
+/* ============================ PERSISTENZA ================================ */
+const archivio = {
+  read: (k) => { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+  write: (k, v) => { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+};
+async function loadState() {
+  try {
+    const raw = archivio.read(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+    const old = archivio.read(LEGACY_KEY);
+    if (old) return migrate(JSON.parse(old));
+  } catch (e) { /* prima apertura */ }
+  return null;
+}
+async function saveState(state) { return archivio.write(STORAGE_KEY, JSON.stringify(state)); }
+
+/* ============================ SICUREZZA =================================
+   Con la Sicurezza attiva i dati sul dispositivo sono cifrati (AES-GCM).
+   Una chiave dei dati, casuale, e' custodita in due modi: cifrata con una
+   chiave ricavata dal PIN o dalla password (PBKDF2, 310.000 passaggi) e,
+   se attiva, con una chiave che il telefono rilascia solo dopo impronta o
+   volto (passkey con estensione PRF). Il PIN resta sempre la via di
+   riserva. Cambiare il PIN non tocca la chiave dei dati. Se si dimentica il
+   PIN i dati non si recuperano: per questo serve un backup.
+   In archivio: { lock: { v, kind: "pin" | "pwd", after, pin, bio }, box }. */
+const SEC_ITER = 310000;
+const LOCK_AFTER = [[0, "Subito"], [60, "1 minuto"], [300, "5 minuti"]];
+const randBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
+const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const cifra = {
+  kek: async (secret, salt, iter) => crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" },
+    await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveKey"]),
+    { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]),
+  key: (raw) => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]),
+  seal: async (key, bytes) => { const iv = randBytes(12); return { iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytes))) }; },
+  open: async (key, box) => new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, key, unb64(box.ct))),
+  /* la chiave dei dati custodita dal PIN o dalla password */
+  wrapPin: async (raw, secret) => { const salt = randBytes(16); return { salt: b64(salt), iter: SEC_ITER, box: await cifra.seal(await cifra.kek(secret, salt, SEC_ITER), raw) }; },
+  unwrapPin: async (w, secret) => cifra.open(await cifra.kek(secret, unb64(w.salt), w.iter), w.box),
+  sealState: async (raw, state) => cifra.seal(await cifra.key(raw), new TextEncoder().encode(JSON.stringify(state))),
+  openState: async (raw, box) => JSON.parse(new TextDecoder().decode(await cifra.open(await cifra.key(raw), box))),
+  /* impronta o volto: una passkey del telefono che, con PRF, restituisce
+     sempre la stessa chiave segreta, solo dopo la verifica */
+  bioAvailable: async () => {
+    try { return !!(window.isSecureContext && window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; }
+  },
+  bioGet: async (cred, salt) => {
+    const a = await navigator.credentials.get({ publicKey: { challenge: randBytes(32), allowCredentials: [{ type: "public-key", id: cred }],
+      userVerification: "required", timeout: 60000, extensions: { prf: { eval: { first: salt } } } } });
+    const r = a && a.getClientExtensionResults ? a.getClientExtensionResults().prf : null;
+    if (!r || !r.results || !r.results.first) throw new Error("noprf");
+    return new Uint8Array(r.results.first);
+  },
+  bioCreate: async () => {
+    const salt = randBytes(32);
+    const cred = await navigator.credentials.create({ publicKey: {
+      rp: { name: "sestante" }, user: { id: randBytes(16), name: "sestante", displayName: "sestante" }, challenge: randBytes(32),
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
+      timeout: 60000, extensions: { prf: { eval: { first: salt } } } } });
+    const ext = cred && cred.getClientExtensionResults ? cred.getClientExtensionResults() : {};
+    if (!ext.prf || ext.prf.enabled === false) throw new Error("noprf");
+    const id = new Uint8Array(cred.rawId);
+    const first = ext.prf.results && ext.prf.results.first;
+    return { cred: b64(id), salt: b64(salt), out: first ? new Uint8Array(first) : await cifra.bioGet(id, salt) };
+  },
+};
+
+/* ========================= SINCRONIZZAZIONE =============================
+   Ogni movimento, Fondo, Entrata, Spesa fissa e conto ha la data della sua
+   ultima modifica (sync.upd, per codice); quello che si elimina lascia un
+   segno (sync.gone), cosi' l'eliminazione arriva anche agli altri
+   dispositivi. Le impostazioni comuni hanno una data sola (sync.cfgAt).
+   Le date si scrivono da sole a ogni salvataggio, confrontando con lo stato
+   di prima: nessuna azione deve ricordarsene. Unire due copie: per ogni
+   codice vince la modifica piu' recente, e un segno di eliminazione piu'
+   recente della modifica la toglie. Occhio, spiegazioni, sezioni chiuse e
+   promemoria del backup restano del dispositivo. */
+const SYNC_LISTS = [["f", "funds"], ["i", "incomes"], ["x", "fixed"], ["a", "accounts"]];
+const SYNC_LOCAL = ["hide", "hints", "collapsed", "backup"];
+const syncEmpty = () => ({ upd: {}, gone: {}, cfgAt: 0 });
+const cfgShared = (cfg) => { const o = {}; Object.keys(cfg).sort().forEach((k) => {
+  if (SYNC_LOCAL.includes(k) || SYNC_LISTS.some(([, l]) => l === k)) return; o[k] = cfg[k]; }); return o; };
+function syncSnap(cfg, txs) {
+  const m = new Map();
+  txs.forEach((t) => m.set("t:" + t.id, JSON.stringify(t)));
+  SYNC_LISTS.forEach(([p, l]) => (cfg[l] || []).forEach((x) => m.set(p + ":" + x.id, JSON.stringify(x))));
+  m.set("cfg", JSON.stringify(cfgShared(cfg)));
+  return m;
+}
+/* segna le date di quello che e' cambiato fra due istantanee */
+function syncStamp(meta, prev, next, now) {
+  const s = { upd: { ...meta.upd }, gone: { ...meta.gone }, cfgAt: meta.cfgAt || 0 };
+  next.forEach((v, k) => { if (prev.get(k) === v) return; if (k === "cfg") s.cfgAt = now; else s.upd[k] = now; });
+  prev.forEach((_, k) => { if (k !== "cfg" && !next.has(k)) { s.gone[k] = now; delete s.upd[k]; } });
+  return s;
+}
+function mergeSync(L, R) {
+  const lm = L.sync || syncEmpty(), rm = R.sync || syncEmpty();
+  const gone = { ...lm.gone };
+  Object.entries(rm.gone || {}).forEach(([k, v]) => { gone[k] = Math.max(gone[k] || 0, v); });
+  const upd = {};
+  const pick = (p, la, ra) => {
+    const out = [], seen = new Set();
+    const rById = new Map((ra || []).map((x) => [x.id, x]));
+    const take = (id, a, b) => {
+      const k = p + ":" + id, ta = lm.upd[k] || 0, tb = rm.upd[k] || 0;
+      const w = !b ? a : !a ? b : tb > ta ? b : a, tw = w === a ? ta : tb;
+      if (gone[k] != null && gone[k] >= tw) return;
+      upd[k] = tw; out.push(w);
+    };
+    (la || []).forEach((x) => { seen.add(x.id); take(x.id, x, rById.get(x.id)); });
+    (ra || []).forEach((x) => { if (!seen.has(x.id)) take(x.id, null, x); });
+    return out;
+  };
+  const txs = pick("t", L.txs, R.txs);
+  const remoteWins = (rm.cfgAt || 0) > (lm.cfgAt || 0);
+  const cfg = { ...(remoteWins ? { ...L.cfg, ...cfgShared(R.cfg) } : L.cfg) };
+  SYNC_LISTS.forEach(([p, l]) => { cfg[l] = pick(p, L.cfg[l], R.cfg[l]); });
+  const mx = (a, b) => (!a ? b || null : !b ? a : a > b ? a : b);
+  return { cfg, txs, lastPoint: mx(L.lastPoint, R.lastPoint), lastRefill: mx(L.lastRefill, R.lastRefill),
+    sync: { upd, gone, cfgAt: Math.max(lm.cfgAt || 0, rm.cfgAt || 0) } };
+}
+
+/* Dropbox: ogni utente collega il proprio account; l'app scrive solo nella
+   sua cartella (App/sestante), che Dropbox crea da solo. Accesso senza
+   server (OAuth con PKCE): la chiave dell'app e' pubblica. Finche' la
+   chiave manca, l'opzione resta in arrivo. */
+const DROPBOX_APP_KEY = "";
+const DBX_FILE = "/sestante-sync.json";
+const DBX_CONF = "sestante-dbx";
+const DEV_KEY = "sestante-dispositivo";
+const b64url = (u8) => b64(u8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const deviceId = () => { let d = archivio.read(DEV_KEY); if (!d) { d = nid(); archivio.write(DEV_KEY, d); } return d; };
+const dbx = {
+  ready: () => !!DROPBOX_APP_KEY,
+  conf: () => { try { return JSON.parse(archivio.read(DBX_CONF) || "null"); } catch (e) { return null; } },
+  set: (c) => archivio.write(DBX_CONF, JSON.stringify(c)),
+  clear: () => { try { window.localStorage.removeItem(DBX_CONF); } catch (e) { /* niente */ } },
+  redirect: () => window.location.origin + window.location.pathname,
+  login: async () => {
+    const verifier = b64url(randBytes(48));
+    const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+    window.sessionStorage.setItem("sestante-pkce", verifier);
+    window.location.href = "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({ client_id: DROPBOX_APP_KEY, response_type: "code",
+      code_challenge: challenge, code_challenge_method: "S256", redirect_uri: dbx.redirect(), token_access_type: "offline" });
+  },
+  tokenCall: async (body) => {
+    const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST", body: new URLSearchParams({ client_id: DROPBOX_APP_KEY, ...body }) });
+    if (!r.ok) throw new Error("Dropbox non ha dato l'accesso");
+    return r.json();
+  },
+  finish: async (code) => {
+    const j = await dbx.tokenCall({ code, grant_type: "authorization_code", code_verifier: window.sessionStorage.getItem("sestante-pkce") || "", redirect_uri: dbx.redirect() });
+    dbx.set({ refresh: j.refresh_token, access: j.access_token, exp: Date.now() + ((j.expires_in || 14400) - 60) * 1000, at: null });
+  },
+  token: async () => {
+    const c = dbx.conf();
+    if (!c || !c.refresh) throw new Error("Dropbox non è collegato");
+    if (c.access && c.exp > Date.now()) return c.access;
+    const j = await dbx.tokenCall({ grant_type: "refresh_token", refresh_token: c.refresh });
+    dbx.set({ ...c, access: j.access_token, exp: Date.now() + ((j.expires_in || 14400) - 60) * 1000 });
+    return j.access_token;
+  },
+  download: async () => {
+    const r = await fetch("https://content.dropboxapi.com/2/files/download", { method: "POST",
+      headers: { Authorization: "Bearer " + await dbx.token(), "Dropbox-API-Arg": JSON.stringify({ path: DBX_FILE }) } });
+    if (r.status === 409) return null;
+    if (!r.ok) throw new Error("Dropbox non risponde");
+    const meta = JSON.parse(r.headers.get("Dropbox-API-Result") || "{}");
+    return { data: await r.json(), rev: meta.rev || null };
+  },
+  upload: async (data, rev) => {
+    const r = await fetch("https://content.dropboxapi.com/2/files/upload", { method: "POST", body: JSON.stringify(data),
+      headers: { Authorization: "Bearer " + await dbx.token(), "Content-Type": "application/octet-stream",
+        "Dropbox-API-Arg": JSON.stringify({ path: DBX_FILE, mode: rev ? { ".tag": "update", update: rev } : { ".tag": "add" }, autorename: false, mute: true }) } });
+    if (r.status === 409) return null;
+    if (!r.ok) throw new Error("Dropbox non ha salvato");
+    return (await r.json()).rev;
+  },
+};
+
+/* Un archivio della v14 si apre: le etichette diventano Entrate mensili,
+   le ricorrenti in uscita diventano Spese fisse, le ricorrenti in entrata
+   non mensili diventano Entrate con i loro mesi. */
+function migrate(s) {
+  if (!s || !s.cfg) return null;
+  const c = s.cfg;
+  if (Array.isArray(c.incomes)) return s;
+  const day = c.refill && c.refill.day > 0 ? c.refill.day : 1;
+  const today = todayISO();
+  const incomes = (c.labels || []).map((l) => ({
+    id: l.id, name: l.name, icon: l.icon || "salary", color: l.color || ICONS.salary.color,
+    amount: r2((c.incomeBy || {})[l.id] || 0), unit: "month", every: 1, months: null,
+    start: today.slice(0, 8) + p2(day), startYm: l.start || null, endYm: l.end || null,
+    lastApplied: today, active: true,
+  }));
+  const fixed = [];
+  (c.recurrences || []).forEach((r) => {
+    const base = { id: r.id, name: r.name, amount: r.amount, unit: r.unit || "month",
+      every: r.every || 1, months: r.months || null, start: r.start || r.createdAt || today,
+      until: r.until || null, times: r.times || null, active: r.active !== false,
+      lastApplied: r.lastApplied || today };
+    if (r.kind === "out") fixed.push({ ...base, fundId: r.fundId });
+    else {
+      const ms = recMonths(r);
+      const mensile = ms ? ms.length === 12 : (recUnit(r) === "month" && recEvery(r) === 1);
+      const ex = incomes.find((l) => l.id === r.labelId);
+      if (mensile && ex) { ex.start = base.start; ex.lastApplied = base.lastApplied; }
+      else incomes.push({ ...base, icon: "salary", color: ICONS.salary.color, startYm: null, endYm: null });
+    }
+  });
+  return { ...s, cfg: { ...DEFAULT_CFG, ...c, incomes, fixed, refill: { day: c.refill?.day ?? 1 },
+    backup: { last: c.backup?.last || null, since: c.backup?.since || s.lastPoint || today } } };
+}
+
+/* Uno stato letto dal dispositivo o da un file diventa sempre uguale:
+   valori mancanti riempiti, campi sbagliati riportati al sicuro. */
+function normState(s) {
+  const c = s.cfg || {};
+  return {
+    cfg: { ...DEFAULT_CFG, ...c,
+      horizon: HORIZONS.includes(c.horizon) ? c.horizon : 12,
+      refill: { day: clamp(Math.round(c.refill?.day ?? 1), 0, 28) },
+      funds: Array.isArray(c.funds) ? c.funds : [],
+      incomes: Array.isArray(c.incomes) ? c.incomes : [],
+      fixed: Array.isArray(c.fixed) ? c.fixed : [],
+      accounts: Array.isArray(c.accounts) && c.accounts.length ? c.accounts : DEFAULT_CFG.accounts,
+      backup: { ...DEFAULT_CFG.backup, ...(c.backup || {}), since: c.backup?.since || s.lastPoint || todayISO() },
+      collapsed: { ...DEFAULT_CFG.collapsed, ...(c.collapsed || {}) } },
+    txs: (Array.isArray(s.txs) ? s.txs : []).filter((t) => t && t.date && t.kind).map((t) => ({ ...t, id: t.id || nid(), amount: r2(+t.amount || 0) })),
+    lastPoint: s.lastPoint || null,
+    lastRefill: s.lastRefill || null,
+  };
+}
+/* Legge un file: un backup di sestante (anche della v14) o un file
+   preparato da un'IA con le istruzioni di conversione, che ha la stessa forma. */
+function readBackupFile(file) {
+  return new Promise((ok, ko) => {
+    const rd = new FileReader();
+    rd.onload = () => {
+      let d;
+      try { d = JSON.parse(rd.result); } catch (e) { ko("Non è un file JSON: importazione annullata"); return; }
+      if (!d || !d.cfg || !Array.isArray(d.txs) || !Array.isArray(d.cfg.funds)) { ko("Non è un file di sestante: importazione annullata"); return; }
+      d = Array.isArray(d.cfg.incomes) ? d : migrate(d);
+      ok(d);
+    };
+    rd.onerror = () => ko("File illeggibile: importazione annullata");
+    rd.readAsText(file);
+  });
+}
+/* Cosa contiene un file, per la lista di spunte. Il backup e' totale:
+   Piano, Fondi e Stelle, movimenti, conti e impostazioni. */
+const PREF_KEYS = ["hide", "hints", "startMode"];
+const IMPORT_KEYS = ["txs", "plan", "funds", "accounts", "prefs"];
+const fileInfo = (d) => {
+  const c = d.cfg || {}, funds = c.funds || [];
+  const date = d.txs.filter((t) => t && t.kind !== "adj").map((t) => t.date).filter(Boolean).sort();
+  return { movimenti: d.txs.length, punti: d.txs.filter((t) => t && t.kind === "adj").length,
+    fondi: funds.filter((f) => !f.star).length, stelle: funds.filter((f) => f.star).length,
+    assegnati: funds.filter((f) => (f.rule?.value || 0) > 0).length,
+    entrate: (c.incomes || []).length, fisse: (c.fixed || []).length, conti: (c.accounts || []).filter((a) => a && a.name).length,
+    giorno: c.refill ? c.refill.day : null, prefs: PREF_KEYS.filter((k) => c[k] != null).length,
+    dal: date[0] || null, al: date[date.length - 1] || null };
+};
+const importAvail = (i) => ({ txs: i.movimenti - i.punti > 0, plan: i.entrate + i.fisse + i.assegnati > 0 || i.giorno != null,
+  funds: i.fondi + i.stelle > 0, accounts: i.conti > 0, prefs: i.prefs > 0 });
+/* Importare: una scelta unica per tutto il file e le spunte che dicono
+   cosa entra.
+     replace  le voci spuntate del file prendono il posto di quelle dell'app;
+     add      entra solo quello che manca: niente di quello che c'e' cambia
+              (giorno di ricarica e impostazioni restano quelli dell'app).
+   Spunte: txs movimenti, plan entrate stimate, assegnazioni, spese fisse e
+   giorno di ricarica, funds Fondi e Stelle, accounts conti del Punto, prefs
+   occhio, spiegazioni e primo riempimento. La Riserva non ha una spunta:
+   viene dai movimenti, e gli scarti del Punto del file non entrano.
+   Fondi, Entrate e Spese fisse si riconoscono dal codice o dal nome. Un
+   movimento gia' presente (stesso codice, oppure stessi giorno, tipo,
+   importo e voce) non si raddoppia. Un Fondo che serve ai movimenti e non
+   c'e' nasce senza assegnazione. Con Sostituisci, un Fondo dell'app che il
+   file non conosce si chiude se ha storico, altrimenti sparisce. Alla fine
+   si rifa' il Punto. */
+const norm = (x) => String(x || "").trim().toLowerCase();
+const RES_KEY = "_res";   /* voce delle spese uscite direttamente dalla Riserva */
+const matchBy = (list, x) => list.find((y) => y.id === x.id)
+  || list.find((y) => y.state !== "closed" && norm(y.name) === norm(x.name)) || list.find((y) => norm(y.name) === norm(x.name));
+function importPlan(app, d, sel, mode) {
+  const today = todayISO(), rep = mode === "replace";
+  const A = app.cfg, c = d.cfg || {};
+  const fFunds = c.funds || [], fInc = c.incomes || [], fFix = c.fixed || [];
+  const fundMap = {}, incMap = {}, fixMap = {};
+  fFunds.forEach((f) => { const m = matchBy(A.funds, f); if (m) fundMap[f.id] = m.id; });
+  fInc.forEach((l) => { const m = matchBy(A.incomes, l); if (m) incMap[l.id] = m.id; });
+  fFix.forEach((r) => { const m = matchBy(A.fixed, r); if (m) fixMap[r.id] = m.id; });
+  const fid = (id) => fundMap[id] || id;
+  /* le regole che entrano partono da oggi; con Sostituisci e i movimenti
+     tengono la loro data, cosi' recuperano il tempo dopo il backup */
+  const keepLast = rep && sel.txs;
+  const fresh = (r) => ({ ...r, active: r.active !== false, lastApplied: keepLast && r.lastApplied ? r.lastApplied : today,
+    ...(Array.isArray(r.dest) ? { dest: r.dest.map((d) => ({ ...d, fundId: fid(d.fundId) })) } : {}) });
+  const noRule = { kind: "calendar", value: 0 };
+  const planOf = (f) => ({ rule: sel.plan && f.rule ? f.rule : noRule, cap: f.cap || "accumulate" });
+  const born = (f) => ({ ...f, ...planOf(f), state: f.state || "active", skipRefill: null });
+  const created = [];
+  /* Fondi e Stelle */
+  let funds = A.funds;
+  const gone = rep && sel.funds ? A.funds.filter((g) => !fFunds.some((f) => fundMap[f.id] === g.id)) : [];
+  if (sel.funds && rep) {
+    funds = fFunds.map((f) => {
+      const g = A.funds.find((x) => x.id === fundMap[f.id]);
+      if (!g) created.push(f.name);
+      return { ...f, id: fid(f.id), ...(g && !sel.plan ? { rule: g.rule, cap: g.cap } : planOf(f)), state: f.state || "active", skipRefill: null };
+    }).concat(gone.map((g) => ({ ...g, state: "closed" })));
+  } else if (sel.funds) {
+    funds = [...A.funds, ...fFunds.filter((f) => !fundMap[f.id] && f.state !== "closed").map((f) => { created.push(f.name); return born(f); })];
+  }
+  /* Piano */
+  let incomes = A.incomes, fixed = A.fixed, refill = A.refill;
+  if (sel.plan && rep) {
+    incomes = fInc.map((l) => fresh({ ...l, id: incMap[l.id] || l.id }));
+    fixed = fFix.map((r) => fresh({ ...r, id: fixMap[r.id] || r.id, fundId: fid(r.fundId) }));
+    if (c.refill) refill = { day: clamp(Math.round(c.refill.day ?? 1), 0, 28) };
+    /* il Piano e' quello del file: un Fondo che il file non conosce resta senza assegnazione */
+    funds = funds.map((f) => { const s = fFunds.find((x) => fid(x.id) === f.id); return s ? { ...f, rule: s.rule || noRule, cap: s.cap || f.cap } : { ...f, rule: noRule }; });
+  } else if (sel.plan) {
+    incomes = [...A.incomes, ...fInc.filter((l) => !incMap[l.id]).map(fresh)];
+    fixed = [...A.fixed, ...fFix.filter((r) => !fixMap[r.id]).map((r) => fresh({ ...r, fundId: fid(r.fundId) }))];
+  }
+  /* Movimenti */
+  const incIds = new Set(incomes.map((l) => l.id)), fixIds = new Set(fixed.map((r) => r.id));
+  const fp = (t) => [t.kind, t.dir || "", t.date, r2(t.amount).toFixed(2), t.fundId || "", t.fromFundId || "", t.incomeId || ""].join("|");
+  let txs = app.txs; const add = []; let dup = 0, skipped = 0;
+  if (sel.txs) {
+    const base = rep ? [] : app.txs;
+    const ids = new Set(base.map((t) => t.id)), prints = new Set(base.map(fp));
+    (d.txs || []).forEach((t0) => {
+      if (!t0 || !t0.date || !t0.kind) return;
+      if (t0.kind === "adj") { skipped += 1; return; }
+      const t = { ...t0, amount: r2(+t0.amount || 0) };
+      if (t.fundId) t.fundId = fid(t.fundId);
+      if (t.fromFundId) t.fromFundId = fid(t.fromFundId);
+      if (t.kind === "in" && t.incomeId) {
+        const m = incMap[t.incomeId] || (incIds.has(t.incomeId) ? t.incomeId : null);
+        if (!m && !t.note) t.note = fInc.find((l) => l.id === t.incomeId)?.name || "";
+        t.incomeId = m;
+      }
+      if (t.fixedId) t.fixedId = fixMap[t.fixedId] || (fixIds.has(t.fixedId) ? t.fixedId : null);
+      if (!t.id) t.id = nid();
+      if (ids.has(t.id) || prints.has(fp(t))) { dup += 1; return; }
+      ids.add(t.id); add.push(t);
+    });
+    txs = [...base, ...add];
+  }
+  /* ogni busta citata deve esserci; quelle dell'app che il file sostituisce
+     restano chiuse solo se hanno storico */
+  const need = new Set();
+  txs.forEach((t) => { if (t.fundId) need.add(t.fundId); if (t.fromFundId) need.add(t.fromFundId); });
+  fixed.forEach((r) => { if (r.fundId) need.add(r.fundId); });
+  need.forEach((id) => {
+    if (funds.some((f) => f.id === id)) return;
+    const f = fFunds.find((x) => x.id === id);
+    if (f) { funds = [...funds, born(f)]; created.push(f.name); }
+  });
+  funds = funds.filter((f) => !gone.some((g) => g.id === f.id) || need.has(f.id));
+  const closed = gone.filter((g) => g.state !== "closed" && need.has(g.id));
+  if (closed.length) {
+    const E0 = runEngine(txs, { funds });
+    closed.forEach((g) => { const b = E0.bal[g.id] || 0;
+      if (Math.abs(b) > 0.005) txs = [...txs, { id: nid(), kind: "mov", dir: "empty", fundId: g.id, amount: r2(b), date: today, seq: 100, tag: "residual" }]; });
+  }
+  /* Conti e impostazioni */
+  const fAcc = (c.accounts || []).filter((a) => a && a.name);
+  let accounts = A.accounts;
+  if (sel.accounts && fAcc.length) accounts = rep ? fAcc
+    : [...A.accounts, ...fAcc.filter((a) => !A.accounts.some((b) => norm(b.name) === norm(a.name))).map((a) => ({ ...a, id: A.accounts.some((b) => b.id === a.id) ? nid() : a.id }))];
+  const prefs = {};
+  if (sel.prefs && rep) PREF_KEYS.forEach((k) => { if (c[k] != null) prefs[k] = c[k]; });
+  const cfg = { ...A, ...prefs, funds, incomes, fixed, refill, accounts };
+  const lastRefill = keepLast ? (d.lastRefill || today) : (app.lastRefill || today);
+  /* per il Punto finale: il totale del file (con i suoi scarti) o quello di prima */
+  const point = keepLast ? runEngine((d.txs || []).filter((t) => t && t.date && t.kind).map((t) => ({ ...t, amount: r2(+t.amount || 0) })), { funds: fFunds }).netWorth
+    : runEngine(app.txs, A).netWorth;
+  const live = (fs) => fs.filter((f) => f.state !== "closed").length;
+  const date = add.map((t) => t.date).sort();
+  return { cfg, txs, lastRefill, point, pointFrom: keepLast ? "file" : "app",
+    sum: { add: add.length, dup, skipped, replaced: keepLast ? app.txs.length : 0, created, closed: closed.map((g) => g.name),
+      funds: [live(A.funds), live(funds)], incomes: [A.incomes.length, incomes.length], fixed: [A.fixed.length, fixed.length],
+      accounts: [A.accounts.length, accounts.length], day: [A.refill?.day ?? 1, refill?.day ?? 1],
+      dal: date[0] || null, al: date[date.length - 1] || null } };
+}
+
+/* ========================= MOTORE DERIVATO ==============================
+   Un solo registro di movimenti riprodotto in ordine di data.
+     in   entrata: va tutta in Riserva
+     out  spesa da un Fondo, con copertura della Riserva se manca
+     mov  fill  Riserva -> Fondo   (ricarica, quota, riempimento manuale, avvio)
+          empty Fondo -> Riserva   (svuotamento, chiusura)
+          xfer  Fondo -> Fondo     (riempimento da un'altra busta: la Riserva non si muove)
+   Ogni movimento ha un codice (id) che non si vede ma resta nei backup e
+   negli export. Quelli automatici hanno un codice fisso, costruito da cosa
+   sono e dal giorno: due registrazioni della stessa cosa non si sommano mai.
+     adj  scarto del Punto, con segno
+   A pari data conta seq: Punto 0, entrate 1, ricariche 10, quote 20,
+   gesti manuali 100. */
+function runEngine(txs, cfg) {
+  const bal = {}; cfg.funds.forEach((f) => { bal[f.id] = 0; });
+  let res = 0;
+  const log = [];
+  const fName = (id) => cfg.funds.find((f) => f.id === id)?.name || "";
+  const sorted = [...txs].sort((a, b) =>
+    a.date === b.date ? (a.seq || 0) - (b.seq || 0) : a.date.localeCompare(b.date));
+  for (const t of sorted) {
+    if (t.kind === "in") {
+      res = r2(res + t.amount);
+      log.push({ d: t.date, k: "in", ref: t.note || "", v: t.amount, id: t.id });
+    } else if (t.kind === "out") {
+      if (bal[t.fundId] != null) {
+        const have = Math.max(bal[t.fundId], 0);
+        const cov = r2(Math.max(0, t.amount - have));
+        bal[t.fundId] = r2(bal[t.fundId] - r2(t.amount - cov));
+        if (cov > 0.005) {
+          res = r2(res - cov);
+          log.push({ d: t.date, k: "over", ref: fName(t.fundId), v: -cov, id: t.id });
+        }
+      } else res = r2(res - t.amount);
+    } else if (t.kind === "mov") {
+      if (t.dir === "xfer") {
+        if (bal[t.fromFundId] != null) bal[t.fromFundId] = r2(bal[t.fromFundId] - t.amount);
+        else res = r2(res - t.amount);
+        if (bal[t.fundId] != null) bal[t.fundId] = r2(bal[t.fundId] + t.amount);
+        else res = r2(res + t.amount);
+      } else if (t.dir === "fill") {
+        res = r2(res - t.amount);
+        if (bal[t.fundId] != null) bal[t.fundId] = r2(bal[t.fundId] + t.amount);
+        log.push({ d: t.date, k: t.tag === "refill" ? "refill" : t.tag === "percent" ? "quota"
+          : t.tag === "seed" ? "seed" : t.tag === "start" ? "start" : t.tag === "dest" ? "dest" : "fill", ref: fName(t.fundId), v: -t.amount, id: t.id });
+      } else {
+        if (bal[t.fundId] != null) bal[t.fundId] = r2(bal[t.fundId] - t.amount);
+        res = r2(res + t.amount);
+        log.push({ d: t.date, k: t.tag === "residual" ? "residual" : "empty",
+          ref: fName(t.fundId), v: t.amount, id: t.id });
+      }
+    } else if (t.kind === "adj") {
+      res = r2(res + t.amount);
+      log.push({ d: t.date, k: "point", v: t.amount, id: t.id });
+    }
+  }
+  const m = ymOf(todayISO());
+  const spentM = {}, refillM = {};
+  let inM = 0, outM = 0;
+  txs.forEach((t) => {
+    if (ymOf(t.date) !== m) return;
+    if (t.kind === "out") { spentM[t.fundId] = r2((spentM[t.fundId] || 0) + t.amount); outM = r2(outM + t.amount); }
+    else if (t.kind === "in") inM = r2(inM + t.amount);
+    else if (t.kind === "mov" && t.dir === "fill") refillM[t.fundId] = r2((refillM[t.fundId] || 0) + t.amount);
+  });
+  const active = cfg.funds.filter((f) => f.state !== "closed");
+  const inFunds = r2(active.reduce((s, f) => s + bal[f.id], 0));
+  return { bal, res, log: log.reverse(), spentM, refillM, inM, outM, inFunds, netWorth: r2(inFunds + res) };
+}
+
+/* ==================== RICARICHE A CALENDARIO ============================ */
+const refillDay = (cfg, dim) => {
+  const rf = cfg.refill || DEFAULT_CFG.refill;
+  const day = rf.day == null ? 1 : rf.day;
+  return day === 0 ? dim : Math.min(Math.max(day, 1), dim);
+};
+function refillDates(cfg, fromExclusive, toInclusive) {
+  const out = [];
+  const from = new Date(fromExclusive + "T00:00:00");
+  const to = new Date(toInclusive + "T00:00:00");
+  let y = from.getFullYear(), m = from.getMonth();
+  for (let i = 0; i < 60; i++) {
+    const dim = daysInMonth(y, m);
+    const day = refillDay(cfg, dim);
+    const d = new Date(y, m, day);
+    if (d > from && d <= to) out.push(`${y}-${p2(m + 1)}-${p2(day)}`);
+    m += 1; if (m > 11) { m = 0; y += 1; }
+    if (new Date(y, m, 1) > to) break;
+  }
+  return out;
+}
+function starCap(f, have, amount, date) {
+  if (!f.star) return amount;
+  const s = starStart(f);
+  if (s && (date || todayISO()) < s) return 0;
+  if (starAfter(f) === "keep") return amount;
+  const room = r2(f.star.target - have);
+  return room <= 0.005 ? 0 : r2(Math.min(amount, room));
+}
+function refillNeeds(cfg, bal, date) {
+  const needs = [];
+  cfg.funds.filter((f) => f.state === "active" && f.rule.kind === "calendar").forEach((f) => {
+    const target = r2(f.rule.value || 0);
+    if (target <= 0) return;
+    if (f.skipRefill && f.skipRefill === date) return;
+    const have = Math.max(bal[f.id] || 0, 0);
+    let need = f.cap === "top" ? r2(Math.max(0, target - have)) : target;
+    need = starCap(f, bal[f.id] || 0, need, date);
+    if (need > 0.005) needs.push({ id: f.id, need });
+  });
+  return needs;
+}
+/* Se la Riserva non copre il totale, tutte le ricariche si riducono nella
+   stessa proporzione: nessun Fondo resta a secco. */
+/* La prima volta non si ricarica niente: si comincia a contare da oggi e i
+   Fondi si riempiono al primo giorno di ricarica. Cosi' l'avvio non toglie
+   niente alla Riserva e il mese in corso non parte con uscite senza entrate. */
+function applyRefills(txs, cfg, lastRefill) {
+  const today = todayISO();
+  if (!lastRefill) return { txs, lastRefill: today, short: 0 };
+  const dates = refillDates(cfg, lastRefill, today);
+  if (dates.length === 0) return { txs, lastRefill, short: 0 };
+  let work = [...txs];
+  let short = 0;
+  for (const d of dates) {
+    const E = runEngine(work, cfg);
+    const needs = refillNeeds(cfg, E.bal, d);
+    const tot = r2(needs.reduce((s, n) => s + n.need, 0));
+    if (tot <= 0) continue;
+    const avail = Math.max(E.res, 0);
+    const k = tot <= avail ? 1 : (avail > 0 ? avail / tot : 0);
+    if (k < 1) short += 1;
+    needs.forEach((n, i) => {
+      const amt = r2(n.need * k);
+      if (amt > 0.005) work.push({ id: `rf-${n.id}-${d}`, kind: "mov", dir: "fill", fundId: n.id, amount: amt,
+        date: d, seq: 10 + i, tag: "refill" });
+    });
+  }
+  return { txs: work, lastRefill: today, short };
+}
+/* Destinazione di un'entrata: quando arriva, una parte va subito a Fondi e
+   Stelle (dest: [{ fundId, pct }]); il resto resta in Riserva. Le quote %
+   dei Fondi si calcolano sulla parte che resta in Riserva. Se la Riserva non
+   basta, tutto si riduce nella stessa proporzione. */
+const destOf = (cfg, l) => (l && Array.isArray(l.dest) ? l.dest : [])
+  .filter((d) => d && d.pct > 0 && cfg.funds.some((f) => f.id === d.fundId && f.state === "active"));
+function destMoves(cfg, dest, amount, date, resAfter, bal, srcId) {
+  const needs = dest.map((d) => {
+    const f = cfg.funds.find((x) => x.id === d.fundId);
+    return { id: d.fundId, need: f ? starCap(f, (bal || {})[f.id] || 0, r2((amount * d.pct) / 100), date) : 0 };
+  }).filter((n) => n.need > 0.005);
+  const tot = r2(needs.reduce((s, n) => s + n.need, 0));
+  const avail = Math.max(resAfter, 0);
+  const k = tot <= avail ? 1 : (avail > 0 ? avail / tot : 0);
+  return needs.map((n, i) => ({ id: `ds-${n.id}-${srcId}`, kind: "mov", dir: "fill", fundId: n.id,
+    amount: r2(n.need * k), date, seq: 15 + i / 100, tag: "dest" })).filter((t) => t.amount > 0.005);
+}
+/* un'entrata "di picco": fuori dal mese tipico, come una tredicesima */
+const isSpike = (cfg, l, amount) => { const m = monthlyIncome(cfg);
+  return !destOf(cfg, l).length && ((recMonths(l) && recMonths(l).length < 12) || (m > 0 && amount > m * 1.5)); };
+function percentMoves(cfg, amount, date, resAfter, bal, srcId) {
+  const rules = cfg.funds.filter((f) => f.state === "active" && f.rule.kind === "percent");
+  const needs = rules.map((f) => ({ id: f.id,
+    need: starCap(f, (bal || {})[f.id] || 0, r2((amount * (f.rule.value || 0)) / 100), date) }))
+    .filter((n) => n.need > 0.005);
+  const tot = r2(needs.reduce((s, n) => s + n.need, 0));
+  const avail = Math.max(resAfter, 0);
+  const k = tot <= avail ? 1 : (avail > 0 ? avail / tot : 0);
+  return needs.map((n, i) => ({ id: srcId ? `pc-${n.id}-${srcId}` : nid(), kind: "mov", dir: "fill", fundId: n.id,
+    amount: r2(n.need * k), date, seq: 20 + i, tag: "percent" })).filter((t) => t.amount > 0.005);
+}
+
+/* ================= COSE CHE GIRANO DA SOLE ==============================
+   Alla riapertura: entrate e spese fisse per tutte le date passate
+   dall'ultima volta, poi le ricariche. Tutto diventa movimento come gli
+   altri, e da lì si corregge o si elimina. */
+function applyAutomatic(txs, cfg, lastRefill) {
+  const today = todayISO();
+  let work = [...txs];
+  const ids = new Set(txs.map((t) => t.id));
+  let changed = false;
+  const incomes = (cfg.incomes || []).map((r) => ({ ...r }));
+  const fixed = (cfg.fixed || []).map((r) => ({ ...r }));
+  const born = [];
+  for (const r of incomes) {
+    if (r.active === false) continue;
+    const from = r.lastApplied || today;
+    for (const d of recDates(r, from, today)) {
+      if (!incomeOn(r, ymOf(d))) { r.lastApplied = d; continue; }
+      r.lastApplied = d;
+      const id = `in-${r.id}-${d}`;
+      if (ids.has(id)) continue;
+      changed = true; ids.add(id);
+      work.push({ id, kind: "in", amount: r.amount, date: d, incomeId: r.id, note: r.name, seq: 1 });
+      const E0 = runEngine(work, cfg);
+      const dm = destMoves(cfg, destOf(cfg, r), r.amount, d, E0.res, E0.bal, id);
+      dm.forEach((mv) => { if (!ids.has(mv.id)) { ids.add(mv.id); work.push(mv); } });
+      const E1 = dm.length ? runEngine(work, cfg) : E0;
+      percentMoves(cfg, r2(r.amount - dm.reduce((s, m) => s + m.amount, 0)), d, E1.res, E1.bal, id).forEach((mv) => { if (!ids.has(mv.id)) { ids.add(mv.id); work.push(mv); } });
+      born.push({ k: "in", name: r.name, v: r.amount, txId: id, incomeId: r.id, spike: isSpike(cfg, r, r.amount) });
+      r.lastApplied = d;
+    }
+  }
+  for (const r of fixed) {
+    if (r.active === false) continue;
+    const from = r.lastApplied || today;
+    for (const d of recDates(r, from, today)) {
+      r.lastApplied = d;
+      const id = `fx-${r.id}-${d}`;
+      if (ids.has(id)) continue;
+      changed = true; ids.add(id);
+      work.push({ id, kind: "out", amount: r.amount, date: d, fundId: r.fundId, note: r.name, fixedId: r.id, seq: 100 });
+      born.push({ k: "out", name: r.name, v: -r.amount });
+      r.lastApplied = d;
+    }
+  }
+  const rf = applyRefills(work, cfg, lastRefill);
+  const fresh = rf.txs.filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i);
+  return { txs: fresh, lastRefill: rf.lastRefill, short: rf.short, changed, incomes, fixed, born };
+}
+
+/* ===================== PRIMO RIEMPIMENTO ================================
+   Quando nasce un Fondo o una Stella (all'avvio o a meta' mese) si sceglie
+   come riempirlo subito dalla Riserva:
+     full  l'assegnazione intera adesso, poi le ricariche normali;
+     prop  adesso solo la parte di mese che manca alla prossima ricarica;
+     skip  l'assegnazione intera adesso, e la prima ricarica salta se cade
+           entro 15 giorni.
+   Se la Riserva non basta, tutti si riducono nella stessa proporzione. */
+const START_MODES = ["full", "prop", "skip"];
+const SKIP_DAYS = 15;
+function refillWindow(cfg, date) {
+  const next = refillDates(cfg, date, isoAt(3, 28))[0] || null;
+  const prevList = refillDates(cfg, iso(new Date(parseISO(date).getTime() - 62 * 86400000)), date);
+  const prev = prevList[prevList.length - 1] || null;
+  const cycle = prev && next ? daysBetween(prev, next) : 30;
+  const left = next ? daysBetween(date, next) : cycle;
+  return { next, prev, frac: clamp(left / Math.max(cycle, 1), 0, 1), left };
+}
+function startPlan(cfg, list, mode, res, date) {
+  const d = date || todayISO();
+  const w = refillWindow(cfg, d);
+  const rows = list.filter((f) => (f.rule?.kind || "calendar") === "calendar" && (f.value ?? f.rule?.value ?? 0) > 0).map((f) => {
+    const base = r2(f.value ?? f.rule.value);
+    const want = mode === "prop" ? r2(base * w.frac) : base;
+    return { id: f.id, want: f.star ? Math.min(want, f.star.target || want) : want };
+  });
+  const tot = r2(rows.reduce((s, x) => s + x.want, 0));
+  const avail = Math.max(res, 0);
+  const k = tot <= avail ? 1 : (avail > 0 ? avail / tot : 0);
+  const skip = mode === "skip" && w.next && w.left <= SKIP_DAYS ? w.next : null;
+  return { rows: rows.map((x) => ({ ...x, amt: r2(x.want * k) })), tot: r2(tot * k), short: k < 1, skip, next: w.next, frac: w.frac };
+}
+const startMoves = (plan, date, boot) => plan.rows.filter((x) => x.amt > 0.005).map((x, i) => ({
+  id: `${boot ? "av" : "st"}-${x.id}-${date}`, kind: "mov", dir: "fill", fundId: x.id, amount: x.amt,
+  date, seq: 5 + i / 100, tag: "start", boot: !!boot }));
+
+/* ===================== ELIMINARE UN FONDO ===============================
+   I movimenti di un Fondo o di una Stella eliminati passano a un'altra
+   busta (to) o alla Riserva (to null). Le spese restano spese, ora dalla
+   busta scelta o dalla Riserva. Ricariche e svuotamenti passano alla busta
+   scelta; verso la Riserva spariscono, perche' non spostano piu' niente.
+   Uno spostamento fra le due buste coinvolte sparisce; con una terza busta
+   diventa un riempimento o uno svuotamento. Le spese fisse seguono la
+   busta scelta; verso la Riserva si fermano. Il codice dei movimenti resta. */
+function reassignFund(txs, fixed, id, to) {
+  const out = [];
+  txs.forEach((t) => {
+    if (t.fundId !== id && t.fromFundId !== id) { out.push(t); return; }
+    if (t.kind === "out") { out.push({ ...t, fundId: to || null }); return; }
+    if (t.kind !== "mov") { out.push(t); return; }
+    const { fromFundId, ...rest } = t;
+    if (t.dir === "xfer") {
+      const a = fromFundId === id ? to : fromFundId, b = t.fundId === id ? to : t.fundId;
+      if ((a || null) === (b || null)) return;
+      if (!a) out.push({ ...rest, dir: "fill", fundId: b });
+      else if (!b) out.push({ ...rest, dir: "empty", fundId: a });
+      else out.push({ ...t, fromFundId: a, fundId: b });
+      return;
+    }
+    if (to) out.push({ ...t, fundId: to });
+  });
+  const fx = (fixed || []).map((r) => (r.fundId !== id ? r : to ? { ...r, fundId: to } : { ...r, fundId: null, active: false }));
+  return { txs: out, fixed: fx };
+}
+
+/* ======================== PROIEZIONE ==================================== */
+function buildForecast(cfg, E, horizon) {
+  const H = horizon || cfg.horizon || 12;
+  const act = cfg.funds.filter((f) => f.state === "active");
+  const income = monthlyIncome(cfg);
+  /* destinazioni delle entrate: nel mese ym, oppure nel mese tipico (solo le mensili) */
+  const typical = (l) => { const ms = recMonths(l); return ms ? ms.length === 12 : recUnit(l) === "month" && recEvery(l) === 1; };
+  const destCache = {};
+  const destAt = (ym) => {
+    const key = ym || "tipico";
+    if (destCache[key]) return destCache[key];
+    const o = { _tot: 0 }, by = ym ? incomeByAt(cfg, ym) : null;
+    (cfg.incomes || []).forEach((l) => {
+      const v = ym ? by[l.id] || 0 : (incomeOn(l, ymOf(todayISO())) && typical(l) ? l.amount || 0 : 0);
+      if (!v) return;
+      destOf(cfg, l).forEach((d) => { const a = r2((v * d.pct) / 100); o[d.fundId] = r2((o[d.fundId] || 0) + a); o._tot = r2(o._tot + a); });
+    });
+    return (destCache[key] = o);
+  };
+  const monthly = (f, ym) => {
+    const ds = destAt(ym)[f.id] || 0;
+    if (f.rule.kind !== "percent") return r2((f.rule.value || 0) + ds);
+    const base = (ym ? incomeOf(cfg, ym) : income) - destAt(ym)._tot;
+    return r2((base * (f.rule.value || 0)) / 100 + ds);
+  };
+  const totalRefill = r2(act.reduce((s, f) => s + monthly(f), 0));
+  const spendRefill = r2(act.filter((f) => !f.star && f.rule.kind === "calendar").reduce((s, f) => s + monthly(f), 0));
+  const resDelta = r2(income - totalRefill);
+  const months = [];
+  let res = E.res, net = E.netWorth;
+  const bal = {}; act.forEach((f) => { bal[f.id] = E.bal[f.id] || 0; });
+  const arrive = {};
+  let resNegAt = null;
+  act.forEach((f) => { if (f.star && (E.bal[f.id] || 0) >= f.star.target - 0.005) arrive[f.id] = 0; });
+  months.push({ ym: ymAt(0), m: 0, label: ymAxis(ymAt(0), true), res, net, perFund: { ...bal }, add: {},
+    inc: incomeOf(cfg, ymAt(0)), incBy: incomeByAt(cfg, ymAt(0)) });
+  for (let m = 1; m <= H; m++) {
+    const add = {};
+    let outflow = 0, spent = 0;
+    const ym = ymAt(m);
+    const inc = incomeOf(cfg, ym);
+    const incBy = incomeByAt(cfg, ym);
+    act.forEach((f) => {
+      let a = monthly(f, ym);
+      if (f.star && m < startMonths(f)) a = 0;
+      else if (f.star && starAfter(f) === "stop") {
+        const room = r2(f.star.target - bal[f.id]);
+        a = room <= 0.005 ? 0 : r2(Math.min(a, room));
+      }
+      add[f.id] = a;
+      outflow = r2(outflow + a);
+      if (f.star || f.rule.kind === "percent") bal[f.id] = r2(bal[f.id] + a);
+      else { bal[f.id] = f.cap === "top" ? Math.max(bal[f.id], a) : a; spent = r2(spent + a); }
+      if (f.star && arrive[f.id] == null && bal[f.id] >= f.star.target - 0.005) arrive[f.id] = m;
+    });
+    res = r2(res + inc - outflow);
+    net = r2(net + inc - spent);
+    if (res < -0.005 && resNegAt == null) resNegAt = m;
+    months.push({ ym, m, label: ymAxis(ym), res, net, perFund: { ...bal }, add, inc, incBy });
+  }
+  const series = months.map((x) => ({ label: ymDash(x.ym), res: x.res, net: x.net }));
+  const stars = act.filter((f) => f.star).map((f) => {
+    const have = E.bal[f.id] || 0;
+    const need = Math.max(0, r2(f.star.target - have));
+    const per = monthly(f, ymAt(1));
+    const start = startMonths(f);
+    const monthsNeed = need <= 0 ? 0 : (per > 0 ? start + Math.ceil(need / per) : Infinity);
+    const arriveM = arrive[f.id] != null ? arrive[f.id] : monthsNeed;
+    const deadline = monthsUntil(f.star.date);
+    const ok = monthsNeed <= deadline;
+    const gap = (!ok && deadline > 0 && need > 0) ? r2(need / deadline - per) : 0;
+    return { f, have, need, per, monthsNeed, arriveM, deadline, ok, gap, start,
+      beyond: arriveM > H, after: starAfter(f), p: clamp(have / f.star.target, 0, 1) };
+  });
+  /* spese fisse per Fondo, al mese: se superano l'assegnazione, il Fondo
+     non regge da solo */
+  const fixedBy = {};
+  (cfg.fixed || []).filter((r) => r.active !== false).forEach((r) => {
+    const per = recMonths(r) ? r2(r.amount * recMonths(r).length / 12)
+      : recUnit(r) === "month" ? r2(r.amount / recEvery(r))
+      : recUnit(r) === "week" ? r2(r.amount * 52 / 12 / recEvery(r)) : r2(r.amount * 30 / recEvery(r));
+    fixedBy[r.fundId] = r2((fixedBy[r.fundId] || 0) + per);
+  });
+  return { months, series, stars, resDelta, totalRefill, spendRefill, income, resNegAt, monthly, H, act, fixedBy };
+}
+const monthsWord = (n) => (n === 1 ? "un mese" : `${n} mesi`);
+const FAR = 120;
+const starPhrase = (s) => {
+  if (s.need <= 0) return "già raggiunta";
+  if (s.arriveM === Infinity) return "senza assegnazione non arriva";
+  if (s.arriveM > FAR) return "a questo ritmo non arriva";
+  const tag = ymTag(ymAt(s.arriveM));
+  const diff = s.arriveM - s.deadline;
+  if (diff === 0) return `arriva a ${tag}, in tempo`;
+  if (diff < 0) return `arriva a ${tag}, ${monthsWord(-diff)} di anticipo`;
+  return `arriva a ${tag}, ${monthsWord(diff)} dopo la data`;
+};
+function orderFunds(funds, freq) {
+  return [...funds].filter((f) => f.state !== "closed")
+    .sort((a, b) => (freq[b.id] || 0) - (freq[a.id] || 0) || a.name.localeCompare(b.name));
+}
+
+/* ===================== COMPONENTI DI BASE =============================== */
+const Seg = ({ value, onChange, items, grid }) => (
+  <div className={"seg" + (grid ? " grid2" : "")}>
+    {items.map(([k, l]) => (
+      <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>
+    ))}
+  </div>
+);
+const Pills = ({ value, onChange, items }) => (
+  <div className="pills">
+    {items.map(([k, l]) => (
+      <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>
+    ))}
+  </div>
+);
+const Sheet = ({ onClose, children, title, right, tall }) => (
+  <div className="ovl" onClick={onClose}>
+    <div className={"sheet" + (tall ? " tall" : "")} onClick={(e) => e.stopPropagation()} role="dialog">
+      <div className="hd">
+        <h3>{title}</h3>
+        {right}
+        <button className="icobtn" aria-label="Chiudi" onClick={onClose}><X size={18} /></button>
+      </div>
+      {children}
+    </div>
+  </div>
+);
+const Toasts = ({ items, onUndo }) => (
+  <div className="toasts">
+    {items.map((t) => (
+      <div key={t.id} className="toast">
+        <span>{t.msg}</span>
+        {t.undo && <button onClick={() => onUndo(t.id)}>Annulla</button>}
+      </div>
+    ))}
+  </div>
+);
+const Recap = ({ data }) => (
+  <div className="toasts">
+    <div className="recap">
+      {data.rows.map((r, i) => (
+        <div key={i} className="r"><b>{r.k}</b>
+          <span className={"num " + (r.v > 0 ? "pos" : r.v < 0 ? "neg" : "")}>
+            {r.v > 0 ? "+" : ""}{eur(r.v)}</span></div>
+      ))}
+      {data.note && <div className="n"><Repeat size={12} /> {data.note}</div>}
+    </div>
+  </div>
+);
+/* Il valore si compone come su una calcolatrice: cifre e una virgola. */
+const Keypad = ({ value, onChange }) => {
+  const tap = (k) => {
+    if (k === "del") return onChange(value.slice(0, -1));
+    if (k === ",") { if (value.includes(",")) return; return onChange((value || "0") + ","); }
+    if (value === "0") return onChange(k);
+    const [, dec] = value.split(",");
+    if (dec != null && dec.length >= 2) return;
+    if (value.replace(",", "").length >= 9) return;
+    onChange(value + k);
+  };
+  return (
+    <div className="keypad">
+      {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((k) => (
+        <button key={k} className="num" onClick={() => tap(k)}>{k}</button>))}
+      <button className="fn" onClick={() => tap(",")}>,</button>
+      <button className="num" onClick={() => tap("0")}>0</button>
+      <button className="fn" aria-label="Cancella" onClick={() => tap("del")}><Delete size={18} /></button>
+    </div>
+  );
+};
+const AmountBig = ({ value }) => {
+  const z = !value || parseAmt(value) === 0;
+  return (
+    <div className="amount">
+      <div className={"v num" + (z ? " zero" : "")}>
+        <span>{value || "0"}{value && !value.includes(",") ? "" : ""}</span><span className="cur">€</span>
+      </div>
+    </div>
+  );
+};
+/* Campi stabili: lo stato locale evita che il cursore salti mentre scrivi;
+   il valore si consegna quando esci dal campo o premi Invio. */
+const TextField = ({ value, onCommit, placeholder, className = "inp", autoFocus }) => {
+  const [v, setV] = useState(value ?? "");
+  useEffect(() => { setV(value ?? ""); }, [value]);
+  return (
+    <input className={className} value={v} placeholder={placeholder} autoFocus={autoFocus}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => { if (v !== value) onCommit(v); }}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+  );
+};
+const AmountField = ({ value, onCommit, placeholder = "0,00", className = "inp num" }) => {
+  const [v, setV] = useState(fmtIn(value));
+  const [focus, setFocus] = useState(false);
+  useEffect(() => { if (!focus) setV(fmtIn(value)); }, [value, focus]);
+  const shown = focus ? v : (value ? eur(value) : "");
+  return (
+    <input className={className + " num"} value={shown} placeholder={placeholder} inputMode="decimal"
+      onFocus={(e) => { setFocus(true); setV(value ? fmtIn(value) : ""); setTimeout(() => e.target && e.target.select && e.target.select(), 0); }}
+      onChange={(e) => setV(numOnly(e.target.value))}
+      onBlur={() => { setFocus(false); const n = r2(parseAmt(v)); if (n !== (value || 0)) onCommit(n); }}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+  );
+};
+/* Occhio: una sola scelta per Presente, Piano e Futuro, salvata. */
+const EyeBtn = ({ hide, onToggle, dark }) => (
+  <button className={"icobtn eye" + (dark ? " dk" : "")} aria-pressed={!!hide} aria-label={hide ? "Mostra le cifre" : "Nascondi le cifre"}
+    onClick={(e) => { e.stopPropagation(); onToggle(); }}>{hide ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+);
+
+/* ====================== NUVOLETTA INFORMATIVA ===========================
+   Una i discreta accanto a un titolo o a un campo. Il tocco apre due righe
+   di risposta; un altro tocco, o un tocco fuori, la chiude. In fondo
+   "Approfondisci" porta al capitolo giusto della Guida. La nuvoletta vive in
+   uno strato sopra l'app, cosi' nessun contenitore che scorre la taglia. */
+const HelpCtx = createContext({ help: () => {}, host: { current: null }, on: true });
+const Hint = ({ to, children, dark }) => {
+  const [pos, setPos] = useState(null);
+  const btn = useRef(null), box = useRef(null);
+  const { help, host, on } = useContext(HelpCtx);
+  const toggle = (e) => {
+    e.stopPropagation(); e.preventDefault();
+    if (pos) { setPos(null); return; }
+    const h = host.current; if (!h || !btn.current) return;
+    const a = h.getBoundingClientRect(), b = btn.current.getBoundingClientRect();
+    const aw = a.width > 120 ? a.width : 390, ah = a.height > 200 ? a.height : 800;
+    const W = Math.min(272, aw - 32);
+    const cx = b.left + b.width / 2 - a.left;
+    const left = clamp(cx - 28, 16, aw - 16 - W);
+    const below = b.bottom - a.top + 9;
+    const up = below + 150 > ah - 96;
+    setPos({ left, W, ax: clamp(cx - left, 14, W - 14), up,
+      top: up ? "auto" : below, bottom: up ? ah - (b.top - a.top) + 9 : "auto" });
+  };
+  useEffect(() => {
+    if (!pos) return undefined;
+    const off = (e) => {
+      if ((btn.current && btn.current.contains(e.target)) || (box.current && box.current.contains(e.target))) return;
+      setPos(null);
+    };
+    const sc = (e) => { if (!(box.current && box.current.contains(e.target))) setPos(null); };
+    document.addEventListener("pointerdown", off, true);
+    document.addEventListener("scroll", sc, true);
+    return () => { document.removeEventListener("pointerdown", off, true); document.removeEventListener("scroll", sc, true); };
+  }, [pos]);
+  if (on === false) return null;
+  return (
+    <>
+      <button ref={btn} type="button" className={"hintb" + (dark ? " dk" : "") + (pos ? " on" : "")}
+        aria-label="Cosa significa" aria-expanded={!!pos} onClick={toggle}>i</button>
+      {pos && host.current && createPortal(
+        <div ref={box} className={"hintbox" + (pos.up ? " up" : "")} role="note" onClick={(e) => e.stopPropagation()}
+          style={{ left: pos.left, width: pos.W, top: pos.top, bottom: pos.bottom, "--ax": pos.ax + "px" }}>
+          <div>{children}</div>
+          {to && <button type="button" className="hintgo" onClick={() => { setPos(null); help(to); }}>Approfondisci <ChevronRight size={12} /></button>}
+        </div>, host.current)}
+    </>
+  );
+};
+
+const SectionHead = ({ title, cnt, open, onToggle, onAdd, warn, hint }) => (
+  <div className="sec">
+    <button className={"tgl" + (open ? "" : " closed")} onClick={onToggle} aria-label="Apri o chiudi">
+      <ChevronDown size={16} /></button>
+    <h2>{title}</h2>
+    {hint}
+    <span className="cnt">{cnt}</span>
+    {warn && <AlertTriangle size={14} style={{ color: "var(--neg)" }} />}
+    <div className="grow" />
+    {onAdd && <button className="add" onClick={onAdd} aria-label={"Aggiungi " + title}><Plus size={17} /></button>}
+  </div>
+);
+const IconColorPicker = ({ icon, color, onIcon, onColor, only }) => {
+  const keys = only || ICON_KEYS;
+  return (
+    <div className="field">
+      <label>Icona e colore</label>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {keys.map((k) => (
+          <button key={k} title={ICONS[k].label} onClick={() => { onIcon(k); onColor(ICONS[k].color); }}
+            style={{ width: 36, height: 36, borderRadius: 11, display: "grid", placeItems: "center",
+              background: icon === k ? color : "var(--card-2)", color: icon === k ? "#fff" : "var(--ink-2)",
+              outline: icon === k ? "2px solid var(--ink)" : "none", outlineOffset: 2 }}>
+            <IcoOf k={k} size={16} /></button>
+        ))}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+        {PALETTE.map((c) => (
+          <button key={c} aria-label="Colore" onClick={() => onColor(c)}
+            style={{ width: 24, height: 24, borderRadius: "50%", background: c,
+              outline: color === c ? "2px solid var(--ink)" : "none", outlineOffset: 2 }} />
+        ))}
+      </div>
+    </div>
+  );
+};
+const Toggle = ({ on }) => (
+  <span className={"tgsw" + (on ? " on" : "")} aria-hidden><i /></span>
+);
+/* Righe dei conti, condivise da avvio guidato e Punto */
+const AccountRows = ({ rows, setRows }) => {
+  const patch = (i, p) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  return (
+    <div className="card" style={{ padding: "2px 14px" }}>
+      {rows.map((r, i) => (
+        <div key={r.id} className="inline">
+          <div className="nm">
+            <TextField value={r.name} className="inp sm" placeholder="Nome del conto"
+              onCommit={(v) => patch(i, { name: v })} />
+          </div>
+          <div className="amt"><AmountField value={r.v} onCommit={(v) => patch(i, { v })} /></div>
+          <button className="icobtn" style={{ width: 30, height: 30 }} aria-label="Togli"
+            disabled={rows.length <= 1} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+            <X size={15} /></button>
+        </div>
+      ))}
+      <button className="btn ghost sm" style={{ margin: "10px 0" }}
+        onClick={() => setRows([...rows, { id: nid(), name: "", v: 0 }])}><Plus size={15} /> Altro conto</button>
+    </div>
+  );
+};
+const sumRows = (rows) => r2(rows.reduce((s, r) => s + (r.v || 0), 0));
+
+/* ---- cadenza: una grammatica sola per Entrate e Spese fisse ---- */
+const RepPicker = ({ value, onChange, withDay = true }) => {
+  const mode = recMonths(value) ? "months" : recUnit(value) === "week" ? "week" : "month";
+  const day = +(value.start || todayISO()).slice(8, 10);
+  const setMode = (m) => {
+    if (m === "months") onChange({ ...value, unit: "month", every: 1, months: value.months && value.months.length ? value.months : [12] });
+    else if (m === "week") onChange({ ...value, unit: "week", every: value.unit === "week" ? value.every : 1, months: null });
+    else onChange({ ...value, unit: "month", every: 1, months: null });
+  };
+  const setDay = (d) => {
+    const st = value.start || todayISO();
+    onChange({ ...value, start: st.slice(0, 8) + p2(clamp(d, 1, 28)) });
+  };
+  const toggleMonth = (m) => {
+    const ms = recMonths(value) || [];
+    const nx = ms.includes(m) ? ms.filter((x) => x !== m) : [...ms, m];
+    onChange({ ...value, months: nx.length ? nx : [m] });
+  };
+  return (
+    <div className="field">
+      <label>Quando</label>
+      <Seg value={mode} onChange={setMode}
+        items={[["month", "Ogni mese"], ["months", "Mesi scelti"], ["week", "A settimane"]]} />
+      {mode === "months" && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(6,1fr)", gap: 6, marginTop: 4 }}>
+          {MESI.map((n, i) => (
+            <button key={n} className={"chip" + ((recMonths(value) || []).includes(i + 1) ? " on" : "")}
+              style={{ justifyContent: "center", padding: "7px 0" }} onClick={() => toggleMonth(i + 1)}>{n}</button>
+          ))}
+        </div>
+      )}
+      {mode === "week" && (
+        <div className="row" style={{ marginTop: 4 }}>
+          <span className="t-s dim">Ogni</span>
+          <input className="inp sm num" style={{ width: 64 }} inputMode="numeric" value={value.every || 1}
+            onChange={(e) => onChange({ ...value, every: clamp(+e.target.value.replace(/\D/g, "") || 1, 1, 52) })} />
+          <span className="t-s dim">settimane, a partire dal</span>
+          <input className="inp sm" type="date" style={{ width: 150 }} value={value.start || todayISO()}
+            onChange={(e) => e.target.value && onChange({ ...value, start: e.target.value })} />
+        </div>
+      )}
+      {withDay && mode !== "week" && (
+        <div className="row" style={{ marginTop: 4 }}>
+          <span className="t-s dim">Il giorno</span>
+          <input className="inp sm num" style={{ width: 64 }} inputMode="numeric" value={day}
+            onChange={(e) => setDay(+e.target.value.replace(/\D/g, "") || 1)} />
+          <span className="t-s faint">(1-28)</span>
+        </div>
+      )}
+    </div>
+  );
+};
+const MonthField = ({ value, onChange, placeholder }) => (
+  <input className="inp sm" type="month" value={value || ""} placeholder={placeholder}
+    onChange={(e) => onChange(e.target.value || null)} />
+);
+
+/* ===================== ANELLO DI UNA STELLA ============================= */
+const Ring = ({ p, color, size = 44, icon }) => {
+  const r = size / 2 - 3, c = 2 * Math.PI * r;
+  return (
+    <div className="ring" style={{ position: "relative", width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line-2)" strokeWidth="3" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="3"
+          strokeDasharray={c} strokeDashoffset={c * (1 - clamp(p, 0, 1))} strokeLinecap="round"
+          transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ transition: "stroke-dashoffset .6s ease" }} />
+      </svg>
+      <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color }}>
+        <IcoOf k={icon} size={15} /></div>
+    </div>
+  );
+};
+
+/* ===================== CIELO STELLATO ================================== */
+/* Cielo del Futuro: un solo disegno su canvas. Stelle che si accendono e si
+   spengono piano, a turno; quattro costellazioni appena tracciate; una
+   stella cadente ogni tanto. Si ferma quando l'app non e' in primo piano e
+   resta ferma con "riduci movimento". */
+const seeded = (n) => { let x = n; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; };
+const CONSTELLATIONS = [
+  [[.12, .16], [.2, .11], [.27, .17], [.35, .13], [.42, .2]],
+  [[.68, .08], [.74, .15], [.82, .12], [.86, .22], [.78, .26]],
+  [[.08, .86], [.15, .8], [.23, .85], [.19, .94]],
+  [[.64, .9], [.71, .84], [.79, .89], [.87, .83], [.92, .93]],
+];
+const NightSky = () => {
+  const ref = useRef(null);
+  useEffect(() => {
+    const c = ref.current;
+    const ctx = c && c.getContext ? c.getContext("2d") : null;
+    if (!ctx) return undefined;
+    const rnd = seeded(7);
+    const stars = Array.from({ length: 95 }, () => ({ x: rnd(), y: rnd(), r: .4 + rnd() * 1.1, a: .18 + rnd() * .5,
+      p: rnd() * 6.28, w: (2 * Math.PI) / (5 + rnd() * 9) }));
+    const reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
+    let W = 0, H = 0, raf = 0, last = 0, shoot = null, nextShoot = 4000 + rnd() * 6000;
+    const size = () => {
+      const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      W = r.width; H = r.height; c.width = Math.round(W * d); c.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
+    };
+    const draw = (t) => {
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineWidth = .6;
+      CONSTELLATIONS.forEach((k, i) => {
+        const breath = .05 + .03 * Math.sin(t / 4000 + i * 1.7);
+        ctx.strokeStyle = `rgba(233,237,236,${breath})`;
+        ctx.beginPath(); k.forEach(([x, y], j) => (j ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H))); ctx.stroke();
+        k.forEach(([x, y], j) => { ctx.fillStyle = `rgba(233,237,236,${.45 + .25 * Math.sin(t / 2600 + i + j)})`;
+          ctx.beginPath(); ctx.arc(x * W, y * H, 1.3, 0, 6.28); ctx.fill(); });
+      });
+      stars.forEach((s2) => {
+        const k = reduce ? 1 : .25 + .75 * (.5 + .5 * Math.sin(t / 1000 * s2.w + s2.p));
+        ctx.fillStyle = `rgba(233,237,236,${s2.a * k})`;
+        ctx.beginPath(); ctx.arc(s2.x * W, s2.y * H, s2.r, 0, 6.28); ctx.fill();
+      });
+      if (shoot) {
+        const q = (t - shoot.t0) / 1100;
+        if (q >= 1) shoot = null;
+        else {
+          const x = shoot.x - q * 220, y = shoot.y + q * 120, fade = Math.sin(q * Math.PI);
+          const g = ctx.createLinearGradient(x, y, x + 70, y - 38);
+          g.addColorStop(0, `rgba(240,214,170,${.75 * fade})`); g.addColorStop(1, "rgba(240,214,170,0)");
+          ctx.strokeStyle = g; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 70, y - 38); ctx.stroke();
+        }
+      }
+    };
+    const loop = (t) => {
+      raf = requestAnimationFrame(loop);
+      if (document.hidden || t - last < 40) return;
+      last = t;
+      if (!shoot && t > nextShoot) { shoot = { t0: t, x: W * (.45 + rnd() * .5), y: H * (.05 + rnd() * .3) }; nextShoot = t + 10000 + rnd() * 10000; }
+      draw(t);
+    };
+    size();
+    const onR = () => { size(); draw(performance.now()); };
+    window.addEventListener("resize", onR);
+    if (reduce) draw(0); else raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", onR); };
+  }, []);
+  return <canvas ref={ref} className="starsbg" aria-hidden="true" />;
+};
+const SKY_DOTS = Array.from({ length: 22 }, (_, i) => ({
+  x: (i * 41 + 9) % 100, y: (i * 29 + 11) % 60, s: 1 + (i % 3) * .5,
+  o: .2 + ((i * 5) % 5) * .1, d: 2.4 + (i % 4) * .8, t: -(i % 6) * .6 }));
+const SkyDots = () => SKY_DOTS.map((s, i) => (
+  <span key={i} className="st" style={{ left: s.x + "%", top: s.y + "%", width: s.s, height: s.s,
+    "--o": s.o, "--d": s.d + "s", "--t": s.t + "s", opacity: s.o }} />
+));
+
+/* ============================ SPLASH ====================================
+   La composizione della v14: un orizzonte curvo, una stella che lo ha
+   superato, un campo di stelle con posizioni e respiri fissi, cosi' la
+   scena e' identica a ogni avvio. Si chiude solo al tocco, e solo quando i
+   dati locali sono stati letti. */
+const SP_FIELD = [
+  [232.9, 151.5, 1.36, .48, 8.8, 0.4], [95.0, 168.7, 1.38, .5, 8.4, 3.2],
+  [8.9, 5.0, 1.48, .49, 6.9, 0.9], [3.0, 285.4, 1.17, .55, 6.7, 1.8],
+  [376.6, 282.4, 1.89, .4, 6.2, 1.6], [319.2, 69.4, 1.92, .49, 7.1, 0.4],
+  [119.3, 462.2, 1.67, .38, 4.3, 3.5], [57.7, 243.0, 1.45, .31, 5.0, 0.4],
+  [106.8, 412.9, 1.26, .44, 7.0, 3.5], [191.6, 329.2, 1.66, .4, 6.7, 1.6],
+  [288.2, 61.9, 1.29, .49, 7.7, 0.0], [214.8, 262.5, 1.29, .49, 8.4, 3.4],
+  [124.8, 112.3, 1.09, .45, 8.7, 3.8], [349.9, 156.7, 1.41, .52, 7.7, 0.3],
+  [13.2, 416.8, 2.1, .37, 6.7, 2.7], [51.0, 138.7, 2.02, .33, 6.5, 2.7],
+  [261.7, 184.0, 1.18, .27, 7.2, 1.3], [48.7, 453.2, 1.17, .49, 8.8, 0.9],
+];
+const Splash = ({ onSkip, ready }) => {
+  const [out, setOut] = useState(false);
+  const want = useRef(false);
+  const leave = () => { setOut(true); setTimeout(onSkip, 420); };
+  const go = () => { want.current = true; if (ready && !out) leave(); };
+  useEffect(() => { if (ready && want.current && !out) leave(); }, [ready]); // eslint-disable-line
+  return (
+    <div className={"splash" + (out ? " out" : "")} onClick={go} role="button" aria-label="Entra">
+      <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="spSky" gradientUnits="userSpaceOnUse" cx="309.5" cy="392" r="507">
+            <stop offset="0" stopColor="#1B3348" /><stop offset=".55" stopColor="#0D1F2E" /><stop offset="1" stopColor="#040A11" />
+          </radialGradient>
+          <linearGradient id="spTop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#02070C" stopOpacity=".8" /><stop offset=".58" stopColor="#02070C" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="spLeft" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#02070C" stopOpacity=".42" /><stop offset=".56" stopColor="#02070C" stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id="spMass" gradientUnits="userSpaceOnUse" cx="309.5" cy="392" r="437">
+            <stop offset="0" stopColor="#F6F9F8" /><stop offset=".36" stopColor="#E9EDEC" /><stop offset="1" stopColor="#CBD6DB" />
+          </radialGradient>
+          <radialGradient id="spRim" gradientUnits="userSpaceOnUse" cx="309.5" cy="392" r="312">
+            <stop offset="0" stopColor="#E9EDEC" stopOpacity=".95" /><stop offset=".42" stopColor="#E9EDEC" stopOpacity=".3" /><stop offset="1" stopColor="#E9EDEC" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="spHalo" gradientUnits="userSpaceOnUse" cx="309.5" cy="392" r="101">
+            <stop offset=".42" stopColor="#E8A867" stopOpacity=".17" /><stop offset=".72" stopColor="#E8A867" stopOpacity=".07" /><stop offset="1" stopColor="#E8A867" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="390" height="844" fill="url(#spSky)" />
+        <rect width="390" height="844" fill="url(#spTop)" />
+        <rect width="390" height="844" fill="url(#spLeft)" />
+        <g className="sp-fld">
+          {SP_FIELD.map(([cx, cy, r, o, dur, del_], i) => (
+            <circle key={i} cx={cx} cy={cy} r={r} style={{ "--o": o, "--d": dur + "s", "--t": del_ + "s" }} />
+          ))}
+        </g>
+        <circle className="sp-halo" cx="309.5" cy="392" r="101" fill="url(#spHalo)" />
+        {/* il disco resta piatto: nessuna sfumatura, come nell'icona */}
+        <circle className="sp-star" cx="309.5" cy="392" r="43" fill="#E8A867" />
+        <path className="sp-mass" d="M 0 422 A 520 520 0 0 1 390 523 L 390 844 L 0 844 Z" fill="url(#spMass)" />
+        <path className="sp-atmo" d="M 0 420.6 A 521.4 521.4 0 0 1 390 521.2" />
+        <path className="sp-atmo2" d="M 0 416.4 A 525.5 525.5 0 0 1 390 516.1" />
+      </svg>
+      <div className="sp-text">
+        <div className="sp-word">sestante</div>
+        <div className="sp-tag">{TAGLINE}</div>
+        <div className="sp-pv"><ShieldCheck size={12} /> {PRIVACY_SHORT}</div>
+        <div className="sp-tap">tocca per continuare</div>
+        <div className="sp-by">by <b>nautargo</b></div>
+      </div>
+    </div>
+  );
+};
+
+/* ===================== GRAFICI ========================================== */
+const GRID_STEPS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+const gridStep = (span) => GRID_STEPS.find((s) => span / s <= 5) || GRID_STEPS[GRID_STEPS.length - 1];
+const smoothPath = (pts) => {
+  if (pts.length < 2) return "";
+  let d = `M ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    const cx = (x0 + x1) / 2;
+    d += ` C ${cx} ${y0}, ${cx} ${y1}, ${x1} ${y1}`;
+  }
+  return d;
+};
+/* La rotta: la linea nel cielo, con i segnalini delle Stelle. */
+const RouteChart = ({ points, stars, sel, onSel }) => {
+  const W = 390, H = 236, L = 44, R = 12, T = 18, B = 50;
+  const vals = points.map((p) => p.v);
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  if (hi - lo < 1) hi = lo + 100;
+  const step = gridStep(hi - lo);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const x = (i) => L + (i / Math.max(1, points.length - 1)) * (W - L - R);
+  const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const pts = points.map((p, i) => [x(i), y(p.v)]);
+  const path = smoothPath(pts);
+  const area = path + ` L ${pts[pts.length - 1][0]} ${y(lo)} L ${pts[0][0]} ${y(lo)} Z`;
+  const grid = []; for (let g = lo; g <= hi + .001; g += step) grid.push(g);
+  const uid = useRef("g" + Math.random().toString(36).slice(2, 7)).current;
+  return (
+    <svg className="chart" viewBox={`0 0 ${W} ${H}`}>
+      <defs>
+        <linearGradient id={uid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#E8A867" stopOpacity=".28" /><stop offset="1" stopColor="#E8A867" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {grid.map((g) => (
+        <g key={g}>
+          <line x1={L} x2={W - R} y1={y(g)} y2={y(g)} stroke={g === 0 ? "var(--line-2)" : "var(--line)"} strokeDasharray={g === 0 ? "" : "2 4"} />
+          <text x={L - 6} y={y(g) + 3} textAnchor="end">{eurK(g)}</text>
+        </g>
+      ))}
+      <path d={area} fill={`url(#${uid})`} />
+      <path d={path} fill="none" stroke="#E8A867" strokeWidth="2.2" strokeLinecap="round" />
+      {points.map((p, i) => (
+        <text key={i} className="lbl mon" x={x(i) + 3.5} y={H - B + 10} textAnchor="end"
+          transform={`rotate(-90 ${x(i) + 3.5} ${H - B + 10})`}>{p.label}</text>
+      ))}
+      {stars.map((s) => {
+        const i = s.arriveM; if (i == null || i > points.length - 1) return null;
+        const on = sel === s.f.id;
+        return (
+          <g key={s.f.id} onClick={() => onSel(on ? null : s.f.id)} style={{ cursor: "pointer" }}>
+            <circle cx={x(i)} cy={pts[i][1]} r={on ? 11 : 8} fill={s.ok ? STAR_OK : STAR_LATE} opacity=".18" />
+            <circle cx={x(i)} cy={pts[i][1]} r={on ? 5.5 : 4.5} fill={s.ok ? STAR_OK : STAR_LATE} stroke="#0B1A22" strokeWidth="1.5" />
+            {on && <text className="lbl" x={x(i)} y={pts[i][1] - 14} textAnchor="middle" style={{ fill: "var(--ink)", fontWeight: 600 }}>{s.f.name}</text>}
+          </g>
+        );
+      })}
+      {pts.length > 0 && <circle cx={pts[0][0]} cy={pts[0][1]} r="3.5" fill="var(--nebbia)" />}
+    </svg>
+  );
+};
+/* Passato: entrate e uscite per periodo, a barre affiancate. A sinistra,
+   ferma, la colonna della media con l'asse; a destra i periodi, che
+   scorrono in orizzontale e partono dal piu' recente. */
+const PAST_SLOT = { w: 30, m: 34, y: 58 };
+const PastChart = ({ cols, avg, gran, sel, onSel }) => {
+  const H = 184, T = 12, B = 34, AX = 38, AVW = 52;
+  const hi0 = Math.max(1, ...cols.map((c) => Math.max(c.inv, c.outv)), avg ? Math.max(avg.inv, avg.outv) : 0);
+  const step = gridStep(hi0); const hi = Math.ceil(hi0 / step) * step;
+  const y = (v) => T + (1 - v / hi) * (H - T - B);
+  const grid = []; for (let g = 0; g <= hi + .001; g += step) grid.push(g);
+  const slot = PAST_SLOT[gran] || 34, W = cols.length * slot;
+  const bw = Math.min(11, slot * .3);
+  const scr = useRef(null);
+  useEffect(() => { const el = scr.current; if (el) el.scrollLeft = el.scrollWidth; }, [gran, cols.length]);
+  const bars = (cx, c, on) => (
+    <>
+      <rect x={cx - bw - 1} y={y(c.inv)} width={bw} height={Math.max(0, y(0) - y(c.inv))} fill="var(--pos)" rx="2" />
+      <rect x={cx + 1} y={y(c.outv)} width={bw} height={Math.max(0, y(0) - y(c.outv))} fill="var(--neg)" rx="2" />
+    </>
+  );
+  const avgOn = sel === "avg";
+  return (
+    <div className="pchart">
+      <svg className="chart fixed" width={AX + AVW} height={H} viewBox={`0 0 ${AX + AVW} ${H}`}>
+        {grid.map((g) => (
+          <g key={g}>
+            <line x1={AX} x2={AX + AVW} y1={y(g)} y2={y(g)} stroke="var(--line)" strokeDasharray="2 4" />
+            <text x={AX - 5} y={y(g) + 3} textAnchor="end">{eurK(g)}</text>
+          </g>
+        ))}
+        {avg ? (
+          <g onClick={() => onSel("avg")} style={{ cursor: "pointer" }}>
+            <rect x={AX + 3} y={T - 4} width={AVW - 8} height={H - T - B + 8} rx="7" fill={avgOn ? "var(--act-weak)" : "var(--card-2)"} />
+            {bars(AX + AVW / 2 - 1, avg)}
+            <text className="lbl" x={AX + AVW / 2 - 1} y={H - 18} textAnchor="middle" style={{ fontWeight: 700, fill: avgOn ? "var(--ink)" : "var(--ink-2)" }}>media</text>
+          </g>
+        ) : (
+          <text className="lbl" x={AX + AVW / 2} y={H - 18} textAnchor="middle">media -</text>
+        )}
+        <line x1={AX + AVW - .5} x2={AX + AVW - .5} y1={T - 4} y2={H - B + 4} stroke="var(--line-2)" />
+      </svg>
+      <div className="scr" ref={scr}>
+        <svg className="chart fixed" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+          {grid.map((g) => <line key={g} x1={0} x2={W} y1={y(g)} y2={y(g)} stroke="var(--line)" strokeDasharray="2 4" />)}
+          {cols.map((c, i) => {
+            const cx = slot * i + slot / 2, on = sel === i;
+            return (
+              <g key={c.key} onClick={() => onSel(i)} style={{ cursor: "pointer" }} opacity={sel == null || on ? 1 : .45}>
+                <rect x={slot * i + 2} y={T - 4} width={slot - 4} height={H - T - B + 8} fill={on ? "var(--act-weak)" : "transparent"} rx="6" />
+                {bars(cx, c)}
+                <text className="lbl" x={cx} y={H - 18} textAnchor="middle" style={{ fontWeight: on ? 700 : 400, fill: on ? "var(--ink)" : "var(--ink-3)" }}>{c.label}</text>
+                {c.sub && <text className="lbl" x={cx} y={H - 5} textAnchor="middle" style={{ fontSize: 9 }}>{c.sub}</text>}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+};
+/* Periodo scelto: un solo istogramma, entrate contro uscite */
+const PeriodBars = ({ inv, outv }) => {
+  const W = 390, H = 170, T = 24, B = 26;
+  const hi = Math.max(1, inv, outv) * 1.08;
+  const y = (v) => T + (1 - v / hi) * (H - T - B);
+  const col = [["Entrate", inv, "var(--pos)", W * .3], ["Uscite", outv, "var(--neg)", W * .7]];
+  return (
+    <svg className="chart" viewBox={`0 0 ${W} ${H}`}>
+      <line x1={20} x2={W - 20} y1={y(0)} y2={y(0)} stroke="var(--line-2)" />
+      {col.map(([l, v, c, cx]) => (
+        <g key={l}>
+          <rect x={cx - 42} y={y(v)} width={84} height={Math.max(0, y(0) - y(v))} rx="6" fill={c} />
+          <text x={cx} y={y(v) - 7} textAnchor="middle" style={{ fontSize: 12, fill: "var(--ink)", fontWeight: 700 }}>{eur(v)}</text>
+          <text className="lbl" x={cx} y={H - 7} textAnchor="middle" style={{ fontSize: 11.5 }}>{l}</text>
+        </g>
+      ))}
+    </svg>
+  );
+};
+
+/* ============================ PRESENTE ================================== */
+const useCountUp = (value, ms = 650) => {
+  const [v, setV] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const a = from.current, b = value;
+    if (a === b) return;
+    const t0 = performance.now();
+    let raf;
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      setV(r2(a + (b - a) * e));
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = b;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return v;
+};
+/* La barra si riempie da sinistra verso destra, con una punta che ne dice
+   il verso. Fondo: quanto hai speso nel mese. Stella: quanto hai messo da
+   parte verso il traguardo. Il tocco sull'icona apre una spesa da qui. */
+const FundRow = ({ f, bal, spent, per, star, fixedOver, onOpen, onQuick }) => {
+  const c = colOf(f);
+  let p, meta, small, warn = false;
+  if (star) {
+    p = star.p;
+    meta = star.need <= 0 ? "traguardo raggiunto" : starPhrase(star);
+    small = `di ${eur(f.star.target)}`;
+    warn = !star.ok && star.need > 0;
+  } else {
+    const base = Math.max(per || 0, (bal || 0) + (spent || 0), 0.01);
+    p = clamp((spent || 0) / base, 0, 1);
+    meta = spent > 0 ? `speso ${eur(spent)} questo mese` : f.state === "paused" ? "in pausa" : "niente speso questo mese";
+    small = per > 0 ? (f.rule.kind === "percent" ? `${f.rule.value}% delle entrate` : `${eurK(per)} al mese`) : "senza ricarica";
+    warn = bal < -0.005 || !!fixedOver;
+  }
+  return (
+    <div className={"fund" + (warn ? " warn" : "")} role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter") onOpen(); }}>
+      <button className="ico quick" style={{ background: c }} aria-label={`Spesa da ${f.name}`} onClick={(e) => { e.stopPropagation(); onQuick(); }}><IcoOf k={f.icon} size={18} /></button>
+      <div style={{ minWidth: 0 }}>
+        <div className="nm"><span>{f.name}</span>
+          {f.state === "paused" && <Pause size={12} style={{ color: "var(--ink-3)", flex: "none" }} />}
+          {fixedOver > 0 && <span className="tag warn">fisse {eurK(fixedOver)}</span>}
+        </div>
+        <div className="meta">{meta}</div>
+      </div>
+      <div className={"val num" + (bal < -0.005 ? " neg" : "")}>{eur(bal)}<small>{small}</small></div>
+      {(() => { const g = star ? (star.ok ? STAR_OK : STAR_LATE) : warn && bal < -0.005 ? "var(--neg)" : c;
+        return <div className="gauge" title={star ? "Messo da parte verso il traguardo" : "Speso nel mese"}><i style={{ width: (p * 100) + "%", background: g }} /><b style={{ left: (p * 100) + "%", color: g }} /></div>; })()}
+    </div>
+  );
+};
+const SuggestRail = ({ list, taken, onPick }) => {
+  const left = list.filter((x) => !taken.includes(x.name));
+  if (!left.length) return null;
+  return (
+    <div className="rail" style={{ paddingTop: 8 }}>
+      {left.map((x) => (
+        <button key={x.name} className="chip" onClick={() => onPick(x)}>
+          <span style={{ color: ICONS[x.icon].color, display: "grid" }}><IcoOf k={x.icon} size={14} /></span>
+          {x.name}<span className="pl"><Plus size={14} /></span>
+        </button>
+      ))}
+    </div>
+  );
+};
+const PresentView = ({ cfg, E, F, freq, lastPoint, lastRefill, act, open }) => {
+  const all = orderFunds(cfg.funds, freq);
+  const funds = all.filter((f) => !f.star);
+  const stars = all.filter((f) => f.star);
+  const cl = cfg.collapsed || DEFAULT_CFG.collapsed;
+  const resAnim = useCountUp(E.res);
+  const daysPoint = lastPoint ? daysBetween(lastPoint, todayISO()) : null;
+  const pointDue = daysPoint == null || daysPoint > 30;
+  const badStars = F.stars.filter((s) => !s.ok && s.need > 0);
+  const negFunds = funds.filter((f) => (E.bal[f.id] || 0) < -0.005);
+  const fundsTot = r2(funds.reduce((s, f) => s + (E.bal[f.id] || 0), 0));
+  const starsTot = r2(stars.reduce((s, f) => s + (E.bal[f.id] || 0), 0));
+  const left = F.resDelta;
+  const ratio = F.income > 0 ? clamp(F.totalRefill / F.income, 0, 1) : (F.totalRefill > 0 ? 1 : 0);
+  const tone = F.income <= 0 && F.totalRefill <= 0 ? "var(--ink-3)"
+    : left < -0.005 ? "var(--neg)" : left < F.income * .1 ? "var(--ottone-ink)" : "var(--pos)";
+  const nextRefill = refillDates(cfg, lastRefill && lastRefill > todayISO() ? lastRefill : todayISO(), isoAt(3, 28))[0];
+  return (
+    <>
+      <div className="sky">
+        <SkyDots />
+        <div className="skybody">
+          <div className="lbl">
+            <button className="row" style={{ gap: 6, color: "inherit" }} onClick={() => open({ type: "reserve" })}>
+              <Anchor size={13} /> Riserva <ChevronRight size={13} style={{ opacity: .6 }} /></button>
+            <Hint dark to="riserva">Il conto dove arrivano le entrate. Riempie Fondi e Stelle; quello che resta è libero.</Hint>
+            <div className="grow" />
+            <EyeBtn hide={cfg.hide} onToggle={act.toggleHide} dark />
+          </div>
+          <button className={"big num mask" + (E.res < -0.005 ? " neg" : "")} onClick={() => open({ type: "reserve" })}>{eur(resAnim)}</button>
+          <div className="sub">
+            <span>nei Fondi <b className="num mask">{eur(E.inFunds)}</b></span>
+            <span>in tutto <b className="num mask">{eur(E.netWorth)}</b></span>
+          </div>
+          <button className={"pointbtn" + (pointDue ? " due" : "")} onClick={() => open({ type: "point" })}>
+            <Scale size={17} />
+            <b>Fai il Punto</b>
+            <small>{daysPoint == null ? "mai fatto" : daysPoint === 0 ? "fatto oggi" : daysPoint === 1 ? "ieri" : `${daysPoint} giorni fa`}</small>
+          </button>
+        </div>
+      </div>
+
+      <div className="plancard" role="button" tabIndex={0} onClick={() => open({ type: "plan" })}
+        onKeyDown={(e) => { if (e.key === "Enter") open({ type: "plan" }); }}>
+        <div className="top"><Compass size={15} style={{ color: "var(--act)" }} /><b>Piano del mese</b>
+          <Hint to="piano">Il bilancio del mese: entrate stimate, assegnazioni, margine libero. Tocca per aprire il Piano.</Hint>
+          <div className="grow" />
+          <span className="t-xs faint">{nextRefill ? `ricarica il ${dayShort(nextRefill)}` : ""}</span>
+          <ChevronRight size={15} style={{ color: "var(--ink-3)" }} /></div>
+        <div className="cols">
+          <div><span>Entrano</span><em className="num mask">{eur(F.income)}</em></div>
+          <div><span>Assegnati</span><em className="num mask">{eur(F.totalRefill)}</em></div>
+          <div><span>Restano liberi</span><em className="num mask" style={{ color: tone }}>{eur(left)}</em></div>
+        </div>
+        <div className="bar"><i style={{ width: (ratio * 100) + "%", background: tone }} /></div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+        {E.res < -0.005 && (
+          <div className="alert"><AlertTriangle size={16} />
+            <div><b>Riserva sotto zero.</b> Mancano {eur(Math.abs(E.res))}: riduci le assegnazioni nel Piano o registra un'entrata.</div></div>
+        )}
+        {F.income > 0 && left < -0.005 && E.res >= 0 && (
+          <div className="alert"><AlertTriangle size={16} />
+            <div>Assegni {eur(-left)} in più di quanto entra: la Riserva scende ogni mese.</div></div>
+        )}
+      </div>
+
+      <SectionHead title="Fondi" open={!cl.funds} cnt={`${funds.length} - ${eurK(fundsTot)}`}
+        hint={<Hint to="fondo">Buste da cui escono le spese. La barra si riempie con lo speso del mese; tocca l'icona per una spesa.</Hint>}
+        warn={negFunds.length > 0} onToggle={() => act.toggleSection("funds")} onAdd={() => open({ type: "fundEdit" })} />
+      {!cl.funds && (funds.length === 0 ? (
+        <>
+          <div className="pad"><div className="empty">Nessun Fondo ancora. Le spese escono da qui: crea una busta per ogni cosa che vuoi tenere sotto controllo.</div></div>
+          <SuggestRail list={SUGGEST} taken={[]} onPick={(x) => open({ type: "fundEdit",
+            draft: { name: x.name, icon: x.icon, color: ICONS[x.icon].color, value: x.value } })} />
+        </>
+      ) : (
+        <div className="list">
+          {funds.map((f) => (
+            <FundRow key={f.id} f={f} bal={E.bal[f.id] || 0} spent={E.spentM[f.id] || 0} per={F.monthly(f)}
+              fixedOver={(F.fixedBy[f.id] || 0) > F.monthly(f) + 0.005 ? F.fixedBy[f.id] : 0}
+              onOpen={() => open({ type: "fund", id: f.id })} onQuick={() => open({ type: "add", fundId: f.id })} />
+          ))}
+        </div>
+      ))}
+
+      <SectionHead title="Stelle" open={!cl.stars}
+        hint={<Hint to="stella">Fondi con un traguardo e una data. La barra si riempie verso il traguardo.</Hint>}
+        cnt={`${stars.length}${starsTot > 0 ? ` - ${eurK(starsTot)}` : ""}${badStars.length ? ` - ${badStars.length} in ritardo` : ""}`}
+        warn={badStars.length > 0} onToggle={() => act.toggleSection("stars")} onAdd={() => open({ type: "fundEdit", star: true })} />
+      {!cl.stars && (stars.length === 0 ? (
+        <>
+          <div className="pad"><div className="empty">Nessuna Stella. Una Stella è un Fondo con un traguardo e una data: l'app ti dice ogni giorno se ci arrivi.</div></div>
+          <SuggestRail list={SUGGEST_STARS} taken={[]} onPick={(x) => open({ type: "fundEdit", star: true,
+            draft: { name: x.name, icon: x.icon, color: ICONS[x.icon].color, value: x.value, target: x.target, months: x.months } })} />
+        </>
+      ) : (
+        <div className="list">
+          {stars.map((f) => (
+            <FundRow key={f.id} f={f} bal={E.bal[f.id] || 0} star={F.stars.find((s) => s.f.id === f.id)}
+              onOpen={() => open({ type: "fund", id: f.id })} onQuick={() => open({ type: "add", fundId: f.id })} />
+          ))}
+        </div>
+      ))}
+    </>
+  );
+};
+
+/* ============================= PASSATO ==================================
+   Settimane, mesi, anni, oppure un periodo scelto da giorno a giorno. */
+const GRANS = [["w", "Settimane"], ["m", "Mesi"], ["y", "Anni"], ["c", "Periodo"]];
+const AVG_N = [3, 6, 12, 24];
+const UNIT_DAYS = { w: 7, m: 365.25 / 12, y: 365.25 };
+const AVG_WORD = { w: "Media settimanale", m: "Media mensile", y: "Media annua" };
+const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
+const mondayOf = (s) => { const d = parseISO(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
+const monthsAgo = (n) => { const d = new Date(); d.setMonth(d.getMonth() - n); d.setDate(d.getDate() + 1); return iso(d); };
+function pastCols(gran) {
+  const out = [];
+  if (gran === "m") for (let i = 23; i >= 0; i--) {
+    const ym = ymAt(-i);
+    out.push({ key: ym, label: ymShort(ym), sub: i === 23 || ym.slice(5) === "01" ? ym.slice(0, 4) : "", test: (d) => ymOf(d) === ym, long: ymLong(ym) });
+  } else if (gran === "y") for (let i = 4; i >= 0; i--) {
+    const y = String(new Date().getFullYear() - i);
+    out.push({ key: y, label: y, test: (d) => d.slice(0, 4) === y, long: "anno " + y });
+  } else {
+    const m0 = mondayOf(todayISO());
+    for (let i = 25; i >= 0; i--) {
+      const a = addDays(m0, -7 * i), b = addDays(a, 6);
+      out.push({ key: a, label: `${+a.slice(8)}/${+a.slice(5, 7)}`, sub: i === 25 || +a.slice(8) <= 7 ? ymShort(ymOf(a)) : "",
+        test: (d) => d >= a && d <= b, long: `settimana dal ${dayShort(a)} al ${dayShort(b)}` });
+    }
+  }
+  return out.map((c) => ({ ...c, inv: 0, outv: 0 }));
+}
+/* La media e' un ritmo: quanto entra ed esce per settimana, mese o anno,
+   misurato sugli ultimi N mesi (o da quando ci sono dati, se sono meno). */
+function avgOf(flows, n, gran) {
+  const today = todayISO();
+  const first = flows.reduce((m, t) => (!m || t.date < m ? t.date : m), null);
+  if (!first) return null;
+  const start0 = monthsAgo(n);
+  const start = first > start0 ? first : start0;
+  const days = daysBetween(start, today) + 1;
+  if (days < 7) return null;
+  let inv = 0, outv = 0;
+  flows.forEach((t) => { if (t.date < start || t.date > today) return; if (t.kind === "in") inv += t.amount; else outv += t.amount; });
+  const k = UNIT_DAYS[gran] / days;
+  return { key: "avg", inv: r2(inv * k), outv: r2(outv * k), k, clipped: first > start0,
+    test: (d) => d >= start && d <= today };
+}
+const PastView = ({ cfg, txs, open }) => {
+  const [view, setView] = useState("cat");
+  const [shown, setShown] = useState(30);
+  const [gran, setGran] = useState("m");
+  const [sel, setSel] = useState(null);
+  const [avgN, setAvgN] = useState(12);
+  const [from, setFrom] = useState(todayISO().slice(0, 8) + "01");
+  const [to, setTo] = useState(todayISO());
+  const flows = useMemo(() => txs.filter((t) => t.kind === "in" || t.kind === "out"), [txs]);
+  const cols = useMemo(() => {
+    if (gran === "c") return [];
+    const out = pastCols(gran);
+    flows.forEach((t) => { const c = out.find((x) => x.test(t.date)); if (!c) return;
+      if (t.kind === "in") c.inv = r2(c.inv + t.amount); else c.outv = r2(c.outv + t.amount); });
+    return out;
+  }, [flows, gran]);
+  const avg = useMemo(() => (gran === "c" ? null : avgOf(flows, avgN, gran)), [flows, avgN, gran]);
+  const custom = useMemo(() => {
+    if (gran !== "c") return null;
+    const a = from <= to ? from : to, b = from <= to ? to : from;
+    let inv = 0, outv = 0;
+    flows.forEach((t) => { if (t.date < a || t.date > b) return; if (t.kind === "in") inv += t.amount; else outv += t.amount; });
+    return { key: "c", inv: r2(inv), outv: r2(outv), test: (d) => d >= a && d <= b, long: `dal ${dayShort(a)} al ${dayShort(b)}` };
+  }, [flows, gran, from, to]);
+  const avgLong = avg ? `${AVG_WORD[gran]}, ${avg.clipped ? "da quando ci sono dati" : `ultimi ${avgN} mesi`}` : "";
+  const cur = gran === "c" ? custom
+    : sel === "avg" && avg ? { ...avg, long: avgLong }
+    : cols[sel == null || sel === "avg" || sel >= cols.length ? cols.length - 1 : sel];
+  const k = cur.k || 1;
+  const cats = useMemo(() => {
+    const o = {}, inc = {};
+    flows.forEach((t) => {
+      if (!cur.test(t.date)) return;
+      if (t.kind === "out") { const key = t.fundId || RES_KEY; o[key] = (o[key] || 0) + t.amount; }
+      else { const key = t.incomeId || "_"; inc[key] = (inc[key] || 0) + t.amount; }
+    });
+    const outs = Object.entries(o).map(([id, v]) => ({ id, v: r2(v * k), f: cfg.funds.find((f) => f.id === id),
+      name: id === RES_KEY ? "Dalla Riserva" : cfg.funds.find((f) => f.id === id)?.name || "Fondo eliminato" })).sort((a, b) => b.v - a.v);
+    const ins = Object.entries(inc).map(([id, v]) => ({ id, v: r2(v * k), l: cfg.incomes.find((f) => f.id === id),
+      name: id === "_" ? "Entrate extra" : cfg.incomes.find((f) => f.id === id)?.name || "Entrata" })).sort((a, b) => b.v - a.v);
+    return { outs, ins };
+  }, [flows, cur, cfg, k]);
+  const isAvg = cur.key === "avg";
+  /* elenco cronologico del periodo scelto, dal piu' recente */
+  const chrono = useMemo(() => (view === "time" ? flows.filter((t) => cur.test(t.date))
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0)) : []), [view, flows, cur]);
+  const fOf = (id) => cfg.funds.find((f) => f.id === id), lOf = (id) => cfg.incomes.find((l) => l.id === id);
+  return (
+    <>
+      <div className="pad" style={{ paddingTop: 14 }}>
+        <div className="row" style={{ marginBottom: 12 }}>
+          <div className="t-h">Passato</div>
+          <Hint to="passato">Entrate e spese registrate. Tocca una colonna, poi una voce per vedere e correggere i movimenti.</Hint>
+          <div className="grow" /><span className="t-xs faint">quello che è successo</span>
+          <button className="icobtn" aria-label="Esporta i movimenti" onClick={() => open({ type: "export" })}><FileSpreadsheet size={18} /></button>
+        </div>
+        <Seg value={gran} onChange={(g) => { setGran(g); setSel(null); }} items={GRANS} />
+        <div className="card" style={{ padding: "12px 10px 6px", marginTop: 10 }}>
+          {gran !== "c" ? (
+            <div className="row" style={{ gap: 6, padding: "0 4px 8px", flexWrap: "wrap" }}>
+              <span className="t-xs dim">Media degli ultimi</span>
+              <Pills value={avgN} onChange={setAvgN} items={AVG_N.map((n) => [n, String(n)])} />
+              <span className="t-xs dim">mesi</span>
+              <Hint to="passato">Il tuo ritmo medio per {gran === "w" ? "settimana" : gran === "y" ? "anno" : "mese"}. Si calcola sugli ultimi mesi scelti.</Hint>
+            </div>
+          ) : (
+            <div className="row" style={{ gap: 8, padding: "0 4px 8px" }}>
+              <div className="field grow"><label>Dal</label><input className="inp sm" type="date" value={from} max={todayISO()} onChange={(e) => e.target.value && setFrom(e.target.value)} /></div>
+              <div className="field grow"><label>Al</label><input className="inp sm" type="date" value={to} max={todayISO()} onChange={(e) => e.target.value && setTo(e.target.value)} /></div>
+            </div>
+          )}
+          {gran === "c" ? <PeriodBars inv={custom.inv} outv={custom.outv} />
+            : <PastChart cols={cols} avg={avg} gran={gran} sel={sel == null ? cols.length - 1 : sel} onSel={setSel} />}
+          <div className="legend" style={{ padding: "6px 6px 6px" }}>
+            <span><i style={{ background: "var(--pos)" }} />Entrate</span>
+            <span><i style={{ background: "var(--neg)" }} />Uscite</span>
+          </div>
+        </div>
+        <div className="card" style={{ marginTop: 10 }}>
+          <div className="t-s b" style={{ marginBottom: 8 }}>{cur.long ? cur.long.charAt(0).toUpperCase() + cur.long.slice(1) : ""}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+            <div><div className="t-xs faint">Entrate</div><div className="num b" style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.inv)}</div></div>
+            <div><div className="t-xs faint">Uscite</div><div className="num b" style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.outv)}</div></div>
+            <div><div className="t-xs faint">{isAvg ? "Saldo medio" : "Saldo"}</div><div className={"num b " + (cur.inv - cur.outv >= 0 ? "pos" : "neg")} style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.inv - cur.outv)}</div></div>
+          </div>
+        </div>
+      </div>
+      <div className="pad" style={{ marginTop: 14 }}>
+        <Seg value={view} onChange={(v) => { setView(v); setShown(30); }} items={[["cat", "Per voce"], ["time", "Cronologico"]]} />
+      </div>
+      {view === "time" && (
+        <div className="pad" style={{ marginTop: 10 }}>
+          {chrono.length === 0 ? <div className="empty">Niente in questo periodo.</div> : (
+            <div className="card" style={{ padding: "0 14px" }}>
+              {chrono.slice(0, shown).map((t, i) => {
+                const f = t.kind === "out" ? fOf(t.fundId) : null, l = t.kind === "in" ? lOf(t.incomeId) : null;
+                const head = i === 0 || chrono[i - 1].date !== t.date;
+                return (
+                  <React.Fragment key={t.id}>
+                    {head && <div className="dayh">{dayLabel(t.date)}</div>}
+                    <button className="inline" style={{ width: "100%", textAlign: "left" }} onClick={() => open({ type: "tx", id: t.id })}>
+                      <div className="ico" style={{ background: t.kind === "out" ? colOf(f || { icon: "wallet" }) : colOf(l || { icon: "gift" }) }}>
+                        <IcoOf k={t.kind === "out" ? (f?.icon || "wallet") : (l?.icon || "gift")} size={15} /></div>
+                      <div className="nm">{t.note || (t.kind === "out" ? "Spesa" : l?.name || "Entrata extra")}
+                        <small>{t.kind === "out" ? (f?.name || (t.fundId ? "Fondo eliminato" : "Dalla Riserva")) : (l?.name || "Entrata extra")}{t.fixedId || t.incomeId ? " - dal Piano" : ""}</small></div>
+                      <span className={"num t-s " + (t.kind === "in" ? "pos" : "")}>{t.kind === "in" ? "+" : "-"}{eur(t.amount)}</span>
+                    </button>
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          )}
+          {chrono.length > shown && <button className="btn ghost sm" style={{ marginTop: 8, width: "100%" }} onClick={() => setShown(shown + 30)}>
+            Visualizza altri {Math.min(30, chrono.length - shown)} <span className="faint" style={{ fontWeight: 400 }}>di {chrono.length - shown}</span></button>}
+        </div>
+      )}
+      {view === "cat" && [["Uscite", cats.outs, cur.outv, "out"], ["Entrate", cats.ins, cur.inv, "in"]].map(([title, list, tot, kind]) => (
+        <div key={kind}>
+          <div className="sec"><h2>{title}</h2><span className="cnt">{list.length ? eur(tot) + (isAvg ? " in media" : "") : ""}</span></div>
+          <div className="list">
+            {list.length === 0 ? <div className="empty">Niente in questo periodo.</div> : list.map((c) => {
+              const col = kind === "out" ? colOf(c.f || { icon: "wallet" }) : colOf(c.l || { icon: "salary" });
+              const ico = kind === "out" ? (c.f?.icon || "wallet") : (c.l?.icon || "gift");
+              return (
+                <button key={c.id} className="fund" style={{ gridTemplateColumns: "34px 1fr auto" }}
+                  onClick={() => open({ type: "cat", kind, id: c.id, name: c.name, test: cur.test, long: isAvg ? avgLong : cur.long })}>
+                  <div className="ico" style={{ background: col, width: 34, height: 34, borderRadius: 11 }}><IcoOf k={ico} size={16} /></div>
+                  <div style={{ minWidth: 0 }}><div className="nm"><span>{c.name}</span></div>
+                    <div className="meta">{pctFmt(tot > 0 ? c.v / tot * 100 : 0)} del totale</div></div>
+                  <div className="val num" style={{ fontSize: 14 }}>{eur(c.v)}</div>
+                  <div className="gauge"><i style={{ width: (tot > 0 ? c.v / tot * 100 : 0) + "%", background: col }} /></div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+};
+
+/* ============================== FUTURO ================================== */
+const FutureView = ({ cfg, E, F, act, open }) => {
+  const [mode, setMode] = useState("res");
+  const [sel, setSel] = useState(null);
+  const points = F.series.map((s) => ({ label: s.label, v: mode === "res" ? s.res : s.net }));
+  const last = points[points.length - 1];
+  const bad = F.stars.filter((s) => !s.ok && s.need > 0);
+  let verdict, vsub, vcol;
+  if (F.income <= 0 && F.totalRefill <= 0) { verdict = "Nessuna rotta ancora"; vsub = "Dichiara le Entrate e le assegnazioni nel Piano."; vcol = "var(--ink-3)"; }
+  else if (F.resNegAt != null) { verdict = `Riserva esaurita a ${ymTag(ymAt(F.resNegAt))}`; vsub = "Con il Piano di adesso i soldi finiscono prima dell'orizzonte."; vcol = STAR_LATE; }
+  else if (bad.length) { verdict = bad.length === 1 ? "Una Stella in ritardo" : `${bad.length} Stelle in ritardo`; vsub = bad[0].gap > 0 ? `"${bad[0].f.name}": servono ${eur(bad[0].gap)} in più al mese.` : `"${bad[0].f.name}" non arriva entro la data.`; vcol = STAR_OK; }
+  else { verdict = "Rotta sostenibile"; vsub = `In ${F.H} mesi la Riserva ${F.resDelta >= 0 ? "cresce" : "cala"} di ${eur(Math.abs((last?.v || 0) - (mode === "res" ? E.res : E.netWorth)))}.`; vcol = "var(--pos)"; }
+  const bigAnim = useCountUp(last ? last.v : 0);
+  const [vOpen, setVOpen] = useState(false);
+  /* Consiglio: se a fine orizzonte la Riserva supera un mese di entrate,
+     sono soldi senza rotta, da assegnare a una Stella o a un Fondo. */
+  const resEnd = F.months[F.H]?.res ?? E.res;
+  const excess = F.income > 0 && F.resNegAt == null && resEnd > F.income ? resEnd : 0;
+  const details = [];
+  if (F.resNegAt != null) details.push({ c: STAR_LATE, t: "Riserva", s: `Va sotto zero a ${ymTag(ymAt(F.resNegAt))}: riduci le assegnazioni o aggiungi un'entrata nel Piano.` });
+  F.stars.forEach((s) => details.push({ c: s.need <= 0 || s.ok ? STAR_OK : STAR_LATE, t: s.f.name,
+    s: s.need <= 0 ? "Traguardo raggiunto." : !s.ok ? (s.gap > 0 ? `In ritardo: ${starPhrase(s)}. Servono ${eur(s.gap)} in più al mese, oppure sposta la data.` : `Non arriva entro ${ymTag(ymOf(s.f.star.date))}: ${starPhrase(s)}.`)
+      : `In tempo: ${starPhrase(s)}.` }));
+  if (excess) details.push({ c: "var(--act)", t: "Consiglio", s: `A ${ymTag(ymAt(F.H))} la Riserva arriva a ${eur(excess)}, più di un mese di entrate: sono soldi senza rotta. Assegnali a una Stella o a un Fondo, oppure dai una destinazione alle entrate nel Piano.` });
+  return (
+    <>
+      <div className="pad" style={{ paddingTop: 14 }}>
+        <div className="row" style={{ marginBottom: 12 }}>
+          <div className="t-h">Futuro</div>
+          <Hint to="futuro">Dove arrivi se non cambia niente. Si calcola dal Piano, mese per mese.</Hint>
+          <div className="grow" /><span className="t-xs faint">se non cambia niente</span>
+          <EyeBtn hide={cfg.hide} onToggle={act.toggleHide} />
+        </div>
+        <div className="ctrls">
+          <Pills value={mode} onChange={setMode} items={[["res", "Riserva"], ["net", "In tutto"]]} />
+          <div className="row" style={{ gap: 6 }}>
+            <Pills value={F.H} onChange={(h) => act.setHorizon(h)} items={HORIZONS.map((h) => [h, String(h)])} />
+            <span className="t-xs dim">mesi</span>
+          </div>
+        </div>
+        <div style={{ margin: "14px 0 4px" }}>
+          <div className="row" style={{ gap: 6 }}><span className="t-xs dim">{mode === "res" ? "Riserva prevista" : "Patrimonio previsto"} a {ymTag(ymAt(F.H))}</span>
+            {mode === "res" && <Hint to="futuro">La Riserva è denaro libero. Se cresce molto sopra zero non ha una rotta: assegnalo a Stelle o Fondi.</Hint>}</div>
+          <div className={"num t-xl mask" + ((last?.v || 0) < -0.005 ? " neg" : "")} style={{ marginTop: 4, color: (last?.v || 0) < -0.005 ? undefined : "var(--ottone)" }}>{eur(bigAnim)}</div>
+        </div>
+        <RouteChart points={points} stars={F.stars} sel={sel} onSel={setSel} />
+      </div>
+      <div style={{ marginTop: 6 }}>
+        <div className={"verdict" + (vOpen ? " open" : "")}>
+          <button className="vh" aria-expanded={vOpen} onClick={() => setVOpen(!vOpen)}>
+            <span className="dotc" style={{ background: vcol }} />
+            <div className="grow"><b>{verdict}</b><small className="mask">{vsub}</small>
+              {excess > 0 && !vOpen && <span className="tip">Un consiglio sulla Riserva</span>}</div>
+            {details.length > 0 && <ChevronDown size={18} className="chev" />}
+          </button>
+          {vOpen && details.length > 0 && <div className="vd mask">
+            {details.map((x, i) => <div key={i}><b><i style={{ background: x.c }} />{x.t}</b>{x.s}</div>)}
+          </div>}
+        </div>
+        <button className="btn line distbtn" onClick={() => open({ type: "dist" })}><Table2 size={16} /> Mese per mese</button>
+      </div>
+      <div className="sec"><h2>Stelle</h2>
+        <Hint to="stella">I tuoi traguardi. Ognuno dice quando arriva con il Piano di adesso.</Hint>
+        <span className="cnt">{F.stars.length ? `${F.stars.length}` : ""}</span><div className="grow" />
+        <button className="add" onClick={() => open({ type: "fundEdit", star: true })} aria-label="Nuova Stella"><Plus size={17} /></button></div>
+      <div className="list">
+        {F.stars.length === 0 ? <div className="empty">Nessuna Stella sulla rotta. Aggiungine una dal +: un traguardo, una data, e vedi quando arrivi.</div>
+          : F.stars.map((s) => (
+            <button key={s.f.id} className="starrow" style={{ outline: sel === s.f.id ? "1px solid var(--act-line)" : "none" }}
+              onClick={() => open({ type: "fund", id: s.f.id })}>
+              <Ring p={s.p} color={s.ok ? STAR_OK : STAR_LATE} icon={s.f.icon} />
+              <div style={{ minWidth: 0 }}><div className="nm">{s.f.name}</div>
+                <div className="ph">{starPhrase(s)}{s.deadline >= 0 && s.need > 0 ? ` - entro ${ymTag(ymOf(s.f.star.date))}` : ""}</div></div>
+              <div className="val num">{pctFmt(s.p * 100)}<small>{eurK(s.have)} di {eurK(s.f.star.target)}</small></div>
+            </button>
+          ))}
+      </div>
+    </>
+  );
+};
+
+/* Note gia' usate, suggerite con discrezione solo mentre il campo e' attivo:
+   prima quelle che iniziano con il testo scritto, poi quelle passate con un
+   importo vicino (entro il 10%), poi le piu' usate e recenti. Le note dei
+   movimenti nati dal Piano non contano. */
+const noteBook = (txs, kind) => {
+  const m = new Map();
+  txs.forEach((t) => {
+    if (t.kind !== kind || !t.note || t.fixedId || /^(in|fx)-/.test(t.id || "")) return;
+    const k = t.note.trim(); if (!k) return;
+    const e = m.get(norm(k)) || { note: k, n: 0, last: "", amts: [] };
+    e.n += 1; e.amts.push(t.amount); if (t.date > e.last) e.last = t.date;
+    m.set(norm(k), e);
+  });
+  return [...m.values()];
+};
+const noteHints = (book, q, v) => {
+  const s = norm(q), recent = iso(new Date(Date.now() - 60 * 86400000));
+  return book.map((e) => {
+    const name = norm(e.note);
+    if (s && (name === s || !name.includes(s))) return null;
+    const near = v > 0 && e.amts.some((a) => Math.abs(a - v) <= v * 0.1);
+    return { ...e, near, score: (s && name.startsWith(s) ? 100 : 0) + (near ? 40 : 0) + Math.min(e.n, 20) + (e.last >= recent ? 5 : 0) };
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12);
+};
+const NoteField = ({ value, onChange, book, amount, placeholder }) => {
+  const [focus, setFocus] = useState(false);
+  const list = useMemo(() => (focus ? noteHints(book, value, amount) : []), [focus, book, value, amount]);
+  return (
+    <div className="notef">
+      <input className="inp sm" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} autoComplete="off" />
+      {list.length > 0 && (
+        <div className="notes" role="listbox" aria-label="Note già usate">
+          {list.map((e) => (
+            <button key={e.note} type="button" role="option" onMouseDown={(ev) => ev.preventDefault()} onClick={() => { onChange(e.note); setFocus(false); }}>
+              <span>{e.note}</span>{e.near && <small className="num">{eur(e.amts[e.amts.length - 1])}</small>}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ================= FOGLIO - NUOVA SPESA O ENTRATA =======================
+   Il + registra cose successe. Il tocco sulla destinazione salva: non c'è
+   un pulsante di conferma. */
+const AddSheet = ({ cfg, E, txs, freq, fundId: pre, onSave, open, onClose }) => {
+  const [kind, setKind] = useState("out");
+  const [to, setTo] = useState(null);
+  const [amt, setAmt] = useState("");
+  const [dateMode, setDateMode] = useState("today");
+  const [date, setDate] = useState(todayISO());
+  const [note, setNote] = useState("");
+  const v = r2(parseAmt(amt));
+  const ordered = orderFunds(cfg.funds, freq);
+  const preF = pre ? ordered.find((f) => f.id === pre) : null;
+  const funds = preF ? [preF, ...ordered.filter((f) => f.id !== pre)] : ordered;
+  const book = useMemo(() => noteBook(txs || [], kind), [txs, kind]);
+  const d = dateMode === "today" ? todayISO() : dateMode === "yest" ? yestISO() : date;
+  const save = (dest) => {
+    if (v <= 0) return;
+    if (kind === "out") onSave({ id: nid(), kind: "out", amount: v, date: d, fundId: dest, note: note.trim(), seq: 100 });
+    else onSave({ id: nid(), kind: "in", amount: v, date: d, incomeId: dest || null, note: note.trim(), seq: 1 }, to);
+  };
+  return (
+    <Sheet onClose={onClose} title={kind === "out" ? (preF ? `Spesa da ${preF.name}` : "Nuova spesa") : "Entrata extra"}
+      right={<div className="row" style={{ gap: 2, marginTop: 12 }}>
+        <Hint to="piano">{kind === "out" ? "Una spesa già fatta, una volta sola. Per quelle che si ripetono usa l'icona accanto." : "Un'entrata fuori dal Piano, come un rimborso. Scegli dove va: in Riserva o subito in una busta."}</Hint>
+        {kind === "out" && <button className="icobtn recb" aria-label="Nuova spesa fissa, che si ripete" title="Spesa fissa, che si ripete" onClick={() => open({ type: "fixedEdit" })}><Repeat size={17} /></button>}
+      </div>}>
+      <div className="bd add" style={{ gap: 10 }}>
+        <Seg value={kind} onChange={setKind} items={[["out", "Spesa"], ["in", "Entrata"]]} />
+        <AmountBig value={amt} />
+        <Keypad value={amt} onChange={setAmt} />
+        <div className="row" style={{ gap: 8 }}>
+          <Pills value={dateMode} onChange={setDateMode} items={[["today", "Oggi"], ["yest", "Ieri"], ["pick", "Altra"]]} />
+          <NoteField value={note} onChange={setNote} book={book} amount={v} placeholder={kind === "out" ? "Nota" : "Cos'è"} />
+        </div>
+        {dateMode === "pick" && <input className="inp sm" type="date" value={date} max={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} />}
+        <div className="t-s b" style={{ marginTop: 2 }}>{kind === "out" ? "Da quale Fondo esce?" : "Da dove arriva?"}
+          <span className="faint" style={{ fontWeight: 400 }}> tocca per salvare</span></div>
+        {kind === "out" ? (
+          funds.length === 0 ? <div className="empty">Crea prima un Fondo dal Presente.</div> : (
+            <div className="dest">
+              {funds.map((f) => {
+                const bal = E.bal[f.id] || 0, over = v > 0 && v > Math.max(bal, 0);
+                return (
+                  <button key={f.id} className={(over ? "over" : "") + (f.id === pre ? " pre" : "")} disabled={v <= 0} onClick={() => save(f.id)} style={{ opacity: v <= 0 ? .5 : 1 }}>
+                    <div className="ico" style={{ background: colOf(f) }}><IcoOf k={f.icon} size={15} /></div>
+                    <div className="nm">{f.name}{f.star ? " ★" : ""}</div>
+                    <div className={"bl num" + (bal < 0 ? " neg" : "")}>{eur(bal)}</div>
+                    {over && <div className="miss">{eur(Math.max(bal, 0) - v)} dalla Riserva</div>}
+                  </button>
+                );
+              })}
+            </div>
+          )
+        ) : (<>
+          <div className="field" style={{ gap: 4 }}><label>Va in</label>
+            <div className="rail" style={{ padding: "2px 0 4px", margin: 0 }}>
+              <button className={"chip" + (!to ? " on" : "")} onClick={() => setTo(null)}><Anchor size={14} />Riserva</button>
+              {ordered.map((f) => (
+                <button key={f.id} className={"chip" + (to === f.id ? " on" : "")} onClick={() => setTo(f.id)}>
+                  <span style={{ color: to === f.id ? "inherit" : colOf(f), display: "grid" }}><IcoOf k={f.icon} size={14} /></span>{f.name}</button>
+              ))}
+            </div></div>
+          <div className="dest">
+            <button disabled={v <= 0} onClick={() => save(null)} style={{ opacity: v <= 0 ? .5 : 1 }}>
+              <div className="ico" style={{ background: ICONS.gift.color }}><Gift size={15} /></div>
+              <div className="nm">Extra</div><div className="bl">rimborso, regalo</div></button>
+            {cfg.incomes.map((l) => (
+              <button key={l.id} disabled={v <= 0} onClick={() => save(l.id)} style={{ opacity: v <= 0 ? .5 : 1 }}>
+                <div className="ico" style={{ background: colOf(l) }}><IcoOf k={l.icon} size={15} /></div>
+                <div className="nm">{l.name}</div><div className="bl">fuori dal Piano</div></button>
+            ))}
+          </div>
+        </>)}
+      </div>
+    </Sheet>
+  );
+};
+
+/* ====================== FOGLIO - DETTAGLIO FONDO / STELLA =============== */
+const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
+  const [shown, setShown] = useState(3);
+  const f = cfg.funds.find((x) => x.id === id);
+  if (!f) return null;
+  const bal = E.bal[id] || 0, c = colOf(f);
+  const star = F.stars.find((s) => s.f.id === id);
+  const per = F.monthly(f);
+  const fixed = (cfg.fixed || []).filter((r) => r.fundId === id && r.active !== false);
+  const allMoves = [...txs].filter((t) => t.fundId === id || t.fromFundId === id).sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+  const moves = allMoves.slice(0, shown);
+  const fN = (x) => cfg.funds.find((g) => g.id === x)?.name || "un Fondo chiuso";
+  const lab = (t) => t.kind === "out" ? (t.note || "Spesa") : t.dir === "xfer" ? (t.fundId === id ? `Da ${fN(t.fromFundId)}` : `Verso ${fN(t.fundId)}`)
+    : t.tag === "refill" ? "Ricarica" : t.tag === "percent" ? "Quota delle entrate" : t.tag === "dest" ? "Da un'entrata" : t.tag === "start" ? (t.boot ? "Avvio" : "Primo riempimento")
+    : t.tag === "seed" ? "Già da parte" : t.tag === "residual" ? "Residuo in Riserva" : t.dir === "fill" ? "Riempito a mano" : "Svuotato a mano";
+  return (
+    <Sheet onClose={onClose} title={f.name} tall
+      right={<button className="icobtn" style={{ marginTop: 12 }} aria-label="Modifica" onClick={() => open({ type: "fundEdit", id })}><Pencil size={17} /></button>}>
+      <div className="bd">
+        <div className="row" style={{ gap: 14 }}>
+          {star ? <Ring p={star.p} color={star.ok ? STAR_OK : STAR_LATE} icon={f.icon} size={56} />
+            : <div className="ico" style={{ width: 56, height: 56, borderRadius: 18, background: c, display: "grid", placeItems: "center", color: "#fff" }}><IcoOf k={f.icon} size={26} /></div>}
+          <div className="grow">
+            <div className="t-xs dim">{star ? "Stella" : "Fondo"}{f.state === "paused" ? " - in pausa" : ""}</div>
+            <div className={"num t-l" + (bal < -0.005 ? " neg" : "")} style={{ marginTop: 2 }}>{eur(bal)}</div>
+            <div className="t-xs faint" style={{ marginTop: 3 }}>{star ? `di ${eur(f.star.target)} entro ${ymLong(ymOf(f.star.date))}` :
+              per > 0 ? (f.rule.kind === "percent" ? `${f.rule.value}% di ogni entrata` : `${eur(per)} il ${refillDay(cfg, 28) === 28 ? "fine mese" : refillDay(cfg, 28)}${f.cap === "top" ? ", riporta all'importo" : ", accumula"}`) : "senza ricarica"}</div>
+          </div>
+        </div>
+        {star && (
+          <div className="card" style={{ borderLeft: `3px solid ${star.ok ? STAR_OK : STAR_LATE}` }}>
+            <div className="t-m b">{starPhrase(star)}</div>
+            <div className="t-s dim" style={{ marginTop: 4 }}>
+              {star.need <= 0 ? "Hai messo da parte tutto quello che serviva." : !star.ok && star.gap > 0
+                ? `Per arrivare in tempo servono ${eur(star.gap)} in più al mese, oppure sposta la data.`
+                : `Mancano ${eur(star.need)}. Con ${eur(star.per)} al mese ci vogliono ${monthsWord(Math.max(0, star.monthsNeed))}.`}
+            </div>
+          </div>
+        )}
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn ghost sm" onClick={() => open({ type: "move", id, dir: "fill" })}>Riempi</button>
+          <button className="btn ghost sm" disabled={bal <= 0} onClick={() => open({ type: "move", id, dir: "empty" })}>Svuota</button>
+          <button className="btn ghost sm" onClick={() => act.togglePause(id)}>{f.state === "paused" ? <><Play size={14} /> Riattiva</> : <><Pause size={14} /> Pausa</>}</button>
+        </div>
+        {fixed.length > 0 && (
+          <div>
+            <div className="t-s b" style={{ marginBottom: 6 }}>Spese fisse su questo Fondo</div>
+            <div className="card" style={{ padding: "0 14px" }}>
+              {fixed.map((r) => (
+                <button key={r.id} className="inline" style={{ width: "100%", textAlign: "left" }} onClick={() => open({ type: "fixedEdit", id: r.id })}>
+                  <div className="nm">{r.name}<small>{recSummary(r)}</small></div>
+                  <span className="num t-s">{eur(r.amount)}</span><ChevronRight size={14} className="faint" />
+                </button>
+              ))}
+              {(F.fixedBy[id] || 0) > per + 0.005 && <div className="t-xs neg" style={{ padding: "8px 0" }}>Le spese fisse valgono {eur(F.fixedBy[id])} al mese, più dell'assegnazione di {eur(per)}.</div>}
+            </div>
+          </div>
+        )}
+        <div className="row" style={{ gap: 8, marginTop: 0 }}>
+          <button className="btn line sm" onClick={() => open({ type: "fundEdit", id, star: !f.star, convert: true })}>
+            {f.star ? "Torna Fondo" : <><Star size={14} /> Dagli un traguardo</>}</button>
+          <div className="grow" />
+          <button className="btn danger sm" onClick={() => open({ type: "fundEnd", id })}>Chiudi o elimina</button>
+        </div>
+        <div>
+          <div className="t-s b" style={{ marginBottom: 6 }}>Movimenti{allMoves.length > 0 && <span className="faint" style={{ fontWeight: 400 }}> - {allMoves.length}</span>}</div>
+          {moves.length === 0 ? <div className="empty">Ancora nessun movimento.</div> : (
+            <div className="card" style={{ padding: "0 14px" }}>
+              {moves.map((t) => {
+                const sign = t.kind === "out" ? -1 : t.dir === "xfer" ? (t.fundId === id ? 1 : -1) : t.dir === "fill" ? 1 : -1;
+                return (
+                  <button key={t.id} className="inline" style={{ width: "100%", textAlign: "left" }} onClick={() => open({ type: "tx", id: t.id })}>
+                    <div className="nm">{lab(t)}<small>{dayLabel(t.date)}</small></div>
+                    <span className={"num t-s " + (sign < 0 ? "" : "pos")}>{sign < 0 ? "-" : "+"}{eur(t.amount)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {allMoves.length > shown && <button className="btn ghost sm" style={{ marginTop: 8, width: "100%" }} onClick={() => setShown(shown + 10)}>
+            Visualizza altri {Math.min(10, allMoves.length - shown)} <span className="faint" style={{ fontWeight: 400 }}>di {allMoves.length - shown}</span></button>}
+        </div>
+      </div>
+    </Sheet>
+  );
+};
+/* Riempi sceglie da dove prendere: la Riserva, oppure un altro Fondo o
+   una Stella. Svuota rimanda sempre alla Riserva. */
+const MoveSheet = ({ id, dir, cfg, E, act, onClose }) => {
+  const f = cfg.funds.find((x) => x.id === id);
+  const [amt, setAmt] = useState("");
+  const [src, setSrc] = useState("res");
+  const v = r2(parseAmt(amt));
+  const others = cfg.funds.filter((x) => x.id !== id && x.state !== "closed");
+  const srcBal = src === "res" ? E.res : (E.bal[src] || 0);
+  const max = dir === "fill" ? Math.max(srcBal, 0) : Math.max(E.bal[id] || 0, 0);
+  return (
+    <Sheet onClose={onClose} title={dir === "fill" ? `Riempi ${f?.name}` : `Svuota ${f?.name}`}>
+      <div className="bd" style={{ gap: 10 }}>
+        {dir === "fill" ? (
+          <div className="field"><label>Da</label>
+            <div className="rail" style={{ padding: "2px 0 4px", margin: 0 }}>
+              <button className={"chip" + (src === "res" ? " on" : "")} onClick={() => setSrc("res")}><Anchor size={14} />Riserva <span className="num t-xs">{eurK(E.res)}</span></button>
+              {others.map((o) => (
+                <button key={o.id} className={"chip" + (src === o.id ? " on" : "")} onClick={() => setSrc(o.id)}>
+                  <span style={{ color: src === o.id ? "inherit" : colOf(o), display: "grid" }}><IcoOf k={o.icon} size={14} /></span>{o.name}
+                  <span className="num t-xs">{eurK(E.bal[o.id] || 0)}</span></button>
+              ))}
+            </div>
+          </div>
+        ) : <div className="sub">Da questo Fondo ({eur(E.bal[id] || 0)}) alla Riserva.</div>}
+        <AmountBig value={amt} /><Keypad value={amt} onChange={setAmt} />
+        <div className="row">
+          <button className="btn ghost sm" onClick={() => setAmt(fmtIn(max))}>Tutto ({eur(max)})</button>
+          <div className="grow" />
+        </div>
+        {dir === "fill" && src !== "res" && <div className="t-xs faint">Spostamento tra buste: la Riserva non cambia.</div>}
+      </div>
+      <div className="ft"><button className="btn" disabled={v <= 0} onClick={() => { act.move(id, dir, v, src === "res" ? null : src); onClose(); }}><Check size={16} /> Conferma</button></div>
+    </Sheet>
+  );
+};
+
+/* Scelta del primo riempimento: la stessa nell'avvio, alla creazione di
+   un Fondo o di una Stella, e come impostazione predefinita. */
+const StartChoice = ({ mode, setMode, plan, title = "Riempimento adesso", withNone }) => (
+  <div className="field">
+    <label className="row" style={{ gap: 6 }}>{title}
+      <Hint to="fondo">Quanto passa subito dalla Riserva. Poi seguono le ricariche normali.</Hint></label>
+    <Seg value={mode} onChange={setMode} grid={withNone}
+      items={[...START_MODES.map((m) => [m, m === "skip" ? "Salta la prossima" : START_LABEL[m]]), ...(withNone ? [["none", "Non adesso"]] : [])]} />
+    <div className="t-xs dim">{mode === "none" ? "Niente adesso: Fondi e Stelle si riempiono al primo giorno di ricarica." : START_HINT[mode]}{plan && mode !== "none" ? ` Adesso ${eur(plan.tot)}${plan.next ? `, prossima ricarica il ${dayShort(plan.next)}` : ""}${plan.skip ? " (salta)" : ""}.` : ""}{plan && mode !== "none" && plan.short ? " La Riserva non basta: ridotto in proporzione." : ""}</div>
+  </div>
+);
+
+/* ============ FOGLIO - CREA O MODIFICA FONDO E STELLA ===================
+   Un solo editore: la Stella è un Fondo con la sezione "Traguardo" accesa. */
+const FundEditSheet = ({ id, draft, star: star0, convert, have = 0, res = 0, cfg, act, onClose }) => {
+  const ex = id ? cfg.funds.find((x) => x.id === id) : null;
+  const isStar0 = ex ? (convert ? !ex.star : !!ex.star) : !!star0;
+  const [name, setName] = useState(ex?.name || draft?.name || "");
+  const [icon, setIcon] = useState(ex?.icon || draft?.icon || (isStar0 ? "star" : "basket"));
+  const [color, setColor] = useState(ex?.color || draft?.color || ICONS[ex?.icon || draft?.icon || (isStar0 ? "star" : "basket")].color);
+  const [kind, setKind] = useState(ex?.rule?.kind || "calendar");
+  const [value, setValue] = useState(ex?.rule?.value ?? draft?.value ?? 0);
+  const [cap, setCap] = useState(ex?.cap || "accumulate");
+  const [isStar, setIsStar] = useState(isStar0);
+  const [target, setTarget] = useState(ex?.star?.target ?? draft?.target ?? 0);
+  const [date, setDate] = useState(ex?.star?.date || isoAt(draft?.months || 12, 28));
+  const [after, setAfter] = useState(ex?.star?.after || "stop");
+  const [seed, setSeed] = useState(0);
+  const [mode, setMode] = useState(cfg.startMode || DEFAULT_CFG.startMode);
+  const ok = name.trim().length > 0 && (!isStar || target > 0);
+  const canStart = !ex && kind === "calendar" && value > 0;
+  const preview = canStart ? startPlan(cfg, [{ id: "n", value, star: isStar ? { target } : null }], mode, r2(res - seed), todayISO()) : null;
+  const months = Math.max(0, monthsUntil(date));
+  const need = Math.max(0, target - (ex ? have : seed));
+  const save = () => {
+    const patch = { name: name.trim(), icon, color, rule: { kind, value: r2(value) }, cap,
+      star: isStar ? { target: r2(target), date, after, start: ex?.star?.start || null } : null };
+    if (ex) act.editFund(id, patch); else act.addFund(patch, seed, canStart ? mode : null);
+    onClose();
+  };
+  return (
+    <Sheet onClose={onClose} title={ex ? (convert ? (isStar ? "Dagli un traguardo" : "Torna Fondo") : "Modifica") : isStar ? "Nuova Stella" : "Nuovo Fondo"} tall>
+      <div className="bd">
+        <div className="field"><label>Nome</label>
+          <input className="inp" value={name} placeholder={isStar ? "Es. Viaggio in Giappone" : "Es. Spesa alimentare"} onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></div>
+        <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
+        <div className="field"><label className="row" style={{ gap: 6 }}>Ricarica dalla Riserva
+          <Hint to="fondo">Come si riempie: una cifra fissa ogni mese, oppure una quota di ogni entrata.</Hint></label>
+          <Seg value={kind} onChange={setKind} items={[["calendar", "Importo fisso"], ["percent", "% delle entrate"]]} />
+          <div className="row" style={{ marginTop: 4 }}>
+            <AmountField value={value} onCommit={setValue} className="inp num" />
+            <span className="t-s dim" style={{ whiteSpace: "nowrap" }}>{kind === "percent" ? "% di ogni entrata" : "al mese"}</span>
+          </div>
+        </div>
+        {!isStar && kind === "calendar" && (
+          <div className="field"><label className="row" style={{ gap: 6 }}>A fine mese
+            <Hint to="fondo">Cosa fare con l'avanzo: tenerlo e sommarlo, oppure rabboccare solo fino alla cifra.</Hint></label>
+            <Seg value={cap} onChange={setCap} items={[["accumulate", "Accumula il resto"], ["top", "Riporta all'importo"]]} />
+            <div className="t-xs faint">{cap === "top" ? "La ricarica rabbocca fino all'importo e non oltre." : "Quello che avanza resta, e il mese dopo si somma alla ricarica."}</div></div>
+        )}
+        <div className="card" style={{ borderColor: isStar ? "var(--act-line)" : undefined }}>
+          <button className="row" style={{ width: "100%", textAlign: "left" }} onClick={() => setIsStar(!isStar)}>
+            <Star size={16} style={{ color: isStar ? "var(--act)" : "var(--ink-3)" }} />
+            <div className="grow"><div className="t-m b">Traguardo</div><div className="t-xs faint">Con un traguardo e una data il Fondo diventa una Stella e accumula sempre.</div></div>
+            <div style={{ width: 40, height: 24, borderRadius: 99, background: isStar ? "var(--ottone)" : "var(--line-2)", position: "relative", flex: "none", transition: "background .2s" }}>
+              <i style={{ position: "absolute", top: 3, left: isStar ? 19 : 3, width: 18, height: 18, borderRadius: "50%", background: "#fff", transition: "left .2s" }} /></div>
+          </button>
+          {isStar && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 14 }}>
+              <div className="row">
+                <div className="field grow"><label>Traguardo</label><AmountField value={target} onCommit={setTarget} /></div>
+                <div className="field grow"><label>Entro</label><input className="inp" type="date" value={date} min={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
+              </div>
+              {target > 0 && months > 0 && <div className="t-xs dim">Per arrivarci in {monthsWord(months)} servono circa {eur(r2(need / months))} al mese.
+                {value > 0 && kind === "calendar" && need / months > value + 0.005 ? " Con l'assegnazione di adesso arrivi dopo." : ""}</div>}
+              <div className="field"><label>Al traguardo</label>
+                <Seg value={after} onChange={setAfter} items={[["stop", "Si ferma"], ["keep", "Continua fino alla data"]]} /></div>
+            </div>
+          )}
+        </div>
+        {canStart && <StartChoice mode={mode} setMode={setMode} plan={preview} />}
+        {!ex && (
+          <div className="field"><label>Già da parte (facoltativo)</label>
+            <AmountField value={seed} onCommit={setSeed} />
+            <div className="t-xs faint">Soldi già in Riserva che sono destinati qui: si spostano subito.</div></div>
+        )}
+      </div>
+      <div className="ft"><button className="btn" disabled={!ok} onClick={save}><Check size={16} /> {ex ? "Salva" : "Crea"}</button></div>
+    </Sheet>
+  );
+};
+
+/* ====================== FOGLIO - RISERVA ================================ */
+const LOGL = { in: "Entrata", dest: "Destinazione di un'entrata", refill: "Ricarica", quota: "Quota delle entrate", fill: "Riempimento", seed: "Già da parte", start: "Primo riempimento",
+  empty: "Svuotamento", residual: "Residuo di un Fondo chiuso", over: "Copertura di un Fondo", point: "Scarto del Punto" };
+const ReserveSheet = ({ E, open, onClose }) => (
+  <Sheet onClose={onClose} title="Riserva" tall>
+    <div className="bd">
+      <div className="card" style={{ display: "flex", gap: 14, alignItems: "center" }}>
+        <div className="ico" style={{ width: 48, height: 48, borderRadius: 15, background: "var(--sky)", display: "grid", placeItems: "center", color: "var(--nebbia)" }}><Anchor size={22} /></div>
+        <div className="grow"><div className="t-xs dim">Libera, dopo aver riempito tutto</div><div className={"num t-l" + (E.res < -0.005 ? " neg" : "")}>{eur(E.res)}</div></div>
+      </div>
+      <div className="sub">Ogni entrata arriva qui intera. Da qui partono le ricariche dei Fondi; se un Fondo non basta, la differenza la mette la Riserva. Non è un salvadanaio: è quello che ti resta libero.</div>
+      <div>
+        <div className="t-s b" style={{ marginBottom: 6 }}>Registro</div>
+        {E.log.length === 0 ? <div className="empty">Ancora niente.</div> : (
+          <div className="card" style={{ padding: "0 14px" }}>
+            {E.log.slice(0, 80).map((l, i) => (
+              <button key={l.id + i} className="inline" style={{ width: "100%", textAlign: "left" }} onClick={() => open({ type: "tx", id: l.id })}>
+                <div className="nm">{LOGL[l.k]}{l.ref ? ` - ${l.ref}` : ""}<small>{dayLabel(l.d)}</small></div>
+                <span className={"num t-s " + (l.v > 0 ? "pos" : "")}>{l.v > 0 ? "+" : ""}{eur(l.v)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  </Sheet>
+);
+
+/* ========================= FOGLIO - FAI IL PUNTO ======================== */
+const PointSheet = ({ cfg, E, act, onPoint, onClose, preset, presetNote }) => {
+  const [rows, setRows] = useState(cfg.accounts.map((a, i) => ({ ...a, v: preset != null && i === 0 ? r2(Math.max(preset, 0)) : 0 })));
+  const tot = sumRows(rows);
+  const delta = r2(tot - E.netWorth);
+  const touched = rows.some((r) => r.v > 0);
+  const go = () => {
+    act.setAccounts(rows.filter((r) => r.name.trim()).map(({ id, name }) => ({ id, name: name.trim() })));
+    onPoint(delta); onClose();
+  };
+  return (
+    <Sheet onClose={onClose} title="Fai il Punto" tall>
+      <div className="bd">
+        <div className="sub">Scrivi quanto c'è davvero su ogni conto, adesso. La somma si confronta con quello che dice sestante, e lo scarto va in Riserva.{presetNote ? ` ${presetNote}` : ""}</div>
+        <AccountRows rows={rows} setRows={setRows} />
+        <div className="card">
+          <div className="kv"><span className="k">Sui tuoi conti</span><span className="num b">{eur(tot)}</span></div>
+          <div className="kv"><span className="k">Secondo sestante<small>Riserva più Fondi</small></span><span className="num">{eur(E.netWorth)}</span></div>
+          <div className="kv"><span className="k b">Scarto</span><span className={"num b " + (delta > 0.005 ? "pos" : delta < -0.005 ? "neg" : "")}>{delta > 0 ? "+" : ""}{eur(delta)}</span></div>
+        </div>
+        {touched && <div className="t-s dim">{Math.abs(delta) < 0.005 ? "Sei esattamente in rotta." : delta > 0 ? `Hai ${eur(delta)} più del previsto: vanno in Riserva.` : `Mancano ${eur(-delta)} rispetto al previsto: la Riserva scende di tanto.`}</div>}
+      </div>
+      <div className="ft"><button className="btn" disabled={!touched} onClick={go}><Scale size={16} /> Fai il Punto</button></div>
+    </Sheet>
+  );
+};
+
+/* ============================ FOGLIO - PIANO ============================
+   Tutto quello che gira da solo: Entrate, assegnazioni, Spese fisse. */
+const PlanSheet = ({ cfg, F, act, open, onClose }) => {
+  const [openSec, setOpenSec] = useState({ inc: true, funds: true, stars: true, fixed: true });
+  const tg = (k) => setOpenSec((o) => ({ ...o, [k]: !o[k] }));
+  const funds = cfg.funds.filter((f) => f.state !== "closed" && !f.star);
+  const stars = cfg.funds.filter((f) => f.state !== "closed" && f.star);
+  const left = F.resDelta;
+  const tone = F.income <= 0 && F.totalRefill <= 0 ? "var(--ink-3)" : left < -0.005 ? "var(--neg)" : left < F.income * .1 ? "var(--ottone-ink)" : "var(--pos)";
+  const Head = ({ k, title, cnt, onAdd, hint }) => (
+    <div className="sec" style={{ padding: "12px 0 6px" }}>
+      <button className={"tgl" + (openSec[k] ? "" : " closed")} onClick={() => tg(k)}><ChevronDown size={16} /></button>
+      <h2>{title}</h2>{hint}<span className="cnt">{cnt}</span><div className="grow" />
+      {onAdd && <button className="add" onClick={onAdd} aria-label="Aggiungi"><Plus size={16} /></button>}
+    </div>
+  );
+  const AssignRow = ({ f }) => (
+    <div className="inline">
+      <div className="ico" style={{ background: colOf(f) }}><IcoOf k={f.icon} size={15} /></div>
+      <button className="nm" style={{ textAlign: "left" }} onClick={() => open({ type: "fund", id: f.id })}>{f.name}
+        <small>{f.rule.kind === "percent" ? `${f.rule.value}% delle entrate - ${eur(F.monthly(f))} al mese` : f.star ? `entro ${ymTag(ymOf(f.star.date))}` : f.cap === "top" ? "riporta all'importo" : "accumula"}{f.state === "paused" ? " - in pausa" : ""}</small></button>
+      <div className="amt" style={{ display: "flex", alignItems: "center", gap: 4, width: 96 }}><AmountField value={f.rule.value} onCommit={(v) => act.setRule(f.id, v)} className="" />
+        {f.rule.kind === "percent" && <span className="t-xs dim">%</span>}</div>
+      <button className="rowcmd" aria-label="Chiudi o elimina" onClick={() => open({ type: "fundEnd", id: f.id })}><MoreHorizontal size={16} /></button>
+    </div>
+  );
+  return (
+    <Sheet onClose={onClose} title="Piano" tall>
+      <div className="bd" style={{ gap: 4 }}>
+        <div className="card" style={{ borderLeft: `3px solid ${tone}`, marginBottom: 6 }}>
+          <div className="trio">
+            <span>Entrano al mese</span><span>Assegnati</span><span>Restano in Riserva</span>
+            <b className="num mask">{eur(F.income)}</b><b className="num mask">{eur(F.totalRefill)}</b><b className="num mask" style={{ color: tone }}>{eur(left)}</b>
+          </div>
+          <div className="t-xs dim" style={{ marginTop: 8 }}>{left < -0.005 ? "Assegni più di quanto entra: la Riserva scende ogni mese." : left < F.income * .1 ? "Il margine è sottile: un imprevisto lo mangia." : F.income > 0 ? "C'è margine: quello che avanza resta libero in Riserva." : "Dichiara almeno un'Entrata per dare una rotta."}</div>
+          <div className="kv" style={{ marginTop: 8, borderTop: "1px solid var(--line)", borderBottom: 0, paddingBottom: 0 }}>
+            <span className="k row" style={{ gap: 6, minWidth: 0 }}>Giorno della ricarica
+              <Hint to="piano">Il giorno in cui la Riserva riempie Fondi e Stelle. Se non basta, tutti in proporzione.</Hint></span>
+            <select className="inp sm" style={{ width: "auto", flex: "0 1 112px", minWidth: 92 }} value={cfg.refill?.day ?? 1} onChange={(e) => act.setRefillDay(+e.target.value)} aria-label="Giorno della ricarica">
+              {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>il {i + 1}</option>)}
+              <option value={0}>ultimo del mese</option>
+            </select>
+          </div>
+        </div>
+        <Head k="inc" title="Entrate stimate" cnt={`${cfg.incomes.length}`} onAdd={() => open({ type: "incomeEdit" })}
+          hint={<Hint to="piano">Quanto stimi che entri e quando. Si registrano da sole; correggi dal Passato.</Hint>} />
+        {openSec.inc && (cfg.incomes.length === 0 ? <div className="empty">Cosa entra e quando, anche solo una stima mensile. Si registrano da sole nel giorno in cui cadono.</div> : (
+          <div className="card" style={{ padding: "0 14px" }}>
+            {cfg.incomes.map((l) => (
+              <div key={l.id} className="inline">
+                <div className="ico" style={{ background: colOf(l) }}><IcoOf k={l.icon} size={15} /></div>
+                <button className="nm" style={{ textAlign: "left" }} onClick={() => open({ type: "incomeEdit", id: l.id })}>{l.name}
+                  <small>{recSummary(l)}{l.endYm ? ` - fino a ${ymTag(l.endYm)}` : ""}{l.startYm && l.startYm > ymOf(todayISO()) ? ` - da ${ymTag(l.startYm)}` : ""}{l.active === false ? " - ferma" : ""}</small></button>
+                <div className="amt" style={{ width: 96 }}><AmountField value={l.amount} onCommit={(v) => act.editIncome(l.id, { amount: v })} className="" /></div>
+                <button className="rowcmd" aria-label="Ferma o elimina" onClick={() => act.askEndRule("incomes", l.id)}><MoreHorizontal size={16} /></button>
+              </div>
+            ))}
+          </div>
+        ))}
+        <Head k="funds" title="Ai Fondi" cnt={`${funds.length} - ${eurK(r2(funds.reduce((s, f) => s + F.monthly(f), 0)))}`} onAdd={() => open({ type: "fundEdit" })}
+          hint={<Hint to="fondo">Quanto riceve ogni Fondo al mese. Cambia la cifra qui.</Hint>} />
+        {openSec.funds && (funds.length === 0 ? <div className="empty">Nessun Fondo: le assegnazioni compaiono qui.</div> : <div className="card" style={{ padding: "0 14px" }}>{funds.map((f) => <AssignRow key={f.id} f={f} />)}</div>)}
+        <Head k="stars" title="Alle Stelle" cnt={`${stars.length} - ${eurK(r2(stars.reduce((s, f) => s + F.monthly(f), 0)))}`} onAdd={() => open({ type: "fundEdit", star: true })}
+          hint={<Hint to="stella">Quanto va ogni mese a ogni traguardo. Più metti, prima arrivi.</Hint>} />
+        {openSec.stars && (stars.length === 0 ? <div className="empty">Nessuna Stella ancora.</div> : <div className="card" style={{ padding: "0 14px" }}>{stars.map((f) => <AssignRow key={f.id} f={f} />)}</div>)}
+        <Head k="fixed" title="Spese fisse" cnt={`${cfg.fixed.length}`} onAdd={() => open({ type: "fixedEdit" })}
+          hint={<Hint to="piano">Spese che si ripetono, come affitto o abbonamenti. Escono da sole dal loro Fondo.</Hint>} />
+        {openSec.fixed && (cfg.fixed.length === 0 ? <div className="empty">Abbonamenti, affitto, rate, assicurazioni: escono da un Fondo, da sole, nel giorno in cui cadono.</div> : (
+          <div className="card" style={{ padding: "0 14px" }}>
+            {cfg.fixed.map((r) => { const f = cfg.funds.find((x) => x.id === r.fundId); return (
+              <div key={r.id} className="inline">
+                <div className="ico" style={{ background: colOf(f || { icon: "wallet" }) }}><IcoOf k={f?.icon || "wallet"} size={15} /></div>
+                <button className="nm" style={{ textAlign: "left" }} onClick={() => open({ type: "fixedEdit", id: r.id })}>{r.name}<small>{f?.name || "senza Fondo"} - {recSummary(r)}{r.active === false ? " - ferma" : ""}</small></button>
+                <span className="num t-s">{eur(r.amount)}</span>
+                <button className="rowcmd" aria-label="Ferma o elimina" onClick={() => act.askEndRule("fixed", r.id)}><MoreHorizontal size={16} /></button>
+              </div>); })}
+          </div>
+        ))}
+      </div>
+    </Sheet>
+  );
+};
+
+/* ================= FOGLIO - ENTRATA (nel Piano) ========================= */
+const IncomeEditSheet = ({ id, cfg, act, onClose }) => {
+  const ex = id ? cfg.incomes.find((x) => x.id === id) : null;
+  const [name, setName] = useState(ex?.name || "");
+  const [icon, setIcon] = useState(ex?.icon || "salary");
+  const [color, setColor] = useState(ex?.color || ICONS.salary.color);
+  const [amount, setAmount] = useState(ex?.amount || 0);
+  const [rep, setRep] = useState(ex ? { unit: ex.unit, every: ex.every, months: ex.months, start: ex.start } : { unit: "month", every: 1, months: null, start: todayISO().slice(0, 8) + "27" });
+  const [startYm, setStartYm] = useState(ex?.startYm || null);
+  const [endYm, setEndYm] = useState(ex?.endYm || null);
+  const [dest, setDest] = useState((ex?.dest || []).map((d) => ({ ...d })));
+  const live = cfg.funds.filter((f) => f.state === "active");
+  const destTot = r2(dest.reduce((s, d) => s + (d.pct || 0), 0));
+  const ok = name.trim() && amount > 0 && destTot <= 100.005;
+  const save = () => {
+    const patch = { name: name.trim(), icon, color, amount: r2(amount), unit: rep.unit, every: rep.every, months: rep.months, start: rep.start, startYm, endYm,
+      dest: dest.filter((d) => d.fundId && d.pct > 0).map((d) => ({ fundId: d.fundId, pct: r2(d.pct) })) };
+    if (ex) { act.saveRule("incomes", id, patch, onClose); return; }
+    act.addIncome(patch); onClose();
+  };
+  return (
+    <Sheet onClose={onClose} title={ex ? "Entrata stimata" : "Nuova entrata stimata"} tall>
+      <div className="bd">
+        <div className="field"><label>Nome</label><input className="inp" value={name} placeholder="Es. Entrate mensili, fatture, affitto incassato" onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></div>
+        <div className="field"><label>Importo</label><div className="row"><AmountField value={amount} onCommit={setAmount} /><span className="t-s dim">ogni volta</span></div></div>
+        <RepPicker value={rep} onChange={setRep} />
+        <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} only={INC_ICONS} />
+        <div className="row">
+          <div className="field grow"><label>Vale da (facoltativo)</label><MonthField value={startYm} onChange={setStartYm} /></div>
+          <div className="field grow"><label>Fino a (facoltativo)</label><MonthField value={endYm} onChange={setEndYm} /></div>
+        </div>
+        <div className="t-xs faint">Si registra da sola nel giorno in cui cade, con questo importo. Se arriva diverso, correggi il movimento dal Passato: il Punto sistema il resto.</div>
+        <div className="field"><label className="row" style={{ gap: 6 }}>Quando arriva, va a (facoltativo)
+          <Hint to="piano">Una parte va subito a Fondi o Stelle; il resto resta in Riserva. Utile per tredicesime e premi.</Hint></label>
+          {dest.map((d, i) => (
+            <div key={i} className="row" style={{ gap: 6 }}>
+              <select className="inp sm" style={{ flex: 1, minWidth: 0 }} value={d.fundId || ""} aria-label="Destinazione"
+                onChange={(e) => setDest(dest.map((x, j) => (j === i ? { ...x, fundId: e.target.value } : x)))}>
+                <option value="" disabled>Scegli</option>
+                {live.map((f) => <option key={f.id} value={f.id}>{f.star ? "Stella: " : ""}{f.name}</option>)}
+              </select>
+              <div className="amt" style={{ width: 74 }}><AmountField value={d.pct} className="inp sm num" onCommit={(v) => setDest(dest.map((x, j) => (j === i ? { ...x, pct: clamp(v, 0, 100) } : x)))} /></div>
+              <span className="t-s dim">%</span>
+              <button className="icobtn" style={{ width: 30, height: 30 }} aria-label="Togli" onClick={() => setDest(dest.filter((_, j) => j !== i))}><X size={15} /></button>
+            </div>
+          ))}
+          {live.length > 0 && <button className="btn ghost sm" style={{ alignSelf: "flex-start" }} onClick={() => setDest([...dest, { fundId: "", pct: dest.length ? 0 : 50 }])}><Plus size={14} /> Aggiungi una destinazione</button>}
+          {dest.length > 0 && <div className={"t-xs " + (destTot > 100.005 ? "neg" : "dim")}>{destTot > 100.005 ? "Le percentuali superano il 100%." : `In Riserva resta il ${pctFmt(100 - destTot)}${amount > 0 ? `, ${eur(r2(amount * (100 - destTot) / 100))} ogni volta` : ""}.`}</div>}
+        </div>
+        {ex && <div className="row" style={{ gap: 8 }}>
+          <button className="btn ghost sm" onClick={() => { act.editIncome(id, { active: ex.active === false, ...(ex.active === false ? { lastApplied: todayISO() } : {}) }); onClose(); }}>{ex.active === false ? <><Play size={14} /> Riattiva</> : <><Pause size={14} /> Ferma</>}</button>
+          <div className="grow" />
+          <button className="btn danger sm" disabled={cfg.incomes.length <= 1} onClick={() => { act.removeIncome(id); onClose(); }}><Trash2 size={14} /> Elimina</button>
+        </div>}
+      </div>
+      <div className="ft"><button className="btn" disabled={!ok} onClick={save}><Check size={16} /> {ex ? "Salva" : "Aggiungi"}</button></div>
+    </Sheet>
+  );
+};
+
+/* ================= FOGLIO - SPESA FISSA (nel Piano) ===================== */
+const FixedEditSheet = ({ id, cfg, act, onClose }) => {
+  const ex = id ? cfg.fixed.find((x) => x.id === id) : null;
+  const funds = cfg.funds.filter((f) => f.state !== "closed");
+  const [name, setName] = useState(ex?.name || "");
+  const [amount, setAmount] = useState(ex?.amount || 0);
+  const [fundId, setFundId] = useState(ex ? (funds.some((f) => f.id === ex.fundId) ? ex.fundId : null) : funds[0]?.id || null);
+  const [rep, setRep] = useState(ex ? { unit: ex.unit, every: ex.every, months: ex.months, start: ex.start } : { unit: "month", every: 1, months: null, start: todayISO() });
+  const [until, setUntil] = useState(ex?.until || "");
+  const ok = name.trim() && amount > 0 && fundId;
+  const save = () => {
+    const patch = { name: name.trim(), amount: r2(amount), fundId, unit: rep.unit, every: rep.every, months: rep.months, start: rep.start, until: until || null };
+    if (ex) { act.saveRule("fixed", id, patch, onClose); return; }
+    act.addFixed(patch); onClose();
+  };
+  return (
+    <Sheet onClose={onClose} title={ex ? "Spesa fissa" : "Nuova spesa fissa"} tall>
+      <div className="bd">
+        <div className="field"><label>Nome</label><input className="inp" value={name} placeholder="Es. Affitto, Netflix, assicurazione" onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></div>
+        <div className="field"><label>Importo</label><div className="row"><AmountField value={amount} onCommit={setAmount} /><span className="t-s dim">ogni volta</span></div></div>
+        <div className="field"><label>Esce dal Fondo</label>
+          {funds.length === 0 ? <div className="empty">Crea prima un Fondo.</div> : (
+            <div className="rail" style={{ padding: "2px 0 4px", margin: 0 }}>
+              {funds.map((f) => <button key={f.id} className={"chip" + (fundId === f.id ? " on" : "")} onClick={() => setFundId(f.id)}>
+                <span style={{ color: fundId === f.id ? "inherit" : colOf(f), display: "grid" }}><IcoOf k={f.icon} size={14} /></span>{f.name}</button>)}
+            </div>)}
+        </div>
+        <RepPicker value={rep} onChange={setRep} />
+        <div className="field"><label>Fino al (facoltativo)</label><input className="inp sm" type="date" value={until} onChange={(e) => setUntil(e.target.value)} style={{ width: 170 }} /></div>
+        <div className="t-xs faint">{ex ? "Cambiare vale da adesso in avanti: quello che ha già prodotto resta." : "La prima volta si registra nella prossima data utile, non oggi."}</div>
+        {ex && <div className="row" style={{ gap: 8 }}>
+          <button className="btn ghost sm" disabled={ex.active === false && !fundId} onClick={() => { act.editFixed(id, { active: ex.active === false, ...(ex.active === false ? { fundId, lastApplied: todayISO() } : {}) }); onClose(); }}>{ex.active === false ? <><Play size={14} /> Riattiva</> : <><Pause size={14} /> Ferma</>}</button>
+          <div className="grow" />
+          <button className="btn danger sm" onClick={() => { act.removeFixed(id); onClose(); }}><Trash2 size={14} /> Elimina</button>
+        </div>}
+      </div>
+      <div className="ft"><button className="btn" disabled={!ok} onClick={save}><Check size={16} /> {ex ? "Salva" : "Aggiungi"}</button></div>
+    </Sheet>
+  );
+};
+
+/* Conferma con due scelte, dentro l'app (le finestre del telefono non
+   funzionano ovunque). */
+const ConfirmSheet = ({ title, text, a, b, bDanger, onPick, onClose }) => (
+  <Sheet onClose={onClose} title={title}>
+    <div className="bd"><div className="sub">{text}</div></div>
+    <div className="ft" style={{ flexDirection: "column" }}>
+      {a && <button className="btn" onClick={() => onPick("a")}>{a}</button>}
+      {b && <button className={"btn " + (bDanger ? "danger" : "line")} onClick={() => onPick("b")}>{bDanger && <Trash2 size={15} />}{b}</button>}
+    </div>
+  </Sheet>
+);
+
+/* Chiudere o eliminare un Fondo o una Stella, dal dettaglio o dalla sua
+   riga nel Piano. Chiudi: il residuo torna in Riserva e lo storico resta
+   con il suo nome. Elimina: se ci sono movimenti o spese fisse si sceglie
+   dove passarli, un'altra busta o la Riserva; senza, si elimina e basta. */
+const EndFundSheet = ({ id, cfg, E, txs, act, onDone, onClose }) => {
+  const [step, setStep] = useState(0);
+  const [to, setTo] = useState(null);
+  const f = cfg.funds.find((x) => x.id === id);
+  if (!f) return null;
+  const n = txs.filter((t) => t.fundId === id || t.fromFundId === id).length;
+  const nf = (cfg.fixed || []).filter((r) => r.fundId === id).length;
+  const bal = E.bal[id] || 0;
+  const others = cfg.funds.filter((x) => x.id !== id && x.state !== "closed");
+  const dest = to === "res" ? null : to;
+  const toName = to === "res" ? "Riserva" : others.find((x) => x.id === to)?.name || "";
+  const word = f.star ? "la Stella" : "il Fondo";
+  return (
+    <Sheet onClose={onClose} title={step === 0 ? `Chiudere o eliminare ${f.name}?` : "Dove passano i movimenti?"}>
+      <div className="bd">
+        {step === 0 && <>
+          <div className="card">
+            <div className="kv"><span className="k b">Chiudi<small>{Math.abs(bal) > 0.005 ? `Il residuo di ${eur(bal)} torna in Riserva` : "Non ha residuo"}; lo storico resta con il suo nome.</small></span></div>
+            <div className="kv"><span className="k b">Elimina<small>{n + nf > 0 ? `Sparisce del tutto: ${n === 1 ? "il suo movimento passa" : `i suoi ${n} movimenti passano`} a un'altra busta o alla Riserva, a tua scelta.` : "Non ha movimenti: sparisce e basta."}</small></span></div>
+          </div>
+        </>}
+        {step === 1 && <>
+          <div className="rail" style={{ padding: "2px 0 4px", margin: 0, flexWrap: "wrap" }}>
+            <button className={"chip" + (to === "res" ? " on" : "")} onClick={() => setTo("res")}><Anchor size={14} />Riserva</button>
+            {others.map((o) => (
+              <button key={o.id} className={"chip" + (to === o.id ? " on" : "")} onClick={() => setTo(o.id)}>
+                <span style={{ color: to === o.id ? "inherit" : colOf(o), display: "grid" }}><IcoOf k={o.icon} size={14} /></span>{o.name}</button>
+            ))}
+          </div>
+          <div className="sub">{!to ? `Scegli dove passano i ${n} movimenti di ${f.name}.`
+            : dest ? `Spese, ricariche e spostamenti passano a ${toName}, e con loro il saldo di ${eur(bal)}.`
+            : `Le spese restano come uscite dalla Riserva; ricariche e svuotamenti spariscono, perché non spostano più niente. Il saldo di ${eur(bal)} torna in Riserva.`}
+            {to && nf > 0 ? (dest ? ` Anche ${nf === 1 ? "la spesa fissa passa" : `le ${nf} spese fisse passano`} a ${toName}.` : ` ${nf === 1 ? "La spesa fissa si ferma" : `Le ${nf} spese fisse si fermano`}: per riattivarle, aprile e scegli un Fondo.`) : ""}</div>
+        </>}
+      </div>
+      <div className="ft">
+        {step === 0 ? <>
+          <button className="btn line" onClick={() => { act.closeFund(id); onDone(); }}>Chiudi</button>
+          <button className="btn danger" onClick={() => { if (n + nf > 0) setStep(1); else { act.deleteFund(id, null); onDone(); } }}><Trash2 size={15} /> Elimina</button>
+        </> : <>
+          <button className="btn ghost sm" onClick={() => setStep(0)}><ChevronLeft size={16} /> Indietro</button>
+          <button className="btn danger" disabled={!to} onClick={() => { act.deleteFund(id, dest); onDone(); }}><Trash2 size={15} /> Elimina {word}</button>
+        </>}
+      </div>
+    </Sheet>
+  );
+};
+
+/* Dove va? Un'entrata appena arrivata, piu' grande del mese tipico (una
+   tredicesima, un premio), si puo' mandare subito a Stelle e Fondi. Quello
+   che non si assegna resta in Riserva. "Ogni volta" la salva come
+   destinazione dell'entrata stimata. */
+const AllocSheet = ({ txId, cfg, E, txs, act, onClose }) => {
+  const t = txs.find((x) => x.id === txId);
+  const inc = t && t.incomeId ? cfg.incomes.find((l) => l.id === t.incomeId) : null;
+  const live = [...cfg.funds.filter((f) => f.state === "active" && f.star), ...cfg.funds.filter((f) => f.state === "active" && !f.star)];
+  const [vals, setVals] = useState({});
+  const [always, setAlways] = useState(false);
+  if (!t) return null;
+  const done = r2(txs.filter((x) => x.kind === "mov" && x.tag === "dest" && (x.id || "").endsWith("-" + txId)).reduce((s, x) => s + x.amount, 0));
+  const tot = r2(Object.values(vals).reduce((s, v) => s + (v || 0), 0));
+  const left = r2(t.amount - done - tot);
+  return (
+    <Sheet onClose={onClose} title="Dove va?" tall>
+      <div className="bd">
+        <div className="card row"><div className="grow"><div className="t-xs dim">{t.note || inc?.name || "Entrata"} - {dayShort(t.date)}</div>
+          <div className="num t-l pos" style={{ marginTop: 2 }}>{eur(t.amount)}</div></div></div>
+        <div className="sub">Dalle subito una rotta: quello che non assegni resta in Riserva, libero.{done > 0 ? ` ${eur(done)} sono già stati assegnati.` : ""}</div>
+        <div className="card" style={{ padding: "0 14px" }}>
+          {live.map((f) => { const s = f.star ? Math.max(0, r2(f.star.target - (E.bal[f.id] || 0))) : null; return (
+            <div key={f.id} className="inline">
+              <div className="ico" style={{ background: colOf(f) }}><IcoOf k={f.icon} size={15} /></div>
+              <div className="nm">{f.name}<small>{f.star ? (s > 0 ? `mancano ${eur(s)}` : "traguardo raggiunto") : `saldo ${eur(E.bal[f.id] || 0)}`}</small></div>
+              <div className="amt" style={{ width: 96 }}><AmountField value={vals[f.id] || 0} className="" onCommit={(v) => setVals((o) => ({ ...o, [f.id]: r2(v) }))} /></div>
+            </div>); })}
+        </div>
+        <div className="kv"><span className="k b">Resta in Riserva</span><span className={"num b " + (left < -0.005 ? "neg" : "")}>{eur(left)}</span></div>
+        {inc && <button className="opt" onClick={() => setAlways(!always)}><span className={"ck" + (always ? " on" : "")}><Check size={14} strokeWidth={3} /></span>
+          <span className="tx"><b>Fai così ogni volta</b><small>Salva queste quote come destinazione di "{inc.name}" nel Piano.</small></span></button>}
+      </div>
+      <div className="ft">
+        <button className="btn ghost sm" style={{ whiteSpace: "nowrap" }} onClick={onClose}>Lascia in Riserva</button>
+        <button className="btn" disabled={tot <= 0 || left < -0.005} onClick={() => { act.allocate(t, vals, always ? inc : null); onClose(); }}><Check size={16} /> Conferma</button>
+      </div>
+    </Sheet>
+  );
+};
+
+/* =============== FOGLI - CATEGORIA E DETTAGLIO MOVIMENTO ================ */
+const CatSheet = ({ kind, id, name, test, long, txs, open, onClose }) => {
+  const list = txs.filter((t) => test(t.date) && (kind === "out" ? t.kind === "out" && (t.fundId || RES_KEY) === id : t.kind === "in" && (t.incomeId || "_") === id))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  return (
+    <Sheet onClose={onClose} title={name} tall>
+      <div className="bd">
+        <div className="t-xs faint">{long ? long.charAt(0).toUpperCase() + long.slice(1) : ""} - {list.length} movimenti</div>
+        <div className="card" style={{ padding: "0 14px" }}>
+          {list.map((t) => (
+            <button key={t.id} className="inline" style={{ width: "100%", textAlign: "left" }} onClick={() => open({ type: "tx", id: t.id })}>
+              <div className="nm">{t.note || (kind === "out" ? "Spesa" : "Entrata")}<small>{dayLabel(t.date)}{t.fixedId || t.incomeId ? " - dal Piano" : ""}</small></div>
+              <span className={"num t-s " + (kind === "in" ? "pos" : "")}>{kind === "in" ? "+" : "-"}{eur(t.amount)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </Sheet>
+  );
+};
+const TxSheet = ({ t, cfg, act, onDelete, onAlloc, onClose }) => {
+  const [amount, setAmount] = useState(t.amount);
+  const [date, setDate] = useState(t.date);
+  const [note, setNote] = useState(t.note || "");
+  const [fundId, setFundId] = useState(t.fundId || null);
+  const funds = cfg.funds.filter((f) => f.state !== "closed");
+  const title = t.kind === "in" ? "Entrata" : t.kind === "out" ? "Spesa" : t.kind === "adj" ? "Scarto del Punto"
+    : t.dir === "xfer" ? "Spostamento tra buste" : t.tag === "refill" ? "Ricarica" : t.tag === "percent" ? "Quota delle entrate" : t.tag === "dest" ? "Destinazione di un'entrata" : t.tag === "start" ? "Primo riempimento" : t.dir === "fill" ? "Riempimento" : "Svuotamento";
+  const changed = amount !== t.amount || date !== t.date || note !== (t.note || "") || fundId !== (t.fundId || null);
+  return (
+    <Sheet onClose={onClose} title={title}>
+      <div className="bd">
+        <div className="row">
+          <div className="field grow"><label>Importo</label><AmountField value={amount} onCommit={setAmount} /></div>
+          <div className="field grow"><label>Data</label><input className="inp" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
+        </div>
+        {(t.kind === "in" || t.kind === "out") && <div className="field"><label>Nota</label><input className="inp" value={note} onChange={(e) => setNote(e.target.value)} /></div>}
+        {t.kind === "out" && (
+          <div className="field"><label>Fondo</label>
+            <div className="rail" style={{ padding: "2px 0 4px", margin: 0 }}>
+              {funds.map((f) => <button key={f.id} className={"chip" + (fundId === f.id ? " on" : "")} onClick={() => setFundId(f.id)}>
+                <span style={{ color: fundId === f.id ? "inherit" : colOf(f), display: "grid" }}><IcoOf k={f.icon} size={14} /></span>{f.name}</button>)}
+            </div></div>
+        )}
+        {(t.incomeId || t.fixedId) && <div className="t-xs faint">Nato dal Piano. Correggerlo qui cambia solo questa volta.</div>}
+        {t.kind === "in" && onAlloc && <button className="btn ghost sm" style={{ alignSelf: "flex-start" }} onClick={() => onAlloc(t.id)}><Star size={14} /> Dove va? Dagli una rotta</button>}
+        {(t.tag === "refill" || t.tag === "percent" || t.tag === "dest") && <div className="t-xs faint">Movimento automatico: puoi correggere l'importo o eliminarlo, il saldo si ricalcola.</div>}
+      </div>
+      <div className="ft">
+        <button className="btn danger sm" onClick={() => onDelete(t.id)}><Trash2 size={15} /> Elimina</button>
+        <button className="btn" disabled={!changed || amount <= 0} onClick={() => { act.editTx(t.id, { amount: r2(amount), date, note: note.trim(), ...(t.kind === "out" ? { fundId } : {}) }); onClose(); }}><Check size={16} /> Salva</button>
+      </div>
+    </Sheet>
+  );
+};
+
+/* ================ DISTRIBUZIONE MENSILE ================================
+   Sei mesi di consuntivo, il mese in corso, poi i mesi di Piano. Nel mese
+   in corso ogni voce dice effettivo su pianificato (230/250: spesi 230 dei
+   250 assegnati), e il Delta si calcola solo sull'effettivo. */
+const PAST_N = 6;
+const monthEnd = (ym) => `${ym}-${p2(daysInMonth(+ym.slice(0, 4), +ym.slice(5, 7) - 1))}`;
+const buildDistribution = (cfg, F, E, txs) => {
+  const past = Array.from({ length: PAST_N }, (_, i) => ymAt(i - PAST_N));
+  const now = ymAt(0);
+  const hist = {};
+  const isStar = (id) => !!cfg.funds.find((x) => x.id === id)?.star;
+  [...past, now].forEach((ym) => { hist[ym] = { inc: {}, out: {}, mv: {}, tot: { inc: 0, out: 0 } }; });
+  const addOut = (h, id, v) => { h.out[id] = r2((h.out[id] || 0) + v); h.tot.out = r2(h.tot.out + v); };
+  txs.forEach((t) => {
+    const h = hist[ymOf(t.date)]; if (!h) return;
+    if (t.kind === "in") { const k = t.incomeId || "_"; h.inc[k] = r2((h.inc[k] || 0) + t.amount); h.tot.inc = r2(h.tot.inc + t.amount); }
+    else if (t.kind === "out") addOut(h, t.fundId || RES_KEY, t.amount);
+    else if (t.kind === "mov" && t.dir === "fill") { if (isStar(t.fundId) && !t.boot) addOut(h, t.fundId, t.amount); }
+    else if (t.kind === "mov" && t.dir === "empty") { if (isStar(t.fundId)) addOut(h, t.fundId, -t.amount); }
+    else if (t.kind === "mov" && t.dir === "xfer") {
+      /* verso o da una Stella: e' messo da parte (o ripreso) nel mese.
+         Fra due Fondi: va nella riga a parte, fuori dai totali. */
+      if (isStar(t.fundId)) addOut(h, t.fundId, t.amount); else h.mv[t.fundId] = r2((h.mv[t.fundId] || 0) + t.amount);
+      if (isStar(t.fromFundId)) addOut(h, t.fromFundId, -t.amount); else h.mv[t.fromFundId] = r2((h.mv[t.fromFundId] || 0) - t.amount);
+    }
+  });
+  /* Riserva e totale a fine mese, ricostruiti dal registro */
+  const endBal = {};
+  past.forEach((ym) => { const lim = monthEnd(ym); const R = runEngine(txs.filter((t) => t.date <= lim), cfg); endBal[ym] = { res: R.res, net: R.netWorth }; });
+  endBal[now] = { res: E.res, net: E.netWorth };
+  const cols = [
+    ...past.map((ym) => ({ ym, kind: "past", label: ymDash(ym) })),
+    { ym: now, kind: "now", label: ymDash(now) },
+    ...F.months.slice(1).map((m) => ({ ym: m.ym, kind: "plan", label: ymDash(m.ym), m })),
+  ];
+  const incomes = cfg.incomes.map((l) => ({ id: l.id, name: l.name }));
+  if (Object.values(hist).some((h) => h.inc._)) incomes.push({ id: "_", name: "Entrate extra" });
+  const funds = F.act.filter((f) => !f.star), stars = F.act.filter((f) => f.star);
+  if (Object.values(hist).some((h) => h.out[RES_KEY])) funds.push({ id: RES_KEY, name: "Dalla Riserva" });
+  const moved = cfg.funds.filter((f) => !f.star && Object.values(hist).some((h) => Math.abs(h.mv[f.id] || 0) > 0.005));
+  const planNow = { inc: incomeByAt(cfg, now), out: {} };
+  F.act.forEach((f) => { planNow.out[f.id] = F.monthly(f, now); });
+  const planTotInc = incomeOf(cfg, now);
+  const planTotOut = r2(Object.values(planNow.out).reduce((s, v) => s + v, 0));
+  const cell = (c, kind, id) => {
+    if (c.kind === "plan") return kind === "inc" ? (c.m.incBy[id] || 0) : kind === "mv" ? null : (c.m.add[id] || 0);
+    const h = hist[c.ym];
+    return kind === "inc" ? (h.inc[id] || 0) : kind === "mv" ? (h.mv[id] || 0) : (h.out[id] || 0);
+  };
+  const plan = (kind, id) => (kind === "inc" ? (id === "_" ? 0 : planNow.inc[id] || 0) : planNow.out[id] || 0);
+  const totInc = (c) => (c.kind === "plan" ? c.m.inc : hist[c.ym].tot.inc);
+  const totOut = (c) => (c.kind === "plan" ? r2(Object.values(c.m.add).reduce((s, v) => s + v, 0)) : hist[c.ym].tot.out);
+  const res = (c) => (c.kind === "plan" ? c.m.res : endBal[c.ym].res);
+  const net = (c) => (c.kind === "plan" ? c.m.net : endBal[c.ym].net);
+  return { cols, incomes, funds, stars, moved, cell, plan, planTotInc, planTotOut, totInc, totOut, res, net };
+};
+const DASH = "-";
+const cellNum = (v) => (v == null ? DASH : Math.abs(v) < 0.005 ? DASH : eurK(v));
+/* cella del mese in corso: effettivo / pianificato, con una barra sottile */
+const NowCell = ({ eff, plan, tone }) => {
+  if (!plan && !eff) return <td className="n now">{DASH}</td>;
+  const p = plan > 0 ? clamp(eff / plan, 0, 1) : 1;
+  const over = plan > 0 && eff > plan + 0.005;
+  return (
+    <td className="n now">
+      <span className="pg"><b>{eurK(eff)}</b><i>/{plan > 0 ? eurK(plan) : DASH}</i></span>
+      <span className="pb"><i style={{ width: (p * 100) + "%", background: over && tone === "out" ? "var(--neg)" : tone === "in" ? "var(--pos)" : "var(--act)" }} /></span>
+    </td>
+  );
+};
+const DistSheet = ({ cfg, F, E, txs, onClose }) => {
+  const D = useMemo(() => buildDistribution(cfg, F, E, txs), [cfg, F, E, txs]);
+  const wrapRef = useRef(null);
+  useEffect(() => { const w = wrapRef.current; if (!w) return; const now = w.querySelector("th.now"); if (now) { const first = w.querySelector("tr.mon th"); w.scrollLeft = Math.max(0, now.offsetLeft - (first ? first.offsetWidth : 130) - 64); } }, []);
+  const nPast = D.cols.filter((c) => c.kind === "past").length, nPlan = D.cols.filter((c) => c.kind === "plan").length;
+  const Item = ({ name, kind, id }) => (
+    <tr className="it"><td>{name}</td>{D.cols.map((c) => c.kind === "now"
+      ? <NowCell key={c.ym} eff={D.cell(c, kind, id)} plan={D.plan(kind, id)} tone={kind === "inc" ? "in" : "out"} />
+      : <td key={c.ym} className={"n " + c.kind}>{cellNum(D.cell(c, kind, id))}</td>)}</tr>
+  );
+  const Head = ({ cls, label, fn, planTot, tone }) => (
+    <tr className={"sh " + cls}><td>{label}</td>{D.cols.map((c) => c.kind === "now" && planTot != null
+      ? <NowCell key={c.ym} eff={fn(c)} plan={planTot} tone={tone} />
+      : (() => { const v = fn(c); return <td key={c.ym} className={"n " + c.kind + (v != null && v < -0.005 ? " neg" : "")}>{cellNum(v)}</td>; })())}</tr>
+  );
+  const Sub = ({ label }) => <tr className="sg"><td>{label}</td>{D.cols.map((c) => <td key={c.ym} className={c.kind} />)}</tr>;
+  const Gap = () => <tr className="gap"><td />{D.cols.map((c) => <td key={c.ym} className={c.kind} />)}</tr>;
+  /* CSV per Excel italiano: Sezione, Voce, un mese per colonna; per il mese
+     in corso due colonne, effettivo e pianificato. Niente righe di titolo. */
+  const csv = () => {
+    const head = ["Sezione", "Voce"];
+    D.cols.forEach((c) => { if (c.kind === "now") head.push(c.label + " effettivo", c.label + " pianificato"); else head.push(c.label + (c.kind === "past" ? " consuntivo" : " piano")); });
+    const rows = [head.map(csvEsc).join(";")];
+    const line = (sec, name, fn, pl) => rows.push([csvEsc(sec), csvEsc(name), ...D.cols.flatMap((c) => {
+      const v = fn(c); const a2 = v == null ? "" : csvNum(v);
+      return c.kind === "now" ? [a2, pl == null ? "" : csvNum(pl)] : [a2];
+    })].join(";"));
+    line("Entrate", "Totale entrate", D.totInc, D.planTotInc);
+    D.incomes.forEach((l) => line("Entrate", l.name, (c) => D.cell(c, "inc", l.id), D.plan("inc", l.id)));
+    line("Uscite", "Totale uscite", D.totOut, D.planTotOut);
+    D.funds.forEach((f) => line("Uscite - Fondi", f.name, (c) => D.cell(c, "out", f.id), D.plan("out", f.id)));
+    D.stars.forEach((f) => line("Uscite - Stelle", f.name, (c) => D.cell(c, "out", f.id), D.plan("out", f.id)));
+    line("Delta", "Entrate meno uscite", (c) => r2(D.totInc(c) - D.totOut(c)), r2(D.planTotInc - D.planTotOut));
+    line("Riserva", "Riserva a fine mese", D.res, null);
+    line("In tutto", "Riserva più Fondi", D.net, null);
+    D.moved.forEach((f) => line("Spostamenti fra Fondi (fuori dai totali)", f.name, (c) => D.cell(c, "mv", f.id), null));
+    dlFile("sestante-mese-per-mese-" + todayISO() + ".csv", "\uFEFF" + rows.join("\r\n"), "text/csv;charset=utf-8");
+  };
+  return (
+    <Sheet onClose={onClose} title="Mese per mese" tall
+      right={<div className="row" style={{ gap: 2, marginTop: 12 }}>
+        <Hint to="futuro">Mesi passati: solo l'effettivo. Mese in corso: effettivo su pianificato. Poi il Piano.</Hint>
+        <button className="icobtn" aria-label="Esporta CSV" onClick={csv}><FileSpreadsheet size={17} /></button></div>}>
+      <div className="bd" style={{ gap: 10 }}>
+        <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+          <span className="dkey past">consuntivo</span><span className="dkey now">in corso: effettivo/pianificato</span><span className="dkey plan">piano</span>
+        </div>
+        <div className="dwrap" ref={wrapRef}>
+          <table className="dt">
+            <thead>
+              <tr className="grp"><th />{nPast > 0 && <th colSpan={nPast} className="past">Consuntivo</th>}<th className="now">In corso</th>{nPlan > 0 && <th colSpan={nPlan} className="plan">Piano</th>}</tr>
+              <tr className="mon"><th>Voce</th>{D.cols.map((c) => <th key={c.ym} className={c.kind}>{c.label}</th>)}</tr>
+            </thead>
+            <tbody>
+              <Head cls="in" label="Entrate" fn={D.totInc} planTot={D.planTotInc} tone="in" />
+              {D.incomes.map((l) => <Item key={l.id} name={l.name} kind="inc" id={l.id} />)}
+              <Gap />
+              <Head cls="out" label="Uscite" fn={D.totOut} planTot={D.planTotOut} tone="out" />
+              {D.funds.length > 0 && <Sub label="Fondi" />}
+              {D.funds.map((f) => <Item key={f.id} name={f.name} kind="out" id={f.id} />)}
+              {D.stars.length > 0 && <Sub label="Stelle" />}
+              {D.stars.map((f) => <Item key={f.id} name={f.name} kind="out" id={f.id} />)}
+              <Gap />
+              <Head cls="dl" label="Delta" fn={(c) => r2(D.totInc(c) - D.totOut(c))} />
+              <Head cls="rs" label="Riserva" fn={D.res} />
+              <Head cls="tt" label="In tutto" fn={D.net} />
+              {D.moved.length > 0 && <>
+                <Gap />
+                <Sub label="Spostamenti fra Fondi, fuori dai totali" />
+                {D.moved.map((f) => (
+                  <tr key={f.id} className="it mv"><td>{f.name}</td>{D.cols.map((c) => { const v = D.cell(c, "mv", f.id);
+                    return <td key={c.ym} className={"n " + c.kind}>{v == null || Math.abs(v) < 0.005 ? DASH : (v > 0 ? "+" : "") + eurK(v)}</td>; })}</tr>
+                ))}
+              </>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </Sheet>
+  );
+};
+
+/* ================ ISTRUZIONI PER UN'ALTRA APP ===========================
+   Il documento da dare a un'IA (Claude o un'altra) insieme all'export di
+   un'altra app: spiega come trasformarlo in un file per sestante. Il testo
+   e' dentro l'app, quindi si scarica o si copia anche senza rete. La copia
+   di riferimento e' sestante-converti.md, tra i sorgenti. */
+const CONVERTI_FILE = "sestante-converti.md";
+const CONVERTI_MD = `# sestante - istruzioni per convertire i dati di un'altra app
+
+Queste istruzioni sono per un'assistente IA (Claude o un'altra). Chi te le allega vuole trasformare l'export di un'altra app di budget, di un foglio di calcolo o di un estratto conto in un file \`.json\` che sestante 1.9 o successive sa importare. Segui i passi in ordine e chiedi conferma prima di scrivere il file. Rispondi in italiano, con la virgola decimale e due decimali, senza trattini lunghi.
+
+## 1. Prima di tutto: quale scenario
+
+Chiedi quale dei tre scenari serve, se non è già chiaro. Ognuno ha un file diverso e si importa in modo diverso.
+
+1. **Nuovo**: sestante non è ancora in uso. Serve solo l'export. Produci un archivio completo (Fondi e Stelle, Piano, movimenti). In sestante: prima schermata, Importa un file, File da un'altra app.
+2. **Sostituisci**: sestante è in uso ma l'utente vuole ripartire da questi dati. Serve solo l'export. Stesso file del caso Nuovo. In sestante: Impostazioni, Importa un file, scelta **Sostituisci** con tutte le voci spuntate. Avvisa che quello che c'è viene sostituito (l'app scarica prima una copia).
+3. **Unisci**: sestante è in uso e l'utente vuole aggiungere i movimenti dell'altra app. Servono l'export e anche un **backup attuale di sestante** (in sestante: Impostazioni, Scarica un backup): chiedilo se manca e non procedere senza. Produci un file con i movimenti, ricondotti ai Fondi e alle Entrate del backup. In sestante: Impostazioni, Importa un file, scelta **Aggiungi** con la sola voce Movimenti spuntata.
+
+Come importa sestante, per capire cosa produrre:
+
+1. Dopo aver scelto il file, l'app mostra cosa contiene con una lista di spunte: Movimenti; Piano (entrate stimate, assegnazioni, spese fisse, giorno di ricarica); Fondi e Stelle; Conti del Punto; Impostazioni.
+2. Una scelta unica vale per tutto il file: **Sostituisci** (le voci spuntate del file prendono il posto di quelle dell'app) oppure **Aggiungi** (entra solo quello che manca, niente di quello che c'è cambia).
+3. Fondi, Entrate e Spese fisse si riconoscono dal codice (\`id\`) o dal nome. Un movimento già presente, con lo stesso codice oppure con stessi giorno, tipo, importo e voce, non entra due volte.
+4. La Riserva non si importa: viene dai movimenti. Gli scarti del Punto contenuti nel file non entrano. Alla fine sestante chiede di fare il Punto con i saldi reali di oggi.
+5. Il backup di sestante è totale: contiene Piano, Fondi e Stelle, movimenti, conti e impostazioni, nella stessa forma descritta in fondo.
+
+## 2. Leggere l'export
+
+1. Apri il file con gli strumenti adatti (per esempio pandas per CSV ed Excel). Prova separatore \`;\` e \`,\`, codifica utf-8 e latin-1, decimali con virgola o punto.
+2. Riconosci le colonne: data, importo, segno o tipo (entrata o uscita), categoria, descrizione, conto. Se una colonna non è chiara, chiedi; non indovinare.
+3. Mostra all'utente un riepilogo: numero di righe, periodo, totale entrate, totale uscite, elenco delle categorie con numero di movimenti e totale.
+4. **Giroconti** tra conti dell'utente (trasferimenti, ricariche della carta): proponi di escluderli, perché in sestante non sono né entrate né uscite.
+5. **Rimborsi** su una categoria di spesa: proponi di registrarli come entrata extra (\`kind\` \`in\`, \`incomeId\` null, nota "Rimborso ...").
+
+## 3. Proporre la traduzione e chiedere conferma
+
+Presenta una tabella e attendi conferma prima di scrivere il file.
+
+1. **Categorie di spesa verso Fondi.** Nel caso Unisci, abbina prima ai Fondi del backup (per significato, non solo per nome identico) e segnala quelle senza abbinamento: diventeranno Fondi nuovi senza assegnazione. Nei casi Nuovo e Sostituisci proponi pochi Fondi (5-8), accorpando le categorie minori.
+2. **Categorie di entrata verso Entrate stimate.** Nel caso Unisci, abbina alle Entrate del backup; le altre diventano entrate extra.
+3. **Assegnazioni mensili** (solo Nuovo e Sostituisci): proponi per ogni Fondo la media mensile spesa negli ultimi 6 mesi pieni, arrotondata a 10. Per le Entrate stimate proponi la media mensile e il giorno del mese più frequente.
+4. **Stelle**: non inventarle. Chiedi se l'utente ha traguardi (importo e data).
+5. **Entrate di picco** (tredicesima, premi): chiedi se una parte deve andare subito a una Stella o a un Fondo; se sì, usa \`dest\` nell'Entrata stimata.
+
+## 4. Il file
+
+Un oggetto JSON con \`cfg\` e \`txs\` (vedi lo schema in fondo). Regole:
+
+1. **Importi sempre positivi**: la direzione la dice \`kind\`.
+2. **Date** in formato \`AAAA-MM-GG\`.
+3. **Codici dei movimenti**: ogni movimento ha \`id\` = \`im-\` seguito dai primi 12 caratteri dello SHA-1 di \`data|importo con 2 decimali|descrizione|conto\` della riga originale. Così rifare la conversione dello stesso export non crea doppioni in sestante, che scarta i movimenti con codice già presente. Se due righe identiche sono davvero distinte, aggiungi \`|2\`, \`|3\` alla stringa.
+4. **Nuovo e Sostituisci**: \`cfg.onboarded\` true, \`lastRefill\` e \`lastApplied\` di Entrate e spese fisse uguali alla data di oggi (altrimenti sestante registrerebbe di nuovo il passato), \`lastPoint\` null. Le assegnazioni non generano movimenti passati: nel file vanno solo le entrate e le spese reali.
+5. **Unisci**: \`cfg.funds\` e \`cfg.incomes\` con gli stessi \`id\` del backup per le voci abbinate, più i Fondi nuovi con \`id\` nuovi e \`rule.value\` 0. Niente \`accounts\`, \`fixed\` vuoto. \`txs\` solo \`in\` e \`out\`. Non includere movimenti \`adj\` (il Punto si rifà nell'app).
+6. **Saldo iniziale**: non inventarlo. Dopo l'importazione sestante chiede di fare il Punto con i saldi reali di oggi, con la data di oggi, senza toccare i movimenti importati.
+
+## 5. Controlli prima di consegnare
+
+Verifica con codice, non a occhio:
+
+1. JSON valido; \`cfg.funds\` e \`txs\` sono liste.
+2. Ogni \`fundId\` di un \`out\` esiste in \`cfg.funds\`; ogni \`incomeId\` non nullo esiste in \`cfg.incomes\`.
+3. Nessun \`id\` ripetuto.
+4. Totali di entrate e uscite del file uguali a quelli dell'export, al netto delle righe escluse (giroconti), con un riepilogo per mese.
+5. Date tutte valide e non nel futuro.
+
+## 6. Consegna
+
+Consegna il file come \`sestante-import-AAAA-MM-GG.json\` e spiega in tre passi cosa fare nell'app, secondo lo scenario:
+
+1. **Nuovo**: prima schermata, Importa un file, File da un'altra app, Scegli il file; poi il Punto con i saldi di oggi e la scelta se riempire subito i Fondi (Intero, In proporzione, Salta la prossima o Non adesso).
+2. **Sostituisci**: Impostazioni, Importa un file; scelta Sostituisci, tutte le voci spuntate; copia di sicurezza, anteprima, poi il Punto.
+3. **Unisci**: Impostazioni, Importa un file; scelta Aggiungi, solo Movimenti spuntato; copia di sicurezza, anteprima, poi il Punto.
+
+## 7. Schema del file
+
+\`\`\`json
+{
+  "cfg": {
+    "onboarded": true,
+    "horizon": 12,
+    "refill": { "day": 1 },
+    "accounts": [{ "id": "a1", "name": "Conto principale" }],
+    "funds": [
+      { "id": "f-spesa", "name": "Spesa alimentare", "icon": "basket", "color": "#5FA98C",
+        "rule": { "kind": "calendar", "value": 300 }, "cap": "accumulate", "state": "active", "star": null },
+      { "id": "s-viaggio", "name": "Viaggio", "icon": "plane", "color": "#4FA69C",
+        "rule": { "kind": "calendar", "value": 100 }, "cap": "accumulate", "state": "active",
+        "star": { "target": 1500, "date": "2027-09-28", "after": "stop", "start": null } }
+    ],
+    "incomes": [
+      { "id": "i-mese", "name": "Entrate mensili", "icon": "salary", "color": "#4FA69C", "amount": 2000,
+        "unit": "month", "every": 1, "months": null, "start": "2026-10-27", "startYm": null, "endYm": null,
+        "active": true, "lastApplied": "2026-10-17" }
+    ],
+    "fixed": []
+  },
+  "txs": [
+    { "id": "im-3f2a9c01b7d4", "kind": "out", "amount": 42.5, "date": "2026-09-12", "fundId": "f-spesa", "note": "Supermercato", "seq": 100 },
+    { "id": "im-77c1e0aa9b23", "kind": "in", "amount": 2000, "date": "2026-09-27", "incomeId": "i-mese", "note": "Stipendio", "seq": 1 }
+  ],
+  "lastPoint": null,
+  "lastRefill": "2026-10-17"
+}
+\`\`\`
+
+### Campi
+
+1. **Fondo e Stella** (\`cfg.funds\`): \`rule.kind\` \`calendar\` (importo fisso al mese in \`value\`) o \`percent\` (\`value\` = % di ogni entrata); \`cap\` \`accumulate\` o \`top\`; \`star\` null per un Fondo, oppure \`{ target, date, after: "stop" | "keep", start: null }\`.
+2. **Icone** valide: basket, meal, coffee, home, bolt, car, fuel, bus, bike, heart, sport, shirt, gift, plane, hotel, music, game, film, phone, wifi, study, work, pet, baby, wrench, tax, piggy, umbrella, star, wallet; per le entrate salary, invoice, gain, cash, company.
+3. **Entrata stimata** (\`cfg.incomes\`): cadenza con \`unit\` (\`month\` o \`week\`), \`every\`, \`months\` (lista di mesi 1-12 oppure null) e \`start\` (la data da cui contare; il giorno del mese conta). Facoltativo \`dest\`: dove va una parte quando arriva, \`[{ "fundId": "s-viaggio", "pct": 30 }]\`; il resto resta in Riserva. Proponilo solo se l'utente lo chiede, per esempio per una tredicesima.
+4. **Spesa fissa** (\`cfg.fixed\`): \`{ id, name, amount, fundId, unit, every, months, start, until, active, lastApplied }\`.
+5. **Movimenti** (\`txs\`): \`in\` (entrata: \`incomeId\` o null, \`note\`), \`out\` (spesa: \`fundId\`, \`note\`). Gli altri tipi (\`mov\`, \`adj\`) li crea sestante: non generarli.
+6. **Impostazioni** (facoltative, solo Nuovo e Sostituisci): \`hide\` (cifre oscurate), \`hints\` (spiegazioni), \`startMode\` (\`full\`, \`prop\` o \`skip\`, primo riempimento di nuovi Fondi e Stelle).
+`;
+const copyText = async (text) => {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) { /* si prova l'altra strada */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta); return ok;
+  } catch (e) { return false; }
+};
+/* Due righe su cos'e', poi Scarica le istruzioni e Copia il testo */
+const ConvertCmds = ({ intro }) => {
+  const [msg, setMsg] = useState(null);
+  const say = (m) => { setMsg(m); setTimeout(() => setMsg(null), 2600); };
+  return (
+    <div className="conv">
+      {intro && <div className="t-s dim">{intro}</div>}
+      <div className="row" style={{ gap: 8 }}>
+        <button className="btn ghost sm" onClick={() => { dlFile(CONVERTI_FILE, CONVERTI_MD, "text/markdown;charset=utf-8"); say("Istruzioni scaricate: " + CONVERTI_FILE); }}><Download size={14} /> Scarica le istruzioni</button>
+        <button className="btn ghost sm" onClick={() => copyText(CONVERTI_MD).then((ok) => say(ok ? "Testo copiato: incollalo nella chat con l'IA" : "Non riesco a copiare qui: usa Scarica le istruzioni"))}><Copy size={14} /> Copia il testo</button>
+      </div>
+      {msg && <div className="t-xs" style={{ color: "var(--act)" }} role="status">{msg}</div>}
+    </div>
+  );
+};
+
+/* Esportare i movimenti: tutto, solo entrate o solo uscite; tutto il
+   periodo oppure da un giorno a un altro. Lo stesso foglio dal Passato e
+   dalle Impostazioni. */
+const exportPick = (txs, what, from, to) => [...txs]
+  .filter((t) => (what === "in" ? t.kind === "in" : what === "out" ? t.kind === "out" : true))
+  .filter((t) => !from || (t.date >= (from <= to ? from : to) && t.date <= (from <= to ? to : from)))
+  .sort((a, b) => a.date.localeCompare(b.date) || (a.seq || 0) - (b.seq || 0));
+const ExportSheet = ({ txs, act, onClose }) => {
+  const first = useMemo(() => txs.map((t) => t.date).sort()[0] || todayISO(), [txs]);
+  const [what, setWhat] = useState("all");
+  const [per, setPer] = useState("all");
+  const [from, setFrom] = useState(todayISO().slice(0, 8) + "01");
+  const [to, setTo] = useState(todayISO());
+  const n = exportPick(txs, what, per === "range" ? from : null, to).length;
+  return (
+    <Sheet onClose={onClose} title="Esporta i movimenti">
+      <div className="bd">
+        <div className="field"><label>Cosa</label>
+          <Seg value={what} onChange={setWhat} items={[["all", "Tutto"], ["in", "Solo entrate"], ["out", "Solo uscite"]]} />
+          <div className="t-xs faint">{what === "all" ? "Anche ricariche, spostamenti tra buste e Punti, ognuno con il suo tipo." : what === "in" ? "Le entrate, dal Piano ed extra." : "Le spese, dai Fondi, dalle Stelle e dalla Riserva."}</div></div>
+        <div className="field"><label>Periodo</label>
+          <Seg value={per} onChange={setPer} items={[["all", "Tutto il periodo"], ["range", "Da un giorno a un altro"]]} />
+          {per === "range" ? <div className="row">
+            <div className="field grow"><label>Dal</label><input className="inp sm" type="date" value={from} min={first} max={todayISO()} onChange={(e) => e.target.value && setFrom(e.target.value)} /></div>
+            <div className="field grow"><label>Al</label><input className="inp sm" type="date" value={to} min={first} max={todayISO()} onChange={(e) => e.target.value && setTo(e.target.value)} /></div>
+          </div> : <div className="t-xs faint">Dal {dayShort(first)} {first.slice(0, 4)} a oggi.</div>}</div>
+        <div className="sub">Un file CSV per Excel in italiano: separatore punto e virgola, importi con la virgola. Colonne: Data, Tipo, Voce, Da, Importo, Nota, Codice.</div>
+      </div>
+      <div className="ft"><button className="btn" disabled={!n} onClick={() => { act.exportCsv({ what, from: per === "range" ? from : null, to }); onClose(); }}>
+        <FileSpreadsheet size={16} /> Esporta {n} {n === 1 ? "movimento" : "movimenti"}</button></div>
+    </Sheet>
+  );
+};
+
+/* ============================ SICUREZZA - UI ============================ */
+/* PIN di 6 cifre (pallini e tastierino) oppure password (almeno 6 caratteri) */
+const PIN_LEN = 6;
+const SecretEntry = ({ kind, onDone, busy, reset, label }) => {
+  const [v, setV] = useState("");
+  useEffect(() => { setV(""); }, [reset]);
+  if (kind === "pwd") return (
+    <form className="secpwd" onSubmit={(e) => { e.preventDefault(); if (v.length >= 6 && !busy) onDone(v); }}>
+      <input className="inp" type="password" autoFocus autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} placeholder={label || "Password"} aria-label={label || "Password"} />
+      <button className="btn" type="submit" disabled={busy || v.length < 6}>{busy ? "Un momento..." : "Avanti"}</button>
+    </form>
+  );
+  const press = (k) => {
+    if (busy) return;
+    if (k === "del") { setV(v.slice(0, -1)); return; }
+    const n = (v + k).slice(0, PIN_LEN); setV(n);
+    if (n.length === PIN_LEN) setTimeout(() => onDone(n), 80);
+  };
+  return (
+    <div className="pin">
+      <div className="pindots" aria-label={`${v.length} cifre su ${PIN_LEN}`}>{Array.from({ length: PIN_LEN }, (_, i) => <i key={i} className={i < v.length ? "on" : ""} />)}</div>
+      <div className="pinpad">
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k, i) => (k === ""
+          ? <span key={i} /> : <button key={i} type="button" disabled={busy} onClick={() => press(k)} aria-label={k === "del" ? "Cancella" : k}>{k === "del" ? <Delete size={20} /> : k}</button>))}
+      </div>
+    </div>
+  );
+};
+/* All'apertura, con la Sicurezza attiva: impronta (se attiva) oppure PIN.
+   Dopo 5 tentativi sbagliati si aspetta 30 secondi. */
+const LockScreen = ({ hdr, onUnlock, onReset }) => {
+  const [err, setErr] = useState("");
+  const [tries, setTries] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useState(0);
+  const [forgot, setForgot] = useState(0);
+  const what = hdr.kind === "pwd" ? "la password" : "il PIN";
+  useEffect(() => { if (wait <= 0) return undefined; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
+  /* il primo tentativo parte da solo e, se il telefono vuole un tocco, tace */
+  const bio = async (auto) => {
+    setBusy(true); setErr("");
+    try { const out = await cifra.bioGet(unb64(hdr.bio.cred), unb64(hdr.bio.salt)); await onUnlock(await cifra.open(await cifra.key(out), hdr.bio.box)); }
+    catch (e) { if (!auto) setErr(`Impronta non riconosciuta: usa ${what}.`); setBusy(false); }
+  };
+  useEffect(() => { if (hdr.bio) bio(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const secret = async (s) => {
+    if (wait) return;
+    setBusy(true); setErr("");
+    try { await onUnlock(await cifra.unwrapPin(hdr.pin, s)); }
+    catch (e) { const t = tries + 1; setTries(t); setErr(hdr.kind === "pwd" ? "Password errata." : "PIN errato."); if (t % 5 === 0) setWait(30); setBusy(false); }
+  };
+  return (
+    <div className="lock" role="dialog" aria-label="sestante è bloccata">
+      <span className="lk"><Lock size={24} /></span>
+      <div className="wm">sestante</div>
+      {!forgot ? <>
+        <div className={"msg" + (err ? " err" : "")}>{wait ? `Troppi tentativi: riprova tra ${wait} secondi.` : err || (busy ? "Apro..." : hdr.kind === "pwd" ? "Scrivi la password" : "Inserisci il PIN")}</div>
+        <SecretEntry kind={hdr.kind} onDone={secret} busy={busy || wait > 0} reset={tries} />
+        {hdr.bio && <button className="btn ghost sm" style={{ background: "transparent", color: "inherit", borderColor: "rgba(233,237,236,.3)" }} disabled={busy} onClick={() => bio(false)}><Fingerprint size={17} /> Usa impronta o volto</button>}
+        <button className="lnk" onClick={() => setForgot(1)}>Hai dimenticato {what}?</button>
+      </> : <>
+        <div className="msg" style={{ maxWidth: 320, lineHeight: 1.5 }}>Senza {what} i dati cifrati su questo telefono non si possono aprire, da nessuno. Puoi azzerare e ripartire: dalla prima schermata importi un backup, se ne hai uno.</div>
+        <button className="btn danger" style={{ maxWidth: 320 }} onClick={() => (forgot === 2 ? onReset() : setForgot(2))}><Trash2 size={16} /> {forgot === 2 ? "Sì, azzera tutto" : "Azzera tutto"}</button>
+        <button className="lnk" style={{ marginTop: 8 }} onClick={() => setForgot(0)}>Torna al {hdr.kind === "pwd" ? "campo della password" : "PIN"}</button>
+      </>}
+    </div>
+  );
+};
+/* Sicurezza dalle Impostazioni: attivare, cambiare PIN o password, impronta,
+   disattivare. Ogni modifica chiede prima il PIN o la password attuale. */
+const SecSheet = ({ mode, hdr, act, onClose }) => {
+  const [step, setStep] = useState(mode === "setup" ? "kind" : "old");
+  const [kind, setKind] = useState(hdr?.kind || "pin");
+  const [first, setFirst] = useState("");
+  const [err, setErr] = useState("");
+  const [rk, setRk] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [bioOk, setBioOk] = useState(false);
+  useEffect(() => { cifra.bioAvailable().then(setBioOk); }, []);
+  const word = (k) => (k === "pwd" ? "la password" : "il PIN");
+  const fail = (m) => { setErr(m); setRk((x) => x + 1); };
+  const old = async (s) => {
+    setBusy(true); const raw = await act.secCheck(s); setBusy(false);
+    if (!raw) { fail(hdr.kind === "pwd" ? "Password errata." : "PIN errato."); return; }
+    setErr("");
+    if (mode === "change") setStep("kind");
+    else if (mode === "off") { act.secOff(); onClose(); }
+    else if (hdr.bio) { act.secBioOff(); onClose(); }
+    else setStep("bio");
+  };
+  const pick1 = (s) => { setFirst(s); setErr(""); setRk((x) => x + 1); setStep("again"); };
+  const pick2 = async (s) => {
+    if (s !== first) { setFirst(""); setStep("new"); fail(kind === "pwd" ? "Le due password non coincidono: riprova." : "I due PIN non coincidono: riprova."); return; }
+    setBusy(true);
+    if (mode === "setup") await act.secEnable(kind, s); else await act.secChange(kind, s);
+    setBusy(false);
+    if (mode === "setup" && bioOk) setStep("bio"); else onClose();
+  };
+  const doBio = async () => {
+    setBusy(true); setErr("");
+    try { await act.secBioOn(); onClose(); }
+    catch (e) { setBusy(false); setErr(e.message === "noprf" ? `Questo telefono non permette di aprire dati cifrati con l'impronta: resta ${word(kind)}.` : "Impronta non attivata: riprova, oppure usa solo il PIN."); }
+  };
+  const titles = { setup: "Blocca l'apertura", change: "Cambia PIN o password", bio: "Impronta o volto", off: "Disattiva la Sicurezza" };
+  const msg = { old: `Prima ${word(hdr?.kind)} di adesso.`, new: kind === "pwd" ? "La nuova password, almeno 6 caratteri." : "Il nuovo PIN, 6 cifre.",
+    again: kind === "pwd" ? "Scrivi di nuovo la password." : "Inserisci di nuovo il PIN.",
+    bio: "Con l'impronta o il volto apri sestante senza il PIN. Il PIN resta sempre la via di riserva." }[step];
+  return (
+    <Sheet onClose={onClose} title={titles[mode]} tall>
+      <div className="bd">
+        {step === "kind" ? <>
+          {mode === "setup" && <div className="sub">All'apertura sestante chiede il PIN o la password, come l'app della banca. I dati sul telefono vengono cifrati: senza il PIN nessuno li legge.</div>}
+          <div className="field"><label>Come vuoi aprire sestante</label>
+            <Seg value={kind} onChange={setKind} items={[["pin", "PIN di 6 cifre"], ["pwd", "Password"]]} /></div>
+          {mode === "setup" && <div className="alert" style={{ margin: 0 }}><AlertTriangle size={15} /><div>Se dimentichi {word(kind)} i dati non si recuperano. Tieni un backup aggiornato: si scarica dalle Impostazioni e non è cifrato, conservalo in un posto sicuro.</div></div>}
+        </> : <>
+          <div className={"sub center" + (err ? " neg" : "")} style={{ fontWeight: err ? 600 : 400 }}>{err || msg}</div>
+          {step === "old" && <SecretEntry kind={hdr.kind} onDone={old} busy={busy} reset={rk} label="Attuale" />}
+          {step === "new" && <SecretEntry kind={kind} onDone={pick1} busy={busy} reset={rk} label="Nuova" />}
+          {step === "again" && <SecretEntry kind={kind} onDone={pick2} busy={busy} reset={rk} label="Ripeti" />}
+        </>}
+      </div>
+      {step === "kind" && <div className="ft"><button className="btn ghost sm" onClick={onClose}>Annulla</button><button className="btn" onClick={() => setStep("new")}>Avanti <ChevronRight size={16} /></button></div>}
+      {step === "bio" && <div className="ft"><button className="btn ghost sm" style={{ whiteSpace: "nowrap" }} onClick={onClose}>Non adesso</button><button className="btn" disabled={busy} onClick={doBio}><Fingerprint size={16} /> Usa impronta o volto</button></div>}
+    </Sheet>
+  );
+};
+/* Sicurezza e Sincronizzazione nelle Impostazioni */
+const SecCard = ({ hdr, act, open }) => {
+  const [bioOk, setBioOk] = useState(false);
+  useEffect(() => { cifra.bioAvailable().then(setBioOk); }, []);
+  return (
+    <div>
+      <div className="t-s b" style={{ marginBottom: 6 }}>Sicurezza</div>
+      <div className="card" style={{ padding: "2px 14px" }}>
+        {!hdr ? (
+          <button className="opt" onClick={() => open({ type: "sec", mode: "setup" })}><span className="ico"><Lock size={17} /></span>
+            <span className="tx"><b>Blocca l'apertura</b><small>PIN o password, e se vuoi impronta o volto. I dati sul telefono vengono cifrati.</small></span><ChevronRight size={16} className="arr" /></button>
+        ) : <>
+          <div className="opt"><span className="ico" style={{ color: "var(--pos)" }}><Lock size={17} /></span>
+            <span className="tx"><b>Sicurezza attiva</b><small>{hdr.kind === "pwd" ? "Password" : "PIN di 6 cifre"}{hdr.bio ? ", impronta o volto" : ""}. I dati sul telefono sono cifrati.</small></span></div>
+          <button className="opt" onClick={() => open({ type: "sec", mode: "change" })}><span className="ico"><KeyRound size={17} /></span>
+            <span className="tx"><b>Cambia PIN o password</b><small>Prima si chiede quello di adesso</small></span><ChevronRight size={16} className="arr" /></button>
+          {(bioOk || hdr.bio) && <button className="opt" onClick={() => open({ type: "sec", mode: "bio" })}><span className="ico"><Fingerprint size={17} /></span>
+            <span className="tx"><b>Impronta o volto</b><small>{hdr.bio ? "Attiva: il PIN resta la via di riserva" : "Apri sestante senza scrivere il PIN"}</small></span><Toggle on={!!hdr.bio} /></button>}
+          <div style={{ padding: "12px 0", borderBottom: "1px solid var(--line)" }}>
+            <div className="t-s b">Si richiude quando torni dopo</div>
+            <div style={{ marginTop: 8 }}><Seg value={hdr.after ?? 60} onChange={act.secAfter} items={LOCK_AFTER} /></div>
+          </div>
+          <button className="opt" onClick={() => open({ type: "sec", mode: "off" })}><span className="ico" style={{ color: "var(--neg)" }}><Lock size={17} /></span>
+            <span className="tx"><b style={{ color: "var(--neg)" }}>Disattiva la Sicurezza</b><small>I dati tornano in chiaro su questo telefono</small></span></button>
+        </>}
+      </div>
+    </div>
+  );
+};
+const SyncCard = ({ info, act }) => {
+  const on = !!(info && info.refresh);
+  const when = info && info.at ? new Date(info.at) : null;
+  return (
+    <div>
+      <div className="t-s b" style={{ marginBottom: 6 }}>Sincronizzazione</div>
+      <div className="card" style={{ padding: "2px 14px" }}>
+        <button className="opt" onClick={() => on && act.syncOff()}><span className={"ck" + (!on ? " on" : "")}><Check size={14} strokeWidth={3} /></span>
+          <span className="tx"><b>Solo questo dispositivo</b><small>I dati restano qui; il backup lo scarichi tu.</small></span></button>
+        <button className="opt" disabled={!dbx.ready()} onClick={() => !on && act.syncOn()}><span className={"ck" + (on ? " on" : "")}><Check size={14} strokeWidth={3} /></span>
+          <span className="tx"><b>Dropbox</b><small>{!dbx.ready() ? "In arrivo con un prossimo aggiornamento. Ogni movimento e ogni modifica hanno già la loro data: i dispositivi si uniranno senza doppioni."
+            : on ? `Collegato. ${when ? `Ultimo allineamento: ${dayShort(iso(when))} alle ${p2(when.getHours())}:${p2(when.getMinutes())}.` : "Primo allineamento in corso."}${info.err ? ` Ultimo errore: ${info.err}.` : ""}`
+            : "Un file nella cartella App/sestante del tuo Dropbox, che Dropbox crea da solo."}</small></span><Cloud size={17} className="arr" /></button>
+        {on && <button className="opt" onClick={() => act.syncNow(false)}><span className="ico"><RefreshCw size={17} /></span>
+          <span className="tx"><b>Allinea adesso</b><small>Scarica, unisce senza doppioni, salva</small></span></button>}
+      </div>
+    </div>
+  );
+};
+
+/* ========================= FOGLIO - IMPOSTAZIONI ======================== */
+const SettingsSheet = ({ cfg, act, open, onHelp, onClose, secHdr, syncInfo }) => {
+  const fileRef = useRef(null);
+  const bk = cfg.backup || DEFAULT_CFG.backup;
+  const due = backupDue(bk);
+  return (
+    <Sheet onClose={onClose} title="Impostazioni" tall>
+      <div className="bd">
+        <div className="card" style={{ padding: "2px 14px" }}>
+          <button className="opt" onClick={() => onHelp("riserva")}><span className="ico"><BookOpen size={17} /></span>
+            <span className="tx"><b>Come funziona sestante</b><small>Quattro parole e un gesto, in due minuti</small></span><ChevronRight size={16} className="arr" /></button>
+        </div>
+        <div>
+          <div className="t-s b" style={{ marginBottom: 6 }}>Preferenze</div>
+          <div className="card" style={{ padding: "2px 14px" }}>
+            <button className="opt" onClick={() => act.setPref("hints", cfg.hints === false)}>
+              <span className="ico"><span style={{ fontWeight: 700, fontSize: 14 }}>i</span></span>
+              <span className="tx"><b>Spiegazioni</b><small>Le icone i accanto a titoli e campi</small></span>
+              <Toggle on={cfg.hints !== false} /></button>
+            <div style={{ padding: "12px 0" }}>
+              <div className="t-s b">Primo riempimento di nuovi Fondi e Stelle</div>
+              <div className="t-xs faint" style={{ margin: "2px 0 8px" }}>La scelta proposta quando ne crei uno; si può cambiare ogni volta.</div>
+              <Seg value={cfg.startMode || DEFAULT_CFG.startMode} onChange={(m) => act.setPref("startMode", m)}
+                items={START_MODES.map((m) => [m, m === "skip" ? "Salta la prossima" : START_LABEL[m]])} />
+              <div className="t-xs dim" style={{ marginTop: 6 }}>{START_HINT[cfg.startMode || DEFAULT_CFG.startMode]}</div>
+            </div>
+          </div>
+        </div>
+        <SecCard hdr={secHdr} act={act} open={open} />
+        <SyncCard info={syncInfo} act={act} />
+        <div>
+          <div className="t-s b" style={{ marginBottom: 6 }}>I tuoi dati</div>
+          {due && <div className="alert" style={{ margin: "0 0 8px" }}><AlertTriangle size={15} /><div>{bk.last ? `L'ultimo backup è del ${dayShort(bk.last)}.` : "Usi sestante da più di un mese senza un backup."} I dati vivono solo su questo dispositivo.</div></div>}
+          <div className="card" style={{ padding: "2px 14px" }}>
+            <button className="opt" onClick={act.backup}><span className="ico"><Download size={17} /></span>
+              <span className="tx"><b>Scarica un backup</b><small>Sempre tutto: Piano, Fondi e Stelle, movimenti, conti e impostazioni.{bk.last ? ` Ultimo: ${dayShort(bk.last)}` : ""}</small></span></button>
+            <button className="opt" onClick={() => fileRef.current.click()}><span className="ico"><Upload size={17} /></span>
+              <span className="tx"><b>Importa un file</b><small>Un backup o un file convertito: scegli cosa entra, poi Sostituisci o Aggiungi</small></span></button>
+            <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) act.importJson(f); e.target.value = ""; }} />
+            <div className="opt" style={{ alignItems: "flex-start" }}><span className="ico"><FileText size={17} /></span>
+              <span className="tx"><b>Da un'altra app</b><small>Le istruzioni che spiegano a un'IA, Claude o un'altra, come trasformare l'export di un'altra app in un file per sestante. Allegale con l'export; per unire, anche un backup di sestante. Poi Importa un file.</small>
+                <div style={{ marginTop: 10 }}><ConvertCmds /></div></span></div>
+            <button className="opt" onClick={() => open({ type: "export" })}><span className="ico"><FileSpreadsheet size={17} /></span>
+              <span className="tx"><b>Esporta i movimenti in CSV</b><small>Tutto, solo entrate o solo uscite; tutto il periodo o da un giorno a un altro</small></span><ChevronRight size={16} className="arr" /></button>
+            <button className="opt" onClick={() => { if (window.confirm("Azzerare tutto? Scarica prima un backup: non si torna indietro.")) act.reset(); }}>
+              <span className="ico" style={{ color: "var(--neg)" }}><RotateCcw size={17} /></span>
+              <span className="tx"><b style={{ color: "var(--neg)" }}>Azzera tutto</b><small>Cancella movimenti, Fondi e Piano</small></span></button>
+          </div>
+        </div>
+        <div className="t-xs faint" style={{ textAlign: "center", padding: "6px 0 0" }}>
+          <ShieldCheck size={12} style={{ verticalAlign: -2 }} /> {PRIVACY_SHORT}<br />sestante {VERSION} ({BUILD}) - un'app Nautargo</div>
+      </div>
+    </Sheet>
+  );
+};
+
+/* ===================== FOGLIO - GUIDA =================================== */
+/* Guida: per ogni argomento titolo e sintesi, poi paragrafetti brevi con
+   la stessa ossatura (A cosa serve, Come funziona, Opzioni, Esempio,
+   Attenzione) dove serve. */
+const HELP = [
+  { id: "riserva", t: "Riserva", s: "Il conto dove arrivano tutte le entrate.", parts: [
+    ["A cosa serve", "Tiene i soldi non ancora assegnati. È quello che resta libero dopo aver riempito Fondi e Stelle."],
+    ["Come funziona", "Ogni entrata arriva qui intera. Nel giorno di ricarica da qui partono le assegnazioni. Se una spesa supera il saldo del suo Fondo, la differenza la mette la Riserva."],
+    ["Esempio", "Entrano 2.000,00, le assegnazioni sono 1.120,00: in Riserva restano 880,00 liberi."],
+    ["Attenzione", "Se scende verso lo zero, assegni più di quanto entra. Il Piano del mese lo segnala in ruggine."]] },
+  { id: "fondo", t: "Fondo", s: "Una busta da cui escono le spese.", parts: [
+    ["A cosa serve", "Dà un tetto a una voce di spesa: la spesa alimentare, la casa, lo svago."],
+    ["Come funziona", "Ogni mese, nel giorno di ricarica, riceve la sua assegnazione dalla Riserva. Le spese registrate con il + escono da qui."],
+    ["La barra", "Si riempie da sinistra verso destra, come dice la punta: per un Fondo è quanto hai speso nel mese rispetto a quanto aveva; per una Stella quanto hai messo da parte verso il traguardo. Il tocco sull'icona apre una spesa da quel Fondo."],
+    ["Opzioni", "Importo fisso al mese, oppure una % di ogni entrata. A fine mese: Accumula (l'avanzo si somma) oppure Riporta all'importo (rabbocca fino alla cifra). Pausa, Riempi e Svuota dal suo dettaglio. Riempi può prendere dalla Riserva o da un'altra busta."],
+    ["Chiudere o eliminare", "Dal dettaglio o dai tre puntini della sua riga nel Piano. Chiudi: il residuo torna in Riserva e lo storico resta con il suo nome. Elimina: sparisce del tutto; se ha movimenti scegli dove passarli, a un'altra busta o alla Riserva."],
+    ["Primo riempimento", "Quando crei un Fondo scegli quanto passa subito: Intero, In proporzione (solo la parte di mese che manca alla ricarica) o Salta la prossima (intero adesso, e la ricarica salta se arriva entro 15 giorni). La scelta proposta si cambia nelle Impostazioni."],
+    ["Esempio", "Spesa 300,00 al mese. Ne spendi 260,00: con Accumula il mese dopo hai 340,00, con Riporta all'importo torni a 300,00."]] },
+  { id: "stella", t: "Stella", s: "Un Fondo con un traguardo e una data.", parts: [
+    ["A cosa serve", "Mettere da parte per qualcosa: un viaggio, un fondo emergenze, un acquisto."],
+    ["Come funziona", "Riceve la sua assegnazione come un Fondo, ma accumula sempre. Il Futuro calcola il mese in cui arriva e se è in tempo."],
+    ["Opzioni", "Al traguardo si ferma, oppure continua fino alla data. Un Fondo diventa Stella e torna Fondo dal suo dettaglio. Si chiude o si elimina come un Fondo."],
+    ["Esempio", "Viaggio da 1.500,00 entro un anno, con 100,00 al mese: arriva in 15 mesi, tre dopo la data. Con 125,00 arriva in tempo."]] },
+  { id: "piano", t: "Piano", s: "Tutto quello che gira da solo.", parts: [
+    ["A cosa serve", "Dire una volta cosa entra, dove va e cosa esce ogni mese, senza registrarlo a mano."],
+    ["Come funziona", "Entrate stimate e spese fisse si registrano da sole nel giorno in cui cadono. Nel giorno di ricarica la Riserva riempie Fondi e Stelle. Se la Riserva non basta, tutti in proporzione."],
+    ["Opzioni", "Entrate stimate con cadenza (ogni mese, mesi scelti, a settimane), assegnazioni a Fondi e Stelle, spese fisse, giorno della ricarica."],
+    ["Destinazione delle entrate", "Ogni entrata stimata può avere \"Quando arriva, va a\": una parte in % va subito a Fondi e Stelle, il resto resta in Riserva. Le quote % dei Fondi si calcolano su quello che resta. Un'entrata più grande del solito senza destinazione, come una tredicesima, all'arrivo apre \"Dove va?\"."],
+    ["Fermare ed eliminare", "Ogni riga del Piano ha i tre puntini. Entrate stimate e spese fisse: Ferma (non si registra più, si riattiva quando vuoi) oppure Elimina (sparisce dal Piano); i movimenti già registrati restano. Fondi e Stelle: Chiudi oppure Elimina."],
+    ["Se cambi a metà mese", "Le modifiche valgono da adesso: quello già registrato resta. Se una modifica farebbe succedere due volte la stessa cosa nello stesso mese, l'app chiede se partire dal mese prossimo."],
+    ["Esempio", "Sposti l'entrata dal giorno 1 al 15 dopo che è già arrivata: l'app propone di partire dal mese prossimo, così non entra due volte. La tredicesima con 40% al Fondo emergenze e 30% alle Vacanze: a dicembre non c'è più lo scalino in Riserva."]] },
+  { id: "punto", t: "Il Punto", s: "Riallinea sestante ai tuoi conti reali.", parts: [
+    ["A cosa serve", "Correggere la deriva: spese dimenticate, interessi, arrotondamenti."],
+    ["Come funziona", "Scrivi quanto c'è davvero su ogni conto. La somma si confronta con Riserva più Fondi, e lo scarto va in Riserva con la data di oggi. I movimenti passati non cambiano."],
+    ["Esempio", "sestante dice 3.200,00, i conti dicono 3.150,00: la Riserva scende di 50,00."],
+    ["Attenzione", "Uno al mese basta. Il pulsante si evidenzia dopo 30 giorni."]] },
+  { id: "passato", t: "Passato", s: "Quello che è successo davvero.", parts: [
+    ["A cosa serve", "Vedere entrate e uscite reali e correggere i movimenti."],
+    ["Come funziona", "Settimane, mesi o anni a colonne, dalla più recente. Periodo mostra un solo istogramma fra due date. Tocca una colonna per il dettaglio, una voce per i movimenti."],
+    ["Opzioni", "La colonna ferma a sinistra è la media sugli ultimi 3, 6, 12 o 24 mesi: il tuo ritmo. Sotto, i movimenti per voce oppure in ordine di data. L'icona in alto esporta in CSV: tutto, solo entrate o solo uscite, per tutto il periodo o da un giorno a un altro."],
+    ["Attenzione", "Gli spostamenti tra buste non sono entrate né uscite, quindi qui non compaiono."]] },
+  { id: "futuro", t: "Futuro", s: "Dove arrivi se non cambia niente.", parts: [
+    ["A cosa serve", "Capire se il Piano regge e quando arrivano le Stelle."],
+    ["Come funziona", "Parte dai saldi di oggi e somma, mese per mese, entrate stimate meno assegnazioni. Il verdetto dice in una riga se la rotta è sostenibile; toccalo per i dettagli Stella per Stella."],
+    ["La Riserva nel grafico", "È denaro libero. Se a fine orizzonte supera un mese di entrate, il verdetto dà un consiglio: sono soldi senza rotta, da assegnare a una Stella o a un Fondo."],
+    ["Mese per mese", "Mesi passati: solo l'effettivo. Mese in corso: effettivo su pianificato, per esempio 230/250. Poi i mesi di Piano. In fondo Delta, Riserva e In tutto. Gli spostamenti fra Fondi hanno una riga a parte, fuori dai totali."],
+    ["Opzioni", "Riserva o In tutto, orizzonte di 6, 12 o 24 mesi, esportazione in CSV."]] },
+  { id: "importare", t: "Importare", s: "Portare dati da un backup o da un'altra app.", parts: [
+    ["A cosa serve", "Ripartire da un backup, passare a un altro telefono, aggiungere i dati di un'altra app."],
+    ["Come funziona", "Scelto il file, l'app mostra cosa contiene con una spunta per voce, tutte spuntate: Movimenti, Piano, Fondi e Stelle, Conti del Punto, Impostazioni. Poi una copia automatica dei dati di adesso, l'anteprima e il Punto."],
+    ["Opzioni", "Una scelta per tutto il file. Sostituisci: le voci spuntate prendono il posto delle tue. Aggiungi: entra solo quello che manca, niente di quello che hai cambia. La Riserva non ha una spunta: viene dai movimenti, e gli scarti del Punto del file non entrano."],
+    ["Da un'altra app", "Scarica o copia le istruzioni (Impostazioni, Da un'altra app) e dalle a un'IA, Claude o un'altra, con l'export dell'altra app. Per unire allega anche un backup di sestante, poi importa con Aggiungi e solo Movimenti."],
+    ["Esempio", "Tutto spuntato e Sostituisci: il backup prende il posto di tutto. Solo Movimenti e Aggiungi: entrano i movimenti nuovi, il resto resta tuo."],
+    ["Attenzione", "Ogni movimento ha un codice nascosto, presente nei backup e negli export: è quello che evita i doppioni."]] },
+  { id: "dati", t: "I tuoi dati", s: "Vivono solo su questo dispositivo.", parts: [
+    ["Come funziona", "Nessun server, nessun account, nessuna connessione bancaria. Il backup è totale: Piano, Fondi e Stelle, movimenti, conti del Punto e impostazioni."],
+    ["Sicurezza", "Dalle Impostazioni: PIN di 6 cifre o password, e se il telefono lo permette impronta o volto. I dati sul telefono vengono cifrati. Ogni modifica chiede prima il PIN di adesso. Se lo dimentichi i dati non si recuperano: tieni un backup, che non è cifrato."],
+    ["Sincronizzazione", "Ogni movimento e ogni modifica hanno la loro data, e chi elimina lascia un segno: così più dispositivi si uniranno senza doppioni. Il collegamento a Dropbox arriva con un prossimo aggiornamento, in una cartella che Dropbox crea da solo."],
+    ["Dati di prova", "Dalla prima schermata puoi provare sestante con un profilo già avviato. La fascia in alto ricorda che sono dati di prova: Esci azzera tutto."],
+    ["Attenzione", "Il backup è responsabilità tua: scaricalo dalle Impostazioni ogni tanto. L'app lo ricorda dopo 90 giorni."]] },
+];
+const HelpSheet = ({ focus, onClose }) => {
+  const refs = useRef({});
+  useEffect(() => { const el = refs.current[focus]; if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }, [focus]);
+  return (
+    <Sheet onClose={onClose} title="Come funziona" tall>
+      <div className="rail" style={{ paddingTop: 4 }}>
+        {HELP.map((h) => <button key={h.id} className="chip" onClick={() => refs.current[h.id]?.scrollIntoView?.({ block: "start", behavior: "smooth" })}>{h.t}</button>)}
+      </div>
+      <div className="bd">
+        {HELP.map((h) => (
+          <div key={h.id} ref={(el) => { refs.current[h.id] = el; }} className="card gch">
+            <div className="t-h">{h.t}</div><div className="t-s dim" style={{ marginTop: 3 }}>{h.s}</div>
+            {h.parts.map(([k, p]) => <div key={k} className="gp"><b>{k}</b><p>{p}</p></div>)}
+          </div>
+        ))}
+      </div>
+    </Sheet>
+  );
+};
+/* Importare un file in quattro passi: cosa entra (spunte e una scelta
+   unica, Sostituisci o Aggiungi), copia di sicurezza, anteprima, Punto. */
+const nOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const IMPORT_ROWS = [
+  ["txs", "Movimenti", (i) => `${nOf(i.movimenti - i.punti, "movimento", "movimenti")}${i.dal ? `, dal ${dayShort(i.dal)} al ${dayShort(i.al)}` : ""}`],
+  ["plan", "Piano", (i) => `${nOf(i.entrate, "entrata stimata", "entrate stimate")}, ${nOf(i.fisse, "spesa fissa", "spese fisse")}, assegnazioni, giorno di ricarica`],
+  ["funds", "Fondi e Stelle", (i) => `${nOf(i.fondi, "Fondo", "Fondi")}, ${nOf(i.stelle, "Stella", "Stelle")}`],
+  ["accounts", "Conti del Punto", (i) => nOf(i.conti, "conto", "conti")],
+  ["prefs", "Impostazioni", () => "occhio, spiegazioni, primo riempimento"],
+];
+const Was = ({ v }) => <span className="num t-s">{v[0] === v[1] ? v[1] : `${v[0]} → ${v[1]}`}</span>;
+const ImportSheet = ({ data, info, app, act, onPoint, onClose }) => {
+  const avail = importAvail(info);
+  const [sel, setSel] = useState(avail);
+  const [mode, setMode] = useState("add");
+  const [step, setStep] = useState(0);
+  const [done, setDone] = useState(null);
+  const rep = mode === "replace";
+  const eff = { ...sel, prefs: sel.prefs && rep };
+  const any = IMPORT_KEYS.some((k) => avail[k] && eff[k]);
+  const plan = useMemo(() => (step < 3 ? importPlan(app, data, eff, mode) : null),
+    [app.cfg, app.txs, app.lastRefill, data, sel, mode, step]); // eslint-disable-line react-hooks/exhaustive-deps
+  const S = plan && plan.sum;
+  const steps = ["Cosa entra", "Copia", "Anteprima", "Punto"];
+  return (
+    <Sheet onClose={onClose} title="Importa un file" tall>
+      <div className="bd">
+        <div className="ob-steps">{steps.map((t, i) => <span key={t} className={i <= step ? "on" : ""}>{i + 1}. {t}</span>)}</div>
+        {step === 0 && <>
+          <div className="field"><label className="row" style={{ gap: 6 }}>Una scelta per tutto il file
+            <Hint to="importare">Sostituisci: le voci spuntate prendono il posto delle tue. Aggiungi: entra solo quello che manca.</Hint></label>
+            <Seg value={mode} onChange={setMode} items={[["replace", "Sostituisci"], ["add", "Aggiungi"]]} />
+            <div className="t-xs dim">{rep ? "Le voci spuntate del file prendono il posto delle tue." : "Entra solo quello che manca: niente di quello che hai cambia."}</div>
+          </div>
+          <div>
+            <div className="t-s b" style={{ marginBottom: 6 }}>Cosa entra dal file</div>
+            <div className="card" style={{ padding: "2px 14px" }}>
+              {IMPORT_ROWS.map(([k, label, det]) => {
+                const off = !avail[k] || (k === "prefs" && !rep);
+                const on = !off && sel[k];
+                return (
+                  <button key={k} className="opt" disabled={off} aria-pressed={on} onClick={() => setSel((x) => ({ ...x, [k]: !x[k] }))}>
+                    <span className={"ck" + (on ? " on" : "")}><Check size={14} strokeWidth={3} /></span>
+                    <span className="tx"><b>{label}</b><small>{!avail[k] ? "non c'è nel file" : k === "prefs" && !rep ? "con Aggiungi restano le tue" : det(info)}</small></span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="t-xs faint">La Riserva non si importa: viene dai movimenti. {info.punti === 1 ? "Lo scarto del Punto del file non entra: " : info.punti > 1 ? `I ${info.punti} scarti del Punto del file non entrano: ` : ""}alla fine fai il Punto con i saldi di oggi.</div>
+        </>}
+        {step === 1 && <>
+          <div className="sub">Prima di toccare qualcosa l'app scarica una copia dei tuoi dati di adesso. Se l'importazione non ti convince, la reimporti con Sostituisci e tutto spuntato.</div>
+          <div className="alert" style={{ margin: 0, background: "var(--act-weak)" }}><Download size={15} style={{ color: "var(--act)" }} /><div>Conserva il file <b>sestante-prima-di-importare</b>: è la tua rete di sicurezza.</div></div>
+        </>}
+        {step === 2 && S && <>
+          <div className="card">
+            {eff.txs && <>
+              <div className="kv"><span className="k">Movimenti nuovi</span><span className="num b">{S.add}</span></div>
+              {S.replaced > 0 && <div className="kv"><span className="k">Movimenti di adesso<small>sostituiti da quelli del file</small></span><span className="num">{S.replaced}</span></div>}
+              {S.dup > 0 && <div className="kv"><span className="k">Già presenti, saltati<small>stesso codice o stesso giorno, importo e voce</small></span><span className="num">{S.dup}</span></div>}
+              {S.skipped > 0 && <div className="kv"><span className="k">Scarti del Punto del file<small>non entrano: il Punto si rifà alla fine</small></span><span className="num">{S.skipped}</span></div>}
+              <div className="kv"><span className="k">Periodo</span><span className="num t-s">{S.dal ? `${dayShort(S.dal)} - ${dayShort(S.al)}` : DASH}</span></div>
+            </>}
+            <div className="kv"><span className="k">Fondi e Stelle attivi</span><Was v={S.funds} /></div>
+            {S.created.length > 0 && <div className="kv"><span className="k">Nuovi<small>{eff.plan ? "con l'assegnazione del file" : "senza assegnazione: il Piano resta il tuo"}</small></span><span className="t-s" style={{ textAlign: "right" }}>{S.created.join(", ")}</span></div>}
+            {S.closed.length > 0 && <div className="kv"><span className="k">Chiusi<small>non sono nel file; lo storico resta</small></span><span className="t-s" style={{ textAlign: "right" }}>{S.closed.join(", ")}</span></div>}
+            {eff.plan && <>
+              <div className="kv"><span className="k">Entrate stimate</span><Was v={S.incomes} /></div>
+              <div className="kv"><span className="k">Spese fisse</span><Was v={S.fixed} /></div>
+              {rep && <div className="kv"><span className="k">Giorno della ricarica</span><Was v={S.day.map((d) => (d === 0 ? "ultimo" : d))} /></div>}
+            </>}
+            {eff.accounts && <div className="kv"><span className="k">Conti del Punto</span><Was v={S.accounts} /></div>}
+            {eff.prefs && <div className="kv"><span className="k">Impostazioni</span><span className="t-s">dal file</span></div>}
+          </div>
+          <div className="sub">{rep ? "Le voci spuntate prendono il posto delle tue; il resto non cambia." : "Niente di quello che hai cambia: entra solo quello che manca."} Le cose che girano da sole recuperano fino a oggi.</div>
+        </>}
+        {step === 3 && done && <div className="sub">Fatto: {nOf(done.add, "movimento nuovo", "movimenti nuovi")}. I saldi adesso contano anche il passato del file: fai il Punto per riallinearli ai tuoi conti di oggi. Lo scarto va in Riserva con la data di oggi e non tocca i movimenti importati.</div>}
+      </div>
+      <div className="ft">
+        {step === 0 && <><button className="btn ghost sm" onClick={onClose}>Annulla</button>
+          <button className="btn" disabled={!any} onClick={() => setStep(1)}>Avanti <ChevronRight size={16} /></button></>}
+        {step === 1 && <><button className="btn ghost sm" onClick={() => setStep(0)}><ChevronLeft size={16} /> Indietro</button>
+          <button className="btn" onClick={() => { act.safetyCopy(); setStep(2); }}><Download size={16} /> Scarica la copia e continua</button></>}
+        {step === 2 && <><button className="btn ghost sm" onClick={onClose}>Annulla</button>
+          <button className="btn" onClick={() => { act.doImport(plan); setDone({ add: S.add, point: plan.point, from: plan.pointFrom }); setStep(3); }}><Check size={16} /> {rep ? "Sostituisci" : "Aggiungi"}</button></>}
+        {step === 3 && <><button className="btn ghost sm" style={{ whiteSpace: "nowrap" }} onClick={onClose}>Più tardi</button>
+          <button className="btn" onClick={() => onPoint(done.point, done.from === "file" ? "Sul primo conto è già scritto il totale del file: correggilo con quello che vedi oggi." : "Sul primo conto è già scritto il totale di prima dell'importazione: correggilo con quello che vedi oggi.")}><Scale size={16} /> Fai il Punto</button></>}
+      </div>
+    </Sheet>
+  );
+};
+
+/* ========================== AVVIO GUIDATO ===============================
+   Tre passi: il Punto, le entrate stimate, dove vanno. Al terzo passo i
+   suggerimenti restano visibili finche' ce ne sono, e quelli toccati
+   compaiono nella loro sezione, Fondi o Stelle. Niente si sposta dalla
+   Riserva: Fondi e Stelle si riempiono al primo giorno di ricarica. */
+const SuggestChips = ({ list, taken, onPick }) => {
+  const left = list.filter((x) => !taken.includes(x.name));
+  if (!left.length) return null;
+  return (
+    <div className="sugg">
+      {left.map((x) => (
+        <button key={x.name} className="chip" onClick={() => onPick(x)}>
+          <span style={{ color: ICONS[x.icon].color, display: "grid" }}><IcoOf k={x.icon} size={14} /></span>
+          {x.name}<span className="pl"><Plus size={14} /></span>
+        </button>
+      ))}
+    </div>
+  );
+};
+const ObFundRows = ({ list, onPatch, onRemove }) => (
+  <div className="card" style={{ padding: "2px 14px" }}>
+    {list.map((f) => (
+      <div key={f.id} className="inline">
+        <div className="ico" style={{ background: f.color }}><IcoOf k={f.icon} size={15} /></div>
+        <div className="nm"><TextField value={f.name} className="inp sm" onCommit={(v) => onPatch(f.id, { name: v })} />
+          <small>{f.star ? `${eurK(f.star.target)} entro ${ymTag(ymOf(f.star.date))} - al mese` : "al mese"}</small></div>
+        <div className="amt" style={{ width: 92 }}><AmountField value={f.value} onCommit={(v) => onPatch(f.id, { value: v })} /></div>
+        <button className="icobtn" style={{ width: 28, height: 28 }} aria-label="Togli" onClick={() => onRemove(f.id)}><X size={15} /></button>
+      </div>
+    ))}
+  </div>
+);
+const Onboarding = ({ cfg0, refillLabel, onDone, onSkip, onBack, startMode }) => {
+  const [step, setStep] = useState(0);
+  const [rows, setRows] = useState((cfg0?.accounts || DEFAULT_CFG.accounts).map((a) => ({ ...a, v: 0 })));
+  const [incs, setIncs] = useState(cfg0?.incomes?.length ? [] : [{ id: nid(), name: "Entrate mensili", icon: "salary", amount: 0, day: 1 }]);
+  const [funds, setFunds] = useState([]);
+  const [mode, setMode] = useState(startMode || DEFAULT_CFG.startMode);
+  const total = sumRows(rows);
+  const incTot = r2(incs.reduce((s, r) => s + (r.amount || 0), 0));
+  const assigned = r2(funds.reduce((s, f) => s + (f.value || 0), 0));
+  const pick = (x, star) => setFunds([...funds, { id: nid(), name: x.name, icon: x.icon, color: ICONS[x.icon].color, value: x.value,
+    star: star ? { target: x.target, date: isoAt(x.months, 28), after: "stop", start: null } : null }]);
+  const patchF = (id, p) => setFunds(funds.map((f) => (f.id === id ? { ...f, ...p } : f)));
+  const dropF = (id) => setFunds(funds.filter((x) => x.id !== id));
+  const plainF = funds.filter((f) => !f.star), starF = funds.filter((f) => f.star);
+  const taken = funds.map((f) => f.name);
+  const finish = () => onDone({ accounts: rows.filter((r) => r.name.trim()).map(({ id, name }) => ({ id, name: name.trim() })), total,
+    incomes: incs.filter((r) => r.name.trim() && r.amount > 0), funds, mode });
+  const titles = ["Fai il Punto", "Entrate stimate", "Dove va"];
+  const subs = ["I conti che usi e quanto c'è adesso. La somma diventa la Riserva: da qui si parte.",
+    "Quanto pensi che entri in un mese, e in che giorno arriva. Una stima basta: da adesso si registra da sola ogni mese. Se una volta arriva un importo diverso, lo correggi dalla schermata Passato.",
+    `Le buste da cui escono le spese, e le Stelle da raggiungere. Tocca un suggerimento per aggiungerlo, poi aggiusta nome e importo. Con Comincia si riempiono subito dalla Riserva; la prossima ricarica è ${refillLabel}.`];
+  return (
+    <div className="ob">
+      <div className="steps">{[0, 1, 2].map((i) => <i key={i} className={i <= step ? "on" : ""} />)}</div>
+      <div className="bd">
+        <div className="t-xs faint">{step + 1} di 3</div>
+        <h1>{titles[step]}</h1>
+        <div className="sub">{subs[step]}</div>
+        {step === 0 && <>
+          <AccountRows rows={rows} setRows={setRows} />
+          <div className="card row"><Anchor size={16} style={{ color: "var(--act)" }} /><span className="grow t-s dim">Riserva di partenza</span><span className="num b">{eur(total)}</span></div>
+        </>}
+        {step === 1 && <>
+          <div className="card" style={{ padding: "2px 14px" }}>
+            {incs.map((r, i) => (
+              <div key={r.id} className="inline" style={{ flexWrap: "wrap", rowGap: 8 }}>
+                <div className="ico" style={{ background: ICONS[r.icon].color }}><IcoOf k={r.icon} size={15} /></div>
+                <div className="nm"><TextField value={r.name} className="inp sm" placeholder="Nome dell'entrata" onCommit={(v) => setIncs(incs.map((x, j) => (j === i ? { ...x, name: v } : x)))} /></div>
+                <button className="icobtn" style={{ width: 30, height: 30 }} aria-label="Togli" onClick={() => setIncs(incs.filter((_, j) => j !== i))}><X size={15} /></button>
+                <div className="row" style={{ width: "100%", paddingLeft: 42 }}>
+                  <div className="amt" style={{ width: 130 }}><AmountField value={r.amount} onCommit={(v) => setIncs(incs.map((x, j) => (j === i ? { ...x, amount: v } : x)))} /></div>
+                  <span className="t-xs dim">al mese, il giorno</span>
+                  <input className="inp sm num" style={{ width: 58 }} inputMode="numeric" value={r.day} onChange={(e) => setIncs(incs.map((x, j) => (j === i ? { ...x, day: clamp(+e.target.value.replace(/\D/g, "") || 1, 1, 28) } : x)))} />
+                </div>
+              </div>
+            ))}
+            <button className="btn ghost sm" style={{ margin: "10px 0" }} onClick={() => setIncs([...incs, { id: nid(), name: "", icon: INC_ICONS[incs.length % INC_ICONS.length], amount: 0, day: 1 }])}><Plus size={15} /> Altra entrata</button>
+          </div>
+          <div className="t-xs faint">Entrate che arrivano solo in alcuni mesi, come premi o tredicesime, si aggiungono dopo nel Piano.</div>
+        </>}
+        {step === 2 && <>
+          <div className="obsec"><b>Fondi</b><span className="faint">{plainF.length ? `${plainF.length} - ${eur(r2(plainF.reduce((s, f) => s + (f.value || 0), 0)))} al mese` : "nessuno ancora"}</span></div>
+          {plainF.length > 0 && <ObFundRows list={plainF} onPatch={patchF} onRemove={dropF} />}
+          <SuggestChips list={SUGGEST} taken={taken} onPick={(x) => pick(x, false)} />
+          <div className="obsec" style={{ marginTop: 8 }}><b>Stelle</b><span className="faint">{starF.length ? `${starF.length} - ${eur(r2(starF.reduce((s, f) => s + (f.value || 0), 0)))} al mese` : "nessuna ancora"}</span></div>
+          {starF.length > 0 && <ObFundRows list={starF} onPatch={patchF} onRemove={dropF} />}
+          <SuggestChips list={SUGGEST_STARS} taken={taken} onPick={(x) => pick(x, true)} />
+          {funds.length > 0 && <div className="card" style={{ marginTop: 8 }}>
+            <StartChoice mode={mode} setMode={setMode} title="Riempimento con Comincia"
+              plan={startPlan(cfg0 || DEFAULT_CFG, funds.map((f) => ({ id: f.id, value: f.value, star: f.star })), mode, total, todayISO())} />
+          </div>}
+          <div className="card" style={{ borderLeft: `3px solid ${incTot - assigned < 0 ? "var(--neg)" : "var(--pos)"}`, marginTop: 8 }}>
+            <div className="kv"><span className="k">Entrate stimate</span><span className="num">{eur(incTot)}</span></div>
+            <div className="kv"><span className="k">Assegnati ogni mese</span><span className="num">{eur(assigned)}</span></div>
+            <div className="kv"><span className="k b">Restano in Riserva</span><span className={"num b " + (incTot - assigned < 0 ? "neg" : "pos")}>{eur(r2(incTot - assigned))}</span></div>
+          </div>
+        </>}
+      </div>
+      <div className="ft">
+        {step > 0 ? <button className="btn ghost sm" onClick={() => setStep(step - 1)}><ChevronLeft size={16} /> Indietro</button>
+          : onSkip ? <button className="btn ghost sm" onClick={onSkip}>Salta</button>
+          : onBack && <button className="btn ghost sm" onClick={onBack}><ChevronLeft size={16} /> Indietro</button>}
+        <button className="btn" onClick={() => (step < 2 ? setStep(step + 1) : finish())}>{step < 2 ? <>Avanti <ChevronRight size={16} /></> : <><Check size={16} /> Comincia</>}</button>
+      </div>
+    </div>
+  );
+};
+
+/* ========================= DATI DI PROVA ================================
+   Un profilo completo per provare l'app: 2.000,00 al mese il 27 e la
+   tredicesima a dicembre (il 70% va alle Stelle), sei Fondi, tre Stelle,
+   spese fisse e 14 mesi di storico. Si genera al momento, sempre aggiornato
+   a oggi, sempre uguale: le cose che girano da sole le registra il motore,
+   le spese di tutti i giorni nascono da un caso fisso. */
+function demoState() {
+  const today = todayISO(), start = isoAt(-14, 20), d0 = start.slice(0, 8);
+  const rnd = seeded(20261022);
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const amt = (lo, hi) => r2(lo + rnd() * (hi - lo));
+  const vac = `${+today.slice(5, 7) >= 7 ? +today.slice(0, 4) + 1 : +today.slice(0, 4)}-07-28`;
+  const fund = (id, name, icon, value, star) => ({ id, name, icon, color: ICONS[icon].color, rule: { kind: "calendar", value }, cap: "accumulate", state: "active", star: star || null, createdAt: start });
+  const funds = [
+    fund("f-spesa", "Spesa alimentare", "basket", 300), fund("f-casa", "Casa", "home", 650), fund("f-utenze", "Utenze", "bolt", 110),
+    fund("f-trasporti", "Trasporti", "bus", 70), fund("f-svago", "Svago e uscite", "music", 100), fund("f-salute", "Salute", "heart", 60),
+    fund("s-emergenze", "Fondo emergenze", "umbrella", 150, { target: 5000, date: isoAt(24, 28), after: "stop", start: null }),
+    fund("s-vacanze", "Vacanze d'estate", "plane", 120, { target: 1500, date: vac, after: "stop", start: null }),
+    fund("s-auto", "Auto nuova", "car", 200, { target: 8000, date: isoAt(36, 28), after: "stop", start: null }),
+  ];
+  const rule = (o) => ({ unit: "month", every: 1, months: null, active: true, lastApplied: start, ...o });
+  const incomes = [
+    rule({ id: "i-stipendio", name: "Stipendio", icon: "salary", color: ICONS.salary.color, amount: 2000, start: d0 + "27", startYm: null, endYm: null }),
+    rule({ id: "i-tredicesima", name: "Tredicesima", icon: "gift", color: ICONS.gift.color, amount: 2000, months: [12], start: d0 + "15", startYm: null, endYm: null,
+      dest: [{ fundId: "s-emergenze", pct: 40 }, { fundId: "s-vacanze", pct: 30 }] }),
+  ];
+  const fixed = [
+    rule({ id: "x-affitto", name: "Affitto", amount: 600, fundId: "f-casa", start: d0 + "01", until: null }),
+    rule({ id: "x-bus", name: "Abbonamento bus", amount: 35, fundId: "f-trasporti", start: d0 + "02", until: null }),
+    rule({ id: "x-palestra", name: "Palestra", amount: 39, fundId: "f-salute", start: d0 + "05", until: null }),
+    rule({ id: "x-netflix", name: "Netflix", amount: 12.99, fundId: "f-svago", start: d0 + "08", until: null }),
+    rule({ id: "x-telefono", name: "Telefono", amount: 9.99, fundId: "f-utenze", start: d0 + "18", until: null }),
+    rule({ id: "x-assicurazione", name: "Assicurazione casa", amount: 240, fundId: "f-casa", months: [3], start: d0 + "10", until: null }),
+  ];
+  const cfg = { ...DEFAULT_CFG, onboarded: true, demo: true, funds, incomes, fixed,
+    accounts: [{ id: "a1", name: "Conto corrente" }, { id: "a2", name: "Carta prepagata" }], backup: { last: null, since: today } };
+  const a = applyAutomatic([{ id: "demo-avvio", kind: "adj", amount: 1500, date: start, seq: 0 }], cfg, start);
+  /* le spese di tutti i giorni, mese per mese */
+  const SPESE = [
+    ["f-spesa", 7, 18, 62, ["Esselunga", "Coop", "Mercato", "Lidl", "Panificio", "Macelleria"]],
+    ["f-utenze", 2, 34, 62, ["Luce", "Gas"]],
+    ["f-trasporti", 1, 15, 35, ["Benzina", "Treno", "Taxi"]],
+    ["f-svago", 3, 12, 40, ["Pizza", "Cinema", "Aperitivo", "Libro", "Concerto", "Cena fuori"]],
+    ["f-salute", 1, 6, 28, ["Farmacia", "Visita", "Ottico"]],
+    ["f-casa", 1, 12, 45, ["Ferramenta", "Pulizie", "Casalinghi"]],
+  ];
+  const out = []; let n = 0;
+  for (let m = -14; m <= 0; m++) {
+    const ym = isoAt(m, 1).slice(0, 7), dim = daysInMonth(+ym.slice(0, 4), +ym.slice(5, 7) - 1);
+    SPESE.forEach(([fundId, k, lo, hi, notes]) => {
+      const times = Math.max(1, k + Math.round((rnd() - .5) * 2));
+      for (let i = 0; i < times; i++) {
+        const date = `${ym}-${p2(1 + Math.floor(rnd() * dim))}`;
+        if (date <= start || date > today) continue;
+        out.push({ id: `demo-${++n}`, kind: "out", amount: amt(lo, hi), date, fundId, note: pick(notes), seq: 100 });
+      }
+    });
+    if (ym.slice(5, 7) === "08" && `${ym}-12` > start && `${ym}-12` <= today) out.push({ id: `demo-${++n}`, kind: "out", amount: 640, date: `${ym}-12`, fundId: "s-vacanze", note: "Viaggio in Puglia", seq: 100 });
+  }
+  const pointDay = addDays(today, -18) > start ? addDays(today, -18) : today;
+  const point = { id: "demo-punto", kind: "adj", amount: -14.6, date: pointDay, seq: 0 };
+  return { cfg: { ...cfg, incomes: a.incomes, fixed: a.fixed }, txs: [...a.txs, ...out, point], lastPoint: pointDay, lastRefill: a.lastRefill };
+}
+
+/* ====================== COME VUOI COMINCIARE ============================
+   Al primo avvio: avvio guidato oppure importa un file. Importa apre un
+   secondo bivio, backup di sestante o file da un'altra app, e ogni strada
+   dice prima cosa succedera'. */
+const StartScreen = ({ onGuided, onFile, onDemo }) => {
+  const [view, setView] = useState("choose");
+  const fileRef = useRef(null);
+  const pick = () => fileRef.current && fileRef.current.click();
+  const after = "Dopo l'importazione fai il Punto: i movimenti del file restano come storico, il Punto fissa quanto hai oggi e non li tocca.";
+  return (
+    <div className="ob">
+      <div className="bd">
+        {view === "choose" && <>
+          <div className="t-xs faint">Benvenuto</div>
+          <h1>Come vuoi cominciare?</h1>
+          <button className="card startopt" onClick={onGuided}>
+            <span className="ico"><Compass size={20} /></span>
+            <span><b>Avvio guidato</b><small>Tre passi: il Punto dei tuoi conti, le entrate stimate, Fondi e Stelle. Due minuti.</small></span>
+            <ChevronRight size={18} className="faint" /></button>
+          <button className="card startopt" onClick={() => setView("import")}>
+            <span className="ico"><Upload size={20} /></span>
+            <span><b>Importa un file</b><small>Hai già dei dati: un backup di sestante oppure l'export di un'altra app.</small></span>
+            <ChevronRight size={18} className="faint" /></button>
+          <button className="card startopt" onClick={onDemo}>
+            <span className="ico"><FlaskConical size={20} /></span>
+            <span><b>Prova con dati di esempio</b><small>Un profilo già avviato, con 14 mesi di storico. Esci quando vuoi: si azzera tutto.</small></span>
+            <ChevronRight size={18} className="faint" /></button>
+        </>}
+        {view === "import" && <>
+          <div className="t-xs faint">Importa un file</div>
+          <h1>Da dove arrivano i dati?</h1>
+          <button className="card startopt" onClick={() => setView("backup")}>
+            <span className="ico"><Anchor size={20} /></span>
+            <span><b>Backup di sestante</b><small>Un file .json scaricato da sestante, anche da un altro telefono.</small></span>
+            <ChevronRight size={18} className="faint" /></button>
+          <button className="card startopt" onClick={() => setView("other")}>
+            <span className="ico"><FileSpreadsheet size={20} /></span>
+            <span><b>File da un'altra app</b><small>L'export di un'altra app di budget, di un foglio di calcolo o della banca.</small></span>
+            <ChevronRight size={18} className="faint" /></button>
+        </>}
+        {view === "backup" && <>
+          <div className="t-xs faint">Backup di sestante</div>
+          <h1>Scegli il file</h1>
+          <ol className="steps-list">
+            <li>Scegli il file .json del backup.</li>
+            <li>sestante lo apre così com'è: Piano, Fondi, Stelle e movimenti. Le cose che girano da sole recuperano fino a oggi.</li>
+            <li>{after}</li>
+          </ol>
+        </>}
+        {view === "other" && <>
+          <div className="t-xs faint">File da un'altra app</div>
+          <h1>Serve un passaggio con un'IA</h1>
+          <ol className="steps-list">
+            <li>Nell'altra app esporta i dati, di solito in CSV o Excel.</li>
+            <li>Scarica o copia le istruzioni qui sotto e dalle a un'IA, Claude o un'altra, insieme all'export: riconosce colonne e categorie e ti chiede conferma.</li>
+            <li>Scarica il file .json che ricevi e sceglilo con Scegli il file.</li>
+            <li>{after}</li>
+          </ol>
+          <div className="card"><ConvertCmds intro="Le istruzioni spiegano a un'IA come trasformare i dati di un'altra app in un file per sestante. Il testo è dentro l'app: funziona anche senza rete." /></div>
+          <div className="t-xs faint">Per aggiungere dati a un sestante già in uso, usa invece Impostazioni, Importa un file, con Aggiungi.</div>
+        </>}
+        <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }}
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
+      </div>
+      {view !== "choose" && (
+        <div className="ft">
+          <button className="btn ghost sm" onClick={() => setView(view === "import" ? "choose" : "import")}><ChevronLeft size={16} /> Indietro</button>
+          {(view === "backup" || view === "other") && <button className="btn" onClick={pick}><Upload size={16} /> Scegli il file</button>}
+        </div>
+      )}
+    </div>
+  );
+};
+/* Dopo l'importazione iniziale: il Punto, staccato dal passato del file */
+const ImportPoint = ({ cfg, E, info, onDone, onBack }) => {
+  const [rows, setRows] = useState(cfg.accounts.map((a, i) => ({ ...a, v: i === 0 ? r2(Math.max(E.netWorth, 0)) : 0 })));
+  /* un backup di sestante ha gia' i suoi riempimenti: di partenza "Non adesso" */
+  const [mode, setMode] = useState(info.riempiti ? "none" : cfg.startMode || DEFAULT_CFG.startMode);
+  const tot = sumRows(rows);
+  const delta = r2(tot - E.netWorth);
+  const fillable = cfg.funds.filter((f) => f.state === "active" && f.rule?.kind === "calendar" && (f.rule.value || 0) > 0);
+  const plan = fillable.length ? startPlan(cfg, fillable.map((f) => ({ id: f.id, value: f.rule.value, star: f.star })), mode === "none" ? "prop" : mode, r2(E.res + delta), todayISO()) : null;
+  return (
+    <div className="ob">
+      <div className="steps"><i className="on" /><i className="on" /></div>
+      <div className="bd">
+        <div className="t-xs faint">File importato</div>
+        <h1>Fai il Punto</h1>
+        <div className="sub">Hai importato {info.movimenti} movimenti, {info.fondi} Fondi, {info.stelle} Stelle e {info.entrate} entrate stimate. Ora scrivi quanto c'è oggi sui tuoi conti (è già scritto il totale del file): la differenza va in Riserva con la data di oggi, e i movimenti importati restano come sono.</div>
+        <AccountRows rows={rows} setRows={setRows} />
+        <div className="card">
+          <div className="kv"><span className="k">Sui tuoi conti</span><span className="num b">{eur(tot)}</span></div>
+          <div className="kv"><span className="k">Secondo il file<small>Riserva più Fondi</small></span><span className="num">{eur(E.netWorth)}</span></div>
+          <div className="kv"><span className="k b">Scarto, in Riserva oggi</span><span className={"num b " + (delta > 0.005 ? "pos" : delta < -0.005 ? "neg" : "")}>{delta > 0 ? "+" : ""}{eur(delta)}</span></div>
+        </div>
+        {plan && <div className="card"><StartChoice mode={mode} setMode={setMode} plan={plan} title="Riempire subito Fondi e Stelle?" withNone /></div>}
+      </div>
+      <div className="ft">
+        <button className="btn ghost sm" onClick={onBack}><ChevronLeft size={16} /> Annulla</button>
+        <button className="btn" onClick={() => onDone({ accounts: rows.filter((r) => r.name.trim()).map(({ id, name }) => ({ id, name: name.trim() })), delta, mode: plan ? mode : "none" })}><Check size={16} /> Comincia</button>
+      </div>
+    </div>
+  );
+};
+
+/* =============================== APP ==================================== */
+export default function Sestante() {
+  const [cfg, setCfg] = useState(DEFAULT_CFG);
+  const [txs, setTxs] = useState([]);
+  const [lastPoint, setLastPoint] = useState(null);
+  const [lastRefill, setLastRefill] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [splash, setSplash] = useState(true);
+  const [start, setStart] = useState("choose");   /* choose, guided, point */
+  const [impInfo, setImpInfo] = useState(null);
+  const [tab, setTab] = useState("present");
+  const [sheet, setSheet] = useState(null);
+  const [toasts, setToasts] = useState([]);
+  const [recap, setRecap] = useState(null);
+  const [help, setHelp] = useState(null);
+  const [noSave, setNoSave] = useState(false);
+  /* Sicurezza: intestazione del lucchetto, chiave dei dati in memoria, blocco */
+  const [secHdr, setSecHdr] = useState(null);
+  const [locked, setLocked] = useState(false);
+  const dkRef = useRef(null), envRef = useRef(null), saveSeq = useRef(0);
+  /* Sincronizzazione: date delle modifiche e istantanea dell'ultimo salvataggio */
+  const syncRef = useRef(syncEmpty()), snapRef = useRef(null);
+  const [syncInfo, setSyncInfo] = useState(() => dbx.conf());
+  const stateRef = useRef(null);
+  const night = tab === "future";
+  const hintHost = useRef(null);
+  const mainRef = useRef(null);
+  /* il colore della barra di sistema segue la schermata */
+  useEffect(() => {
+    try {
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute("content", tab === "past" ? "#E9EDEC" : tab === "future" ? "#0D1F2E" : "#0B1822");
+    } catch (e) { /* niente */ }
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [tab]);
+
+  const openState = (s) => {
+    const n = normState(s);
+    syncRef.current = { ...syncEmpty(), ...(s.sync || {}) };
+    snapRef.current = syncSnap(n.cfg, n.txs);
+    setCfg(n.cfg); setTxs(n.txs); setLastPoint(n.lastPoint); setLastRefill(n.lastRefill);
+  };
+  useEffect(() => {
+    (async () => {
+      const s = await loadState();
+      if (s && s.lock) { envRef.current = s; setSecHdr(s.lock); setLocked(true); return; }
+      if (s) openState(s);
+      setLoaded(true);
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* sblocco: la chiave dei dati arriva dal PIN o dall'impronta */
+  const unlock = async (raw) => {
+    if (!loaded) { const s = await cifra.openState(raw, envRef.current.box); envRef.current = null; dkRef.current = raw; openState(s); setLoaded(true); }
+    else dkRef.current = raw;
+    setLocked(false);
+  };
+  const resetFromLock = () => {
+    dkRef.current = null; envRef.current = null; setSecHdr(null);
+    syncRef.current = syncEmpty(); snapRef.current = null;
+    setCfg({ ...DEFAULT_CFG }); setTxs([]); setLastPoint(null); setLastRefill(null); setStart("choose");
+    setLoaded(true); setLocked(false);
+  };
+  /* con la Sicurezza attiva l'app si richiude quando torna in primo piano */
+  useEffect(() => {
+    if (!secHdr) return undefined;
+    let hid = 0;
+    const on = () => { if (document.hidden) hid = Date.now(); else if (hid && Date.now() - hid >= (secHdr.after ?? 60) * 1000) { hid = 0; setLocked(true); } };
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, [secHdr]);
+
+  /* cose che girano da sole, una volta al caricamento */
+  useEffect(() => {
+    if (!loaded || !cfg.onboarded) return;
+    const a = applyAutomatic(txs, cfg, lastRefill);
+    if (a.changed || a.txs.length !== txs.length || !lastRefill) {
+      setTxs(a.txs); setLastRefill(a.lastRefill);
+      if (a.changed) setCfg((c) => ({ ...c, incomes: a.incomes, fixed: a.fixed }));
+      if (a.born.length) setTimeout(() => showRecap(a.born.slice(0, 5).map((b) => ({ k: b.name, v: b.v })), "registrate da sole"), 600);
+      const spike = a.born.filter((b) => b.spike).pop();
+      if (spike) setTimeout(() => push({ type: "alloc", txId: spike.txId }), 900);
+      else if (a.short > 0) setTimeout(() => toast("La Riserva non copriva tutto: ricariche ridotte in proporzione"), 600);
+    }
+  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Ogni salvataggio scrive da solo le date delle modifiche (per la
+     sincronizzazione) e, con la Sicurezza attiva, cifra tutto. Conta solo
+     l'ultimo salvataggio partito. */
+  useEffect(() => {
+    if (!loaded) return;
+    const snap = syncSnap(cfg, txs);
+    if (snapRef.current) syncRef.current = syncStamp(syncRef.current, snapRef.current, snap, Date.now());
+    snapRef.current = snap;
+    const state = { cfg, txs, lastPoint, lastRefill, sync: syncRef.current };
+    stateRef.current = state;
+    const n = ++saveSeq.current;
+    (async () => {
+      let ok;
+      if (secHdr && dkRef.current) {
+        const box = await cifra.sealState(dkRef.current, state);
+        if (n !== saveSeq.current) return;
+        ok = archivio.write(STORAGE_KEY, JSON.stringify({ lock: secHdr, box }));
+      } else ok = await saveState(state);
+      if (!ok && !noSave) { setNoSave(true); toast("Questo dispositivo non salva: scarica un backup dalle Impostazioni"); }
+    })();
+    if (syncInfo && syncInfo.refresh && dbx.ready()) { clearTimeout(syncTimer.current); syncTimer.current = setTimeout(() => syncNow(true), 8000); }
+  }, [cfg, txs, lastPoint, lastRefill, loaded, secHdr]); // eslint-disable-line
+
+  const E = useMemo(() => runEngine(txs, cfg), [txs, cfg]);
+  const F = useMemo(() => buildForecast(cfg, E), [cfg, E]);
+  const freq = useMemo(() => {
+    const o = {}; const lim = iso(new Date(Date.now() - 60 * 86400000));
+    txs.forEach((t) => { if (t.kind === "out" && t.date >= lim) o[t.fundId] = (o[t.fundId] || 0) + 1; });
+    return o;
+  }, [txs]);
+
+  const toast = (msg, undo) => {
+    const id = nid();
+    setToasts((p) => [...p, { id, msg, undo }]);
+    setTimeout(() => setToasts((p) => p.filter((t) => t.id !== id)), undo ? 6000 : 2600);
+  };
+  const runUndo = (id) => setToasts((p) => { const t = p.find((x) => x.id === id); if (t && t.undo) t.undo(); return p.filter((x) => x.id !== id); });
+  const showRecap = (rows, note) => { setRecap({ rows, note }); setTimeout(() => setRecap(null), note ? 4200 : 3000); };
+  /* una pila di fogli: chiudendo si torna indietro passo per passo */
+  const push = (sh) => setSheet((prev) => (sh ? { ...sh, prev: prev || null } : null));
+  const close = () => setSheet((sh) => (sh && sh.prev ? sh.prev : null));
+
+  /* Dropbox: scarica, unisce per codice, salva; se nel frattempo un altro
+     dispositivo ha scritto, riprova */
+  const syncTimer = useRef(null), syncBusy = useRef(false);
+  const syncNow = async (quiet) => {
+    if (!dbx.ready() || syncBusy.current || !stateRef.current || !(dbx.conf() || {}).refresh) return;
+    syncBusy.current = true;
+    try {
+      for (let i = 0; i < 3; i++) {
+        const local = stateRef.current;
+        const remote = await dbx.download();
+        const rs = remote && remote.data && remote.data.state;
+        const merged = rs ? mergeSync(local, rs) : local;
+        if (!rs || JSON.stringify(rs) !== JSON.stringify(merged)) {
+          const rev = await dbx.upload({ format: "sestante-sync", v: 1, dev: deviceId(), at: new Date().toISOString(), state: merged }, remote ? remote.rev : null);
+          if (!rev) continue;
+        }
+        if (JSON.stringify(merged) !== JSON.stringify(local)) {
+          syncRef.current = merged.sync; snapRef.current = syncSnap(merged.cfg, merged.txs);
+          setCfg(merged.cfg); setTxs(merged.txs); setLastPoint(merged.lastPoint); setLastRefill(merged.lastRefill);
+        }
+        const c = { ...dbx.conf(), at: new Date().toISOString(), err: null }; dbx.set(c); setSyncInfo(c);
+        if (!quiet) toast("Allineato con Dropbox");
+        return;
+      }
+      throw new Error("troppe modifiche insieme, riprova");
+    } catch (e) {
+      const c = { ...(dbx.conf() || {}), err: e.message || "errore" };
+      if (c.refresh) dbx.set(c);
+      setSyncInfo(c);
+      if (!quiet) toast("Sincronizzazione non riuscita: " + (e.message || ""));
+    } finally { syncBusy.current = false; }
+  };
+  /* ritorno da Dropbox dopo il collegamento, oppure allineamento all'apertura */
+  useEffect(() => {
+    if (!loaded || !dbx.ready()) return;
+    const code = new URLSearchParams(window.location.search).get("code");
+    if (code && window.sessionStorage.getItem("sestante-pkce")) {
+      window.history.replaceState(null, "", dbx.redirect());
+      dbx.finish(code).then(() => { setSyncInfo(dbx.conf()); setTimeout(() => syncNow(false), 300); }, (e) => toast(e.message));
+    } else if ((dbx.conf() || {}).refresh) setTimeout(() => syncNow(true), 1500);
+  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const act = {
+    /* Sicurezza */
+    secEnable: async (kind, secret) => {
+      const raw = randBytes(32);
+      const pin = await cifra.wrapPin(raw, secret);
+      dkRef.current = raw; setSecHdr({ v: 1, kind, after: 60, pin, bio: null });
+      toast("Sicurezza attiva: i dati sono cifrati");
+    },
+    secCheck: async (secret) => { try { return await cifra.unwrapPin(secHdr.pin, secret); } catch (e) { return null; } },
+    secChange: async (kind, secret) => { const pin = await cifra.wrapPin(dkRef.current, secret); setSecHdr((h) => ({ ...h, kind, pin })); toast(kind === "pwd" ? "Password salvata" : "PIN salvato"); },
+    secBioOn: async () => {
+      const b = await cifra.bioCreate();
+      const box = await cifra.seal(await cifra.key(b.out), dkRef.current);
+      setSecHdr((h) => ({ ...h, bio: { cred: b.cred, salt: b.salt, box } })); toast("Impronta o volto attivi");
+    },
+    secBioOff: () => { setSecHdr((h) => ({ ...h, bio: null })); toast("Impronta disattivata: resta il PIN"); },
+    secAfter: (after) => setSecHdr((h) => ({ ...h, after })),
+    secOff: () => { dkRef.current = null; setSecHdr(null); toast("Sicurezza disattivata: i dati non sono più cifrati"); },
+    /* Sincronizzazione */
+    syncOn: () => { dbx.login().catch(() => toast("Non riesco ad aprire Dropbox")); },
+    syncOff: () => { dbx.clear(); setSyncInfo(null); toast("Solo questo dispositivo: Dropbox scollegato, il file resta là"); },
+    syncNow: (quiet) => syncNow(quiet),
+    move: (fundId, dir, amount, fromId) => {
+      const f = cfg.funds.find((x) => x.id === fundId);
+      if (fromId) {
+        const g = cfg.funds.find((x) => x.id === fromId);
+        setTxs((p) => [...p, { id: nid(), kind: "mov", dir: "xfer", fromFundId: fromId, fundId, amount, date: todayISO(), seq: 100 }]);
+        showRecap([{ k: f?.name || "", v: amount }, { k: g?.name || "", v: -amount }]);
+        return;
+      }
+      setTxs((p) => [...p, { id: nid(), kind: "mov", dir, fundId, amount, date: todayISO(), seq: 100 }]);
+      showRecap(dir === "fill" ? [{ k: f?.name || "", v: amount }, { k: "Riserva", v: -amount }]
+        : [{ k: f?.name || "", v: -amount }, { k: "Riserva", v: amount }]);
+    },
+    addFund: (patch, seed, mode) => {
+      const fid = nid(), today = todayISO();
+      const add = [];
+      if (seed > 0.005) add.push({ id: nid(), kind: "mov", dir: "fill", fundId: fid, amount: r2(seed), date: today, seq: 4, tag: "seed" });
+      let plan = null;
+      if (mode && patch.rule?.kind === "calendar" && (patch.rule.value || 0) > 0) {
+        plan = startPlan(cfg, [{ id: fid, value: patch.rule.value, star: patch.star }], mode, r2(E.res - (seed || 0)), today);
+        add.push(...startMoves(plan, today, false));
+      }
+      const extra = plan && plan.skip ? { skipRefill: plan.skip } : {};
+      setCfg((c) => ({ ...c, funds: [...c.funds, { id: fid, state: "active", cap: "accumulate", createdAt: today, ...patch, ...extra }] }));
+      if (add.length) setTxs((p) => [...p, ...add]);
+      const moved = r2(add.reduce((s2, t) => s2 + t.amount, 0));
+      if (moved > 0.005) showRecap([{ k: patch.name, v: moved }, { k: "Riserva", v: -moved }], plan && plan.skip ? `la ricarica del ${dayShort(plan.skip)} salta` : null);
+      else toast(patch.star ? "Stella creata" : "Fondo creato");
+    },
+    editFund: (id, patch) => { setCfg((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, ...patch } : f)) })); toast("Salvato"); },
+    editTx: (id, patch) => { setTxs((p) => p.map((t) => (t.id === id ? { ...t, ...patch } : t))); toast("Movimento corretto"); },
+    togglePause: (id) => setCfg((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, state: f.state === "paused" ? "active" : "paused" } : f)) })),
+    /* Dove va? movimenti dalla Riserva alle buste, legati all'entrata */
+    allocate: (t, vals, inc) => {
+      const add = Object.entries(vals).filter(([, v]) => v > 0.005).map(([fid, v], i) => ({ id: `ds-${fid}-${t.id}`, kind: "mov", dir: "fill", fundId: fid,
+        amount: r2(v), date: t.date, seq: 15 + i / 100, tag: "dest" }));
+      setTxs((p) => { const ids = new Set(add.map((x) => x.id)); const keep = p.filter((x) => !ids.has(x.id));
+        const old = p.filter((x) => ids.has(x.id)); return [...keep, ...add.map((x) => { const o = old.find((y) => y.id === x.id); return o ? { ...x, amount: r2(o.amount + x.amount) } : x; })]; });
+      if (inc) setCfg((c) => ({ ...c, incomes: c.incomes.map((l) => (l.id === inc.id ? { ...l, dest: add.map((x) => ({ fundId: x.fundId, pct: r2((x.amount / t.amount) * 100) })) } : l)) }));
+      showRecap([...add.map((x) => ({ k: cfg.funds.find((f) => f.id === x.fundId)?.name || "", v: x.amount })), { k: "Riserva", v: -r2(add.reduce((s, x) => s + x.amount, 0)) }],
+        inc ? `da ora ${inc.name} va così ogni volta` : null);
+    },
+    /* Elimina: i movimenti passano a un'altra busta (to) o alla Riserva */
+    deleteFund: (id, to) => {
+      const prima = { cfg, txs }, f = cfg.funds.find((x) => x.id === id);
+      const r = reassignFund(txs, cfg.fixed, id, to);
+      setTxs(r.txs);
+      setCfg((c) => ({ ...c, funds: c.funds.filter((x) => x.id !== id), fixed: r.fixed,
+        incomes: c.incomes.map((l) => (l.dest ? { ...l, dest: l.dest.map((d) => (d.fundId === id ? (to ? { ...d, fundId: to } : null) : d)).filter(Boolean) } : l)) }));
+      toast(`${f?.star ? "Stella" : "Fondo"} eliminat${f?.star ? "a" : "o"}`, () => { setCfg(prima.cfg); setTxs(prima.txs); });
+    },
+    /* dai tre puntini di una riga del Piano: Ferma (o Riattiva) ed Elimina */
+    askEndRule: (kind, id) => {
+      const inc = kind === "incomes", r = (cfg[kind] || []).find((x) => x.id === id);
+      if (!r) return;
+      const last = inc && cfg.incomes.length <= 1;
+      const noFund = !inc && !cfg.funds.some((f) => f.id === r.fundId && f.state !== "closed");
+      const stopped = r.active === false;
+      push({ type: "confirm", title: r.name, saved: false, bDanger: true,
+        text: `${stopped ? "Riattiva: torna a registrarsi da sola dalla prossima data." : "Ferma: non si registra più finché non la riattivi."} Elimina: sparisce dal Piano. In tutti e due i casi i movimenti già registrati restano.${last ? " È l'unica entrata stimata: si può fermare, non eliminare." : ""}${stopped && noFund ? " Non ha un Fondo: per riattivarla aprila e scegline uno." : ""}`,
+        a: stopped && noFund ? null : stopped ? "Riattiva" : "Ferma", b: last ? null : "Elimina",
+        onA: () => { (inc ? act.editIncome : act.editFixed)(id, { active: stopped, ...(stopped ? { lastApplied: todayISO() } : {}) }); toast(stopped ? "Riattivata" : "Fermata: i movimenti restano"); },
+        onB: () => (inc ? act.removeIncome : act.removeFixed)(id) });
+    },
+    closeFund: (id) => {
+      const bal = E.bal[id] || 0;
+      if (Math.abs(bal) > 0.005) setTxs((p) => [...p, { id: nid(), kind: "mov", dir: "empty", fundId: id, amount: r2(bal), date: todayISO(), seq: 100, tag: "residual" }]);
+      setCfg((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, state: "closed" } : f)) }));
+      toast(Math.abs(bal) > 0.005 ? `${eur(bal)} tornati in Riserva` : "Chiuso");
+    },
+    toggleSection: (k) => setCfg((c) => ({ ...c, collapsed: { ...DEFAULT_CFG.collapsed, ...(c.collapsed || {}), [k]: !(c.collapsed || {})[k] } })),
+    setRule: (id, value) => setCfg((c) => ({ ...c, funds: c.funds.map((f) => (f.id === id ? { ...f, rule: { ...f.rule, value } } : f)) })),
+    setHorizon: (h) => setCfg((c) => ({ ...c, horizon: h })),
+    toggleHide: () => setCfg((c) => ({ ...c, hide: !c.hide })),
+    setPref: (k, v) => setCfg((c) => ({ ...c, [k]: v })),
+    /* Cambiare un giorno a meta' mese puo' far succedere due volte la stessa
+       cosa nello stesso mese: in quel caso l'app chiede. */
+    setRefillDay: (day) => {
+      const today = todayISO(), now = ymOf(today);
+      const y = +now.slice(0, 4), m = +now.slice(5, 7) - 1, dim = daysInMonth(y, m);
+      const nd = `${now}-${p2(refillDay({ refill: { day } }, dim))}`;
+      const done = txs.some((t) => t.tag === "refill" && ymOf(t.date) === now);
+      const apply = (skip) => { setCfg((c) => ({ ...c, refill: { day } })); if (skip) setLastRefill(`${now}-${p2(dim)}`); };
+      if (!(done && nd > today)) { apply(false); return; }
+      push({ type: "confirm", title: "Due ricariche questo mese?", pops: 1,
+        text: `La ricarica di questo mese c'è già stata. Con il nuovo giorno ci sarebbe di nuovo il ${dayShort(nd)}.`,
+        a: "Dal mese prossimo", b: "Anche questo mese", onA: () => apply(true), onB: () => apply(false) });
+    },
+    saveRule: (kind, id, patch, done) => {
+      const today = todayISO(), now = ymOf(today);
+      const endM = `${now}-${p2(daysInMonth(+now.slice(0, 4), +now.slice(5, 7) - 1))}`;
+      const ex = (cfg[kind] || []).find((x) => x.id === id);
+      const key = kind === "incomes" ? "incomeId" : "fixedId";
+      const hit = txs.find((t) => t[key] === id && ymOf(t.date) === now);
+      const again = hit && ex ? recDates({ ...ex, ...patch }, ex.lastApplied || today, endM).filter((d) => ymOf(d) === now) : [];
+      const apply = (skip) => setCfg((c) => ({ ...c, [kind]: c[kind].map((x) => (x.id === id ? { ...x, ...patch, ...(skip ? { lastApplied: endM } : {}) } : x)) }));
+      if (!again.length) { apply(false); toast("Salvato"); done(); return; }
+      push({ type: "confirm", title: kind === "incomes" ? "Due volte questo mese?" : "Due addebiti questo mese?", pops: 2,
+        text: `${ex.name} c'è già stata il ${dayShort(hit.date)}. Con la modifica ci sarebbe di nuovo il ${dayShort(again[0])}.`,
+        a: "Dal mese prossimo", b: "Anche questo mese", onA: () => apply(true), onB: () => apply(false) });
+    },
+    setAccounts: (accounts) => setCfg((c) => ({ ...c, accounts: accounts.length ? accounts : c.accounts })),
+    addIncome: (patch) => { setCfg((c) => ({ ...c, incomes: [...c.incomes, { id: nid(), active: true, lastApplied: todayISO(), ...patch }] })); toast("Entrata aggiunta: si registra da sola"); },
+    editIncome: (id, patch) => setCfg((c) => ({ ...c, incomes: c.incomes.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+    removeIncome: (id) => { const prima = cfg; setCfg((c) => ({ ...c, incomes: c.incomes.filter((x) => x.id !== id) })); toast("Entrata eliminata", () => setCfg(prima)); },
+    addFixed: (patch) => { setCfg((c) => ({ ...c, fixed: [...c.fixed, { id: nid(), active: true, lastApplied: todayISO(), ...patch }] })); toast("Spesa fissa aggiunta"); },
+    editFixed: (id, patch) => setCfg((c) => ({ ...c, fixed: c.fixed.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+    removeFixed: (id) => { const prima = cfg; setCfg((c) => ({ ...c, fixed: c.fixed.filter((x) => x.id !== id) })); toast("Spesa fissa eliminata", () => setCfg(prima)); },
+    backup: () => {
+      dlFile("sestante-backup-" + todayISO() + ".json", JSON.stringify({ cfg, txs, lastPoint, lastRefill }, null, 2), "application/json");
+      setCfg((c) => ({ ...c, backup: { ...DEFAULT_CFG.backup, ...(c.backup || {}), last: todayISO() } }));
+      toast("Backup scaricato: conservane una copia");
+    },
+    importJson: (file) => {
+      readBackupFile(file).then((d) => push({ type: "import", data: d, info: fileInfo(d) }), (msg) => toast(msg));
+    },
+    /* Importa il piano gia' calcolato (spunte e scelta unica), poi le cose
+       che girano da sole recuperano fino a oggi. La copia di sicurezza e'
+       gia' scaricata al passo prima. */
+    doImport: (p) => {
+      const n = normState({ cfg: p.cfg, txs: p.txs, lastPoint, lastRefill: p.lastRefill });
+      const a = applyAutomatic(n.txs, n.cfg, n.lastRefill || todayISO());
+      setCfg({ ...n.cfg, incomes: a.incomes, fixed: a.fixed, onboarded: true }); setTxs(a.txs); setLastRefill(a.lastRefill);
+    },
+    safetyCopy: () => dlFile("sestante-prima-di-importare-" + todayISO() + ".json", JSON.stringify({ cfg, txs, lastPoint, lastRefill }, null, 2), "application/json"),
+    exportCsv: (opt = {}) => {
+      const what = opt.what || "all", from = opt.from || null, to = opt.to || null;
+      const fN = (id) => cfg.funds.find((f) => f.id === id)?.name || "";
+      const iN = (id) => cfg.incomes.find((c) => c.id === id)?.name || "Extra";
+      /* una riga per movimento, con il codice che evita i doppioni */
+      const rows = [["Data", "Tipo", "Voce", "Da", "Importo", "Nota", "Codice"].join(";")];
+      const pick = exportPick(txs, what, from, to);
+      pick.forEach((t) => {
+        let tipo, voce, da = "", v;
+        if (t.kind === "in") { tipo = "Entrata"; voce = iN(t.incomeId); v = t.amount; }
+        else if (t.kind === "out") { tipo = t.fixedId ? "Spesa fissa" : "Spesa"; voce = t.fundId ? fN(t.fundId) : "Riserva"; v = -t.amount; }
+        else if (t.kind === "adj") { tipo = "Punto"; voce = "Riserva"; v = t.amount; }
+        else if (t.dir === "xfer") { tipo = "Spostamento"; voce = fN(t.fundId); da = fN(t.fromFundId); v = t.amount; }
+        else { tipo = t.tag === "refill" ? "Ricarica" : t.tag === "percent" ? "Quota" : t.tag === "dest" ? "Destinazione" : t.tag === "start" ? (t.boot ? "Avvio" : "Primo riempimento")
+          : t.tag === "seed" ? "Già da parte" : t.tag === "residual" ? "Residuo" : t.dir === "fill" ? "Riempimento" : "Svuotamento";
+          voce = fN(t.fundId); da = t.dir === "fill" ? "Riserva" : ""; v = t.dir === "fill" ? t.amount : -t.amount; }
+        rows.push([t.date, tipo, csvEsc(voce), csvEsc(da), csvNum(v), csvEsc(t.note), t.id].join(";"));
+      });
+      const name = ["sestante-movimenti", what === "in" ? "entrate" : what === "out" ? "uscite" : null, from ? `dal-${from}-al-${to}` : null, todayISO()].filter(Boolean).join("-");
+      dlFile(name + ".csv", "\uFEFF" + rows.join("\r\n"), "text/csv;charset=utf-8");
+      toast(`CSV esportato: ${pick.length} movimenti`);
+    },
+    reset: () => { setCfg({ ...DEFAULT_CFG }); setTxs([]); setLastPoint(null); setLastRefill(null); setSheet(null); setTab("present"); },
+  };
+
+  const onSaveTx = (tx, to) => {
+    if (tx.kind === "in") {
+      const work = [...txs, tx];
+      const E0 = runEngine(work, cfg);
+      const dm = to ? destMoves(cfg, [{ fundId: to, pct: 100 }], tx.amount, tx.date, E0.res, E0.bal, tx.id) : [];
+      const E1 = dm.length ? runEngine([...work, ...dm], cfg) : E0;
+      const moves = [...dm, ...percentMoves(cfg, r2(tx.amount - dm.reduce((s, m) => s + m.amount, 0)), tx.date, E1.res, E1.bal, tx.id)];
+      setTxs([...work, ...moves]);
+      const rows = [{ k: "Riserva", v: r2(tx.amount - moves.reduce((s, m) => s + m.amount, 0)) }];
+      moves.forEach((m) => rows.push({ k: cfg.funds.find((f) => f.id === m.fundId)?.name || "", v: m.amount }));
+      showRecap(rows);
+    } else {
+      const have = Math.max(E.bal[tx.fundId] || 0, 0);
+      const cov = r2(Math.max(0, tx.amount - have));
+      setTxs((p) => [...p, tx]);
+      const f = cfg.funds.find((x) => x.id === tx.fundId);
+      const rows = [{ k: f?.name || "", v: -r2(tx.amount - cov) }];
+      if (cov > 0.005) rows.push({ k: "Riserva", v: -cov });
+      showRecap(rows);
+    }
+    setSheet(null);
+  };
+  const onDeleteTx = (id) => {
+    const prima = txs, linked = (t) => t.kind === "mov" && (t.tag === "percent" || t.tag === "dest") && (t.id || "").endsWith("-" + id);
+    setTxs((p) => p.filter((t) => t.id !== id && !linked(t))); toast("Eliminato", () => setTxs(prima)); close();
+  };
+  const onPoint = (delta) => {
+    if (Math.abs(delta) >= 0.005) { setTxs((p) => [...p, { id: nid(), kind: "adj", amount: r2(delta), date: todayISO(), seq: 0 }]); showRecap([{ k: "Scarto del Punto", v: r2(delta) }]); }
+    else toast("Sei esattamente in rotta");
+    setLastPoint(todayISO());
+  };
+  const finishOnboarding = ({ accounts, total, incomes, funds, mode }) => {
+    const today = todayISO();
+    const newInc = incomes.map((r) => ({ id: r.id, name: r.name, icon: r.icon, color: ICONS[r.icon].color, amount: r2(r.amount),
+      unit: "month", every: 1, months: null, start: today.slice(0, 8) + p2(clamp(r.day || 27, 1, 28)), startYm: null, endYm: null, active: true, lastApplied: today }));
+    const clean = funds.map(({ seed, ...f }) => ({ ...f, state: "active", cap: "accumulate", rule: { kind: "calendar", value: r2(f.value || 0) }, createdAt: today }));
+    const nc = { ...cfg, accounts: accounts.length ? accounts : cfg.accounts, incomes: [...cfg.incomes, ...newInc],
+      funds: [...cfg.funds, ...clean], onboarded: true, backup: { ...DEFAULT_CFG.backup, ...(cfg.backup || {}), since: cfg.backup?.since || today } };
+    let base = [...txs];
+    if (Math.abs(total) >= 0.005) {
+      const E0 = runEngine(txs, cfg);
+      const delta = r2(total - E0.netWorth);
+      if (Math.abs(delta) >= 0.005) base.push({ id: nid(), kind: "adj", amount: delta, date: today, seq: 0 });
+    }
+    /* Comincia riempie subito Fondi e Stelle dalla Riserva, con la scelta
+       fatta al passo 3. Il movimento e' segnato "avvio": nel Mese per mese
+       non conta come uscita, perche' distribuisce soldi che c'erano gia'. */
+    const E1 = runEngine(base, nc);
+    const plan = startPlan(nc, clean.map((f) => ({ id: f.id, value: f.rule.value, star: f.star })), mode || nc.startMode || "prop", E1.res, today);
+    const moves = startMoves(plan, today, true);
+    if (plan.skip) nc.funds = nc.funds.map((f) => (clean.some((c) => c.id === f.id) ? { ...f, skipRefill: plan.skip } : f));
+    setCfg(nc); setTxs([...base, ...moves]); setLastRefill(lastRefill || today); setLastPoint(today);
+    if (moves.length) showRecap([{ k: "Fondi e Stelle", v: plan.tot }, { k: "Riserva", v: -plan.tot }],
+      plan.short ? "ridotti in proporzione: la Riserva non bastava" : plan.skip ? `la ricarica del ${dayShort(plan.skip)} salta` : plan.next ? `prossima ricarica il ${dayShort(plan.next)}` : null);
+    else toast("Tutto pronto: registra la prima spesa con il +");
+  };
+
+  const nextRefill = refillDates(cfg, todayISO(), isoAt(2, 28))[0];
+  const refillLabel = nextRefill ? `il ${dayShort(nextRefill)}, primo giorno di ricarica` : "al primo giorno di ricarica";
+  const helpCtx = useMemo(() => ({ help: (k) => setHelp(k || "riserva"), host: hintHost, on: cfg.hints !== false }), [cfg.hints]);
+  const selTx = sheet?.type === "tx" ? txs.find((x) => x.id === sheet.id) : null;
+  const first = loaded && !cfg.onboarded;
+  const showOb = first && start === "guided";
+  const importStart = (file) => readBackupFile(file).then((d) => {
+    const n = normState(d);
+    const a = applyAutomatic(n.txs, n.cfg, n.lastRefill || todayISO());
+    setCfg({ ...n.cfg, incomes: a.incomes, fixed: a.fixed, onboarded: false }); setTxs(a.txs); setLastRefill(a.lastRefill);
+    setLastPoint(n.lastPoint); setImpInfo({ ...fileInfo(d), riempiti: d.txs.some((t) => t && t.kind === "mov") }); setStart("point");
+  }, (msg) => toast(msg));
+  const finishImportStart = ({ accounts, delta, mode }) => {
+    const today = todayISO();
+    const base = Math.abs(delta) >= 0.005 ? [...txs, { id: nid(), kind: "adj", amount: r2(delta), date: today, seq: 0 }] : [...txs];
+    /* riempimento scelto: come all'avvio guidato, segnato "avvio" */
+    let moves = [], plan = null;
+    if (mode && mode !== "none") {
+      const fill = cfg.funds.filter((f) => f.state === "active" && f.rule?.kind === "calendar" && (f.rule.value || 0) > 0);
+      plan = startPlan(cfg, fill.map((f) => ({ id: f.id, value: f.rule.value, star: f.star })), mode, runEngine(base, cfg).res, today);
+      moves = startMoves(plan, today, true);
+    }
+    setTxs([...base, ...moves]);
+    setCfg((c) => ({ ...c, accounts: accounts.length ? accounts : c.accounts, onboarded: true, backup: { ...DEFAULT_CFG.backup, ...(c.backup || {}), since: c.backup?.since || today },
+      funds: plan && plan.skip ? c.funds.map((f) => (plan.rows.some((x) => x.id === f.id) ? { ...f, skipRefill: plan.skip } : f)) : c.funds }));
+    setLastPoint(today); setStart("choose"); setImpInfo(null);
+    if (moves.length) showRecap([{ k: "Fondi e Stelle", v: plan.tot }, { k: "Riserva", v: -plan.tot }], plan.skip ? `la ricarica del ${dayShort(plan.skip)} salta` : null);
+    else toast("Tutto pronto: i dati importati sono al loro posto");
+  };
+  const startDemo = () => {
+    const s = demoState();
+    setCfg(s.cfg); setTxs(s.txs); setLastPoint(s.lastPoint); setLastRefill(s.lastRefill);
+    toast("Dati di prova: esplora liberamente, esci dalla fascia in alto");
+  };
+  const exitDemo = () => push({ type: "confirm", title: "Uscire dai dati di prova?", saved: false,
+    text: "Si cancella tutto e torni alla prima schermata, per cominciare con i tuoi dati.", a: "Esci e azzera", onA: () => act.reset() });
+  const cancelImportStart = () => { setCfg({ ...DEFAULT_CFG }); setTxs([]); setLastPoint(null); setLastRefill(null); setImpInfo(null); setStart("choose"); };
+  const bkDue = backupDue(cfg.backup);
+  const sheets = {
+    add: () => <AddSheet cfg={cfg} E={E} txs={txs} freq={freq} fundId={sheet.fundId} onSave={onSaveTx} open={push} onClose={close} />,
+    fund: () => <FundSheet id={sheet.id} cfg={cfg} E={E} F={F} txs={txs} act={act} open={push} onClose={close} />,
+    move: () => <MoveSheet id={sheet.id} dir={sheet.dir} cfg={cfg} E={E} act={act} onClose={close} />,
+    fundEdit: () => <FundEditSheet id={sheet.id} draft={sheet.draft} star={sheet.star} convert={sheet.convert} have={sheet.id ? E.bal[sheet.id] || 0 : 0} res={E.res} cfg={cfg} act={act} onClose={close} />,
+    reserve: () => <ReserveSheet E={E} open={push} onClose={close} />,
+    point: () => <PointSheet cfg={cfg} E={E} act={act} onPoint={onPoint} onClose={close} preset={sheet.preset} presetNote={sheet.presetNote} />,
+    plan: () => <PlanSheet cfg={cfg} F={F} act={act} open={push} onClose={close} />,
+    incomeEdit: () => <IncomeEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
+    fixedEdit: () => <FixedEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
+    export: () => <ExportSheet txs={txs} act={act} onClose={close} />,
+    dist: () => <DistSheet cfg={cfg} F={F} E={E} txs={txs} onClose={close} />,
+    settings: () => <SettingsSheet cfg={cfg} act={act} open={push} onHelp={setHelp} onClose={close} secHdr={secHdr} syncInfo={syncInfo} />,
+    sec: () => <SecSheet mode={sheet.mode} hdr={secHdr} act={act} onClose={close} />,
+    import: () => <ImportSheet data={sheet.data} info={sheet.info} app={{ cfg, txs, lastRefill }} act={act}
+      onPoint={(preset, presetNote) => setSheet({ type: "point", preset, presetNote })} onClose={close} />,
+    fundEnd: () => <EndFundSheet id={sheet.id} cfg={cfg} E={E} txs={txs} act={act} onClose={close}
+      onDone={() => setSheet((sh) => { let x = sh ? sh.prev : null; if (x && x.type === "fund" && x.id === sh.id) x = x.prev || null; return x || null; })} />,
+    cat: () => <CatSheet kind={sheet.kind} id={sheet.id} name={sheet.name} test={sheet.test} long={sheet.long} txs={txs} open={push} onClose={close} />,
+    confirm: () => <ConfirmSheet title={sheet.title} text={sheet.text} a={sheet.a} b={sheet.b} bDanger={sheet.bDanger} onClose={close}
+      onPick={(k) => { (k === "a" ? sheet.onA : sheet.onB)(); if (sheet.saved !== false) toast("Salvato");
+        setSheet((sh) => { let x = sh; for (let i = 0; i < (sheet.pops || 1); i++) x = x ? x.prev : null; return x || null; }); }} />,
+    tx: () => (selTx ? <TxSheet t={selTx} cfg={cfg} act={act} onDelete={onDeleteTx} onAlloc={(id) => push({ type: "alloc", txId: id })} onClose={close} /> : null),
+    alloc: () => <AllocSheet txId={sheet.txId} cfg={cfg} E={E} txs={txs} act={act} onClose={close} />,
+  };
+
+  return (
+    <HelpCtx.Provider value={helpCtx}>
+    <div className="shell">
+      <style>{CSS}</style>
+      <div className={"app" + (night ? " night" : "") + (cfg.hide ? " hide" : "")}>
+        {splash && <Splash onSkip={() => setSplash(false)} ready={loaded || locked} />}
+        {locked && !splash && secHdr && <LockScreen hdr={secHdr} onUnlock={unlock} onReset={resetFromLock} />}
+        {first && start === "choose" && <StartScreen onGuided={() => setStart("guided")} onFile={importStart} onDemo={startDemo} />}
+        {first && start === "point" && impInfo && <ImportPoint cfg={cfg} E={E} info={impInfo} onDone={finishImportStart} onBack={cancelImportStart} />}
+        {showOb && <Onboarding cfg0={null} refillLabel={refillLabel} startMode={cfg.startMode} onDone={finishOnboarding}
+          onBack={() => setStart("choose")} />}
+        {night && <NightSky />}
+        <header className={"topbar t-" + tab}>
+          <span className="wordmark">sestante</span>
+          {cfg.demo && loaded && <button className="demob" onClick={exitDemo}><FlaskConical size={13} /> Dati di prova <X size={13} /></button>}
+          <div className="grow" />
+          <button className={"icobtn" + (bkDue ? " dot" : "")} aria-label="Impostazioni" onClick={() => push({ type: "settings" })}><Settings size={19} /></button>
+        </header>
+        <main className="content" ref={mainRef}>
+          {!loaded ? null : tab === "past" ? <PastView cfg={cfg} txs={txs} open={push} />
+            : tab === "present" ? <PresentView cfg={cfg} E={E} F={F} freq={freq} lastPoint={lastPoint} lastRefill={lastRefill} act={act} open={push} />
+            : <FutureView cfg={cfg} E={E} F={F} act={act} open={push} />}
+        </main>
+        <nav className="bnav">
+          <div className="nbwrap">
+            {[["past", "Passato", Landmark], ["present", "Presente", Anchor], ["future", "Futuro", Sparkles]].map(([k, l, I]) => (
+              <button key={k} className={"nb" + (tab === k ? " on" : "")} onClick={() => setTab(k)}><I size={18} strokeWidth={1.9} /><span>{l}</span></button>
+            ))}
+          </div>
+          <button className="addb" aria-label="Nuova spesa o entrata" onClick={() => push({ type: "add" })}><Plus size={26} /></button>
+        </nav>
+        {sheet && sheets[sheet.type] && sheets[sheet.type]()}
+        {help != null && <HelpSheet focus={help || "riserva"} onClose={() => setHelp(null)} />}
+        {recap ? <Recap data={recap} /> : <Toasts items={toasts} onUndo={runUndo} />}
+        <div className="hintlayer" ref={hintHost} />
+      </div>
+    </div>
+    </HelpCtx.Provider>
+  );
+}
