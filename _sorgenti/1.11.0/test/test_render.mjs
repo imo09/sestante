@@ -323,5 +323,41 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   const inc = st.cfg.incomes.find((l) => l.id === "i13");
   t("Dove va?: assegnata e ricordata", st.txs.some((x) => x.tag === "dest" && x.amount === 800) && inc.dest && inc.dest.length === 1 && inc.dest[0].pct === 40, JSON.stringify(inc.dest));
 }
+/* ---------- 1.11.0, correzioni ---------- */
+{ const w = boot(state); await wait(1300); await click($(w, ".splash"), 700);
+  /* punto 10: nella scheda spesa "dalla Riserva" prende il posto del saldo, senza righe in piu' */
+  await click($(w, ".addb"), 150);
+  const righe = () => $$(w, ".sheet .dest button").map((b) => b.children.length);
+  const r0 = righe();
+  for (const k of ["9", "9", "9", "9"]) await click(byText(w, ".keypad button", k), 20);
+  const over = $$(w, ".sheet .dest button.over");
+  t("spesa oltre il saldo: nessuna riga in piu' nei riquadri", r0.length > 0 && r0.every((n) => n === 3) && righe().every((n) => n === 3), righe().join());
+  t("spesa oltre il saldo: il saldo diventa -X dalla Riserva", over.length > 0 && over.every((b) => { const bl = b.querySelector(".bl"); return bl.classList.contains("neg") && /^-[\d.]+,\d\ddalla Riserva$/.test(bl.textContent); }), over[0]?.textContent);
+  await click($(w, ".ovl"));
+  /* punto 11: il pulsante in fondo si abilita mentre si scrive l'importo, senza uscire dal campo */
+  await click($(w, "button[aria-label='Aggiungi Fondi']"), 150);
+  const set = Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value").set;
+  const scrivi = async (inp, v) => { inp.focus(); await wait(20); set.call(inp, v); inp.dispatchEvent(new w.Event("input", { bubbles: true })); await wait(40); };
+  await scrivi($(w, ".sheet input.inp"), "Prova traguardo");
+  const crea = () => $(w, ".sheet .ft .btn");
+  t("Nuovo Fondo: con il nome si puo' creare", !crea().disabled);
+  await click(byText(w, ".sheet .card button", "Traguardo"), 60);
+  t("Traguardo acceso senza cifra: pulsante spento", crea().disabled);
+  const campo = byText(w, ".sheet .field", "Traguardo").querySelector("input");
+  await scrivi(campo, "1500");
+  t("Traguardo: il pulsante si accende mentre si scrive", !crea().disabled && w.document.activeElement === campo && campo.value === "1500", campo.value);
+  await scrivi(campo, "");
+  t("Traguardo: cancellando si spegne", crea().disabled);
+  await scrivi(campo, "1500,5");
+  await click(crea(), 150);
+  const st = JSON.parse(w.localStorage.getItem("sestante-v15"));
+  const nuova = st.cfg.funds.find((f) => f.name === "Prova traguardo");
+  t("Traguardo: nasce una Stella, non un Fondo", !!nuova && !!nuova.star && nuova.star.target === 1500.5, JSON.stringify(nuova));
+  /* il Piano salva subito: li' l'importo si conferma ancora uscendo dal campo */
+  await click($(w, ".plancard"), 150);
+  const riga = $$(w, ".sheet .amt input")[0], prima = JSON.stringify(st.cfg);
+  if (riga) { await scrivi(riga, "7"); t("Piano: mentre si scrive non si salva", JSON.stringify(JSON.parse(w.localStorage.getItem("sestante-v15")).cfg) === prima); }
+  else t("Piano: campo importo presente", false);
+}
 console.log(`rendering: ${ok} ok, ${ko} falliti`);
 process.exit(ko ? 1 : 0);

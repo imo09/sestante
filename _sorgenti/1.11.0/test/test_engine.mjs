@@ -291,5 +291,31 @@ const mk = (o = {}) => ({ onboarded: true, horizon: 12, refill: { day: 1 }, inco
   t("note: niente note dal Piano", book.length === 2);
   t("note: importo vicino in cima, testo filtra", S.noteHints(book, "", 9.5)[0].note === "Cinema" && S.noteHints(book, "ess", 0).map((x) => x.note).join() === "Esselunga" && S.noteHints(book, "Esselunga", 0).length === 0);
 }
+/* 20. Stella in tempo grazie a un'entrata destinata (1.11.0, punti 7-8): 100,00 al mese, traguardo 2.000,00
+   a 15 mesi, piu' un'entrata di dicembre da 1.000,00 tutta per la Stella */
+{ const star = { id: "st", name: "Viaggio", icon: "plane", rule: { kind: "calendar", value: 100 }, cap: "accumulate", state: "active",
+    star: { target: 2000, date: S.isoAt(15, 15), after: "stop", start: null } };
+  const dic = { id: "d", name: "Tredicesima", amount: 1000, unit: "month", every: 1, months: [12], start: "2020-12-15", active: true, lastApplied: S.todayISO(),
+    dest: [{ fundId: "st", pct: 100 }] };
+  const cfg = mk({ funds: [star], incomes: [dic] });
+  const E = S.runEngine([{ id: "z", kind: "adj", amount: 5000, date: "2020-01-01", seq: 0 }], cfg);
+  for (const H of [6, 12, 24]) {
+    const s = S.buildForecast(cfg, E, H).stars[0];
+    t("Stella con entrata destinata: in tempo, orizzonte " + H, s.ok === true && s.gap === 0 && s.arriveM <= 15 && s.arriveM >= 10, [s.ok, s.gap, s.arriveM, s.deadline]);
+    t("Stella con entrata destinata: la stima a quota costante resta 20 mesi o meno, orizzonte " + H, s.deadline === 15 && s.monthsNeed <= 20);
+  }
+  /* senza quell'entrata: 1.500,00 alla data, in ritardo, servono 500,00 / 15 in piu' al mese */
+  const solo = mk({ funds: [star], incomes: [] });
+  for (const H of [6, 12, 24]) {
+    const s = S.buildForecast(solo, E, H).stars[0];
+    t("Stella senza entrata destinata: in ritardo, orizzonte " + H, s.ok === false && s.arriveM === 20 && near(s.gap, 500 / 15), [s.ok, s.gap, s.arriveM]);
+  }
+  /* senza assegnazione non arriva mai; gia' raggiunta e' in tempo */
+  const ferma = S.buildForecast(mk({ funds: [{ ...star, rule: { kind: "calendar", value: 0 } }], incomes: [] }), E, 12).stars[0];
+  t("Stella senza assegnazione: non arriva", ferma.ok === false && ferma.arriveM === Infinity && near(ferma.gap, 2000 / 15), [ferma.arriveM, ferma.gap]);
+  const E2 = S.runEngine([{ id: "z", kind: "adj", amount: 5000, date: "2020-01-01", seq: 0 }, { id: "m", kind: "mov", dir: "fill", fundId: "st", amount: 2000, date: "2020-01-02", seq: 10 }], solo);
+  const fatta = S.buildForecast(solo, E2, 12).stars[0];
+  t("Stella gia' al traguardo: in tempo", fatta.ok === true && fatta.arriveM === 0 && fatta.need === 0 && fatta.gap === 0, [fatta.ok, fatta.arriveM, fatta.need]);
+}
 console.log(`motore: ${ok} ok, ${ko} falliti`);
 process.exit(ko ? 1 : 0);

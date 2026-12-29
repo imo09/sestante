@@ -30,7 +30,7 @@ import {
   Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, LogOut,
 } from "lucide-react";
 
-const VERSION = "1.10.0";
+const VERSION = "1.11.0";
 const BUILD = "1";
 const TAGLINE = "Prima il punto, poi la rotta.";
 const PRIVACY_SHORT = "I tuoi dati restano su questo dispositivo.";
@@ -184,8 +184,10 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .fund .gauge b{position:absolute; top:-3px; width:0; height:0; margin-left:-2px; border-top:5px solid transparent; border-bottom:5px solid transparent;
   border-left:6px solid; transition:left .6s cubic-bezier(.2,.8,.2,1)}
 .fund .ico.quick{position:relative}
-.fund .ico.quick::after{content:"+"; position:absolute; right:-5px; bottom:-5px; width:17px; height:17px; border-radius:50%;
-  background:var(--ottone); color:var(--inchiostro); font-size:13px; font-weight:700; line-height:16px; text-align:center; border:2px solid var(--card)}
+/* il segno + e' un disegno di due tratti centrati sul cerchio, non un carattere: resta al centro con ogni font */
+.fund .ico.quick::after{content:""; position:absolute; right:-5px; bottom:-5px; width:17px; height:17px; border-radius:50%; box-sizing:border-box;
+  border:2px solid var(--card); background-origin:border-box;
+  background:var(--ottone) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M8.5 5.1v6.8M5.1 8.5h6.8' fill='none' stroke='%230E1D2A' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") center / 17px 17px no-repeat border-box}
 .tag{display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; padding:2px 7px; border-radius:99px;
   background:var(--card-2); color:var(--ink-2)}
 .tag.warn{background:var(--neg-weak); color:var(--neg)} .tag.ok{background:rgba(47,145,132,.14); color:var(--pos)}
@@ -299,14 +301,15 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .dest::-webkit-scrollbar{display:none}
 .sheet .hd .row .icobtn{margin-top:0}
 .icobtn.recb{background:var(--act-weak); color:var(--act); width:34px; height:34px; border-radius:11px}
-.dest button{flex:none; width:100px; min-height:92px; border-radius:16px; padding:11px 10px 10px; background:var(--card); border:1px solid var(--line);
+.dest button{flex:none; width:100px; height:106px; border-radius:16px; padding:11px 10px 10px; background:var(--card); border:1px solid var(--line);
   text-align:left; display:flex; flex-direction:column; gap:8px; transition:transform .12s ease, border-color .2s ease}
 .dest button:active{transform:scale(.96)}
 .dest button.over{border-color:rgba(180,84,74,.45); background:linear-gradient(0deg,var(--neg-weak),var(--neg-weak)),var(--card)}
 .dest .ico{width:30px; height:30px; border-radius:10px; display:grid; place-items:center; color:#fff}
 .dest .nm{font-size:12.5px; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%}
-.dest .bl{font-size:11.5px; color:var(--ink-3)} .dest .bl.neg{color:var(--neg); font-weight:600}
-.dest .miss{font-size:10.5px; color:var(--neg); font-weight:600}
+/* la riga del saldo ha sempre lo stesso posto (due righe): se la spesa supera il saldo diventa "-X dalla Riserva", senza spostare nulla */
+.dest .bl{font-size:11.5px; line-height:14px; height:28px; width:100%; overflow:hidden; color:var(--ink-3)} .dest .bl.neg{color:var(--neg); font-weight:600}
+.dest .bl small{display:block; font-family:'Space Grotesk',sans-serif; font-size:10.5px; line-height:14px; white-space:nowrap}
 
 .tgsw{width:40px; height:24px; border-radius:99px; background:var(--line-2); position:relative; flex:none; transition:background .2s}
 .tgsw i{position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .2s}
@@ -1553,7 +1556,16 @@ function buildForecast(cfg, E, horizon) {
   const months = [];
   let res = E.res, net = E.netWorth;
   const bal = {}; act.forEach((f) => { bal[f.id] = E.bal[f.id] || 0; });
-  const arrive = {};
+  /* arrive: il mese in cui la simulazione porta la Stella al traguardo;
+     dl: i mesi che mancano alla sua data; atDl: quanto avra' a quella data */
+  const arrive = {}, dl = {}, atDl = {};
+  act.forEach((f) => { if (f.star) dl[f.id] = monthsUntil(f.star.date); });
+  const starAdd = (f, m, have) => {
+    let a = monthly(f, ymAt(m));
+    if (m < startMonths(f)) a = 0;
+    else if (starAfter(f) === "stop") { const room = r2(f.star.target - have); a = room <= 0.005 ? 0 : r2(Math.min(a, room)); }
+    return a;
+  };
   let resNegAt = null;
   act.forEach((f) => { if (f.star && (E.bal[f.id] || 0) >= f.star.target - 0.005) arrive[f.id] = 0; });
   months.push({ ym: ymAt(0), m: 0, label: ymAxis(ymAt(0), true), res, net, perFund: { ...bal }, add: {},
@@ -1565,22 +1577,30 @@ function buildForecast(cfg, E, horizon) {
     const inc = incomeOf(cfg, ym);
     const incBy = incomeByAt(cfg, ym);
     act.forEach((f) => {
-      let a = monthly(f, ym);
-      if (f.star && m < startMonths(f)) a = 0;
-      else if (f.star && starAfter(f) === "stop") {
-        const room = r2(f.star.target - bal[f.id]);
-        a = room <= 0.005 ? 0 : r2(Math.min(a, room));
-      }
+      const a = f.star ? starAdd(f, m, bal[f.id]) : monthly(f, ym);
       add[f.id] = a;
       outflow = r2(outflow + a);
       if (f.star || f.rule.kind === "percent") bal[f.id] = r2(bal[f.id] + a);
       else { bal[f.id] = f.cap === "top" ? Math.max(bal[f.id], a) : a; spent = r2(spent + a); }
       if (f.star && arrive[f.id] == null && bal[f.id] >= f.star.target - 0.005) arrive[f.id] = m;
+      if (f.star && m === dl[f.id]) atDl[f.id] = bal[f.id];
     });
     res = r2(res + inc - outflow);
     net = r2(net + inc - spent);
     if (res < -0.005 && resNegAt == null) resNegAt = m;
     months.push({ ym, m, label: ymAxis(ym), res, net, perFund: { ...bal }, add, inc, incBy });
+  }
+  /* le Stelle che non arrivano entro l'orizzonte: la stessa simulazione va
+     avanti, solo per loro, cosi' l'arrivo conta anche le entrate destinate */
+  const farBal = { ...bal };
+  for (let m = H + 1; m <= FAR; m++) {
+    const pend = act.filter((f) => f.star && arrive[f.id] == null);
+    if (!pend.length) break;
+    pend.forEach((f) => {
+      farBal[f.id] = r2(farBal[f.id] + starAdd(f, m, farBal[f.id]));
+      if (farBal[f.id] >= f.star.target - 0.005) arrive[f.id] = m;
+      if (m === dl[f.id]) atDl[f.id] = farBal[f.id];
+    });
   }
   const series = months.map((x) => ({ label: ymDash(x.ym), res: x.res, net: x.net }));
   const stars = act.filter((f) => f.star).map((f) => {
@@ -1589,10 +1609,14 @@ function buildForecast(cfg, E, horizon) {
     const per = monthly(f, ymAt(1));
     const start = startMonths(f);
     const monthsNeed = need <= 0 ? 0 : (per > 0 ? start + Math.ceil(need / per) : Infinity);
-    const arriveM = arrive[f.id] != null ? arrive[f.id] : monthsNeed;
-    const deadline = monthsUntil(f.star.date);
-    const ok = monthsNeed <= deadline;
-    const gap = (!ok && deadline > 0 && need > 0) ? r2(need / deadline - per) : 0;
+    /* monthsNeed e' una stima a quota costante (serve solo al testo "ci vogliono N mesi");
+       in tempo o in ritardo si decide sull'arrivo simulato, lo stesso che si legge in "arriva a..." */
+    const arriveM = arrive[f.id] != null ? arrive[f.id] : monthsNeed === Infinity ? Infinity : Math.max(monthsNeed, FAR + 1);
+    const deadline = dl[f.id];
+    const ok = arriveM <= deadline;
+    /* quanto manca alla data, diviso i mesi che restano: la quota in piu' al mese che serve */
+    const short = Math.max(0, r2(f.star.target - (atDl[f.id] != null ? atDl[f.id] : have)));
+    const gap = (!ok && deadline > 0 && need > 0) ? r2(short / deadline) : 0;
     return { f, have, need, per, monthsNeed, arriveM, deadline, ok, gap, start,
       beyond: arriveM > H, after: starAfter(f), p: clamp(have / f.star.target, 0, 1) };
   });
@@ -1716,7 +1740,9 @@ const TextField = ({ value, onCommit, placeholder, className = "inp", autoFocus 
       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
   );
 };
-const AmountField = ({ value, onCommit, placeholder = "0,00", className = "inp num" }) => {
+/* live: il valore sale a chi lo usa mentre si scrive, cosi' il pulsante in fondo al foglio si abilita
+   senza dover toccare altrove. Senza live si conferma solo uscendo dal campo (per i campi che salvano subito). */
+const AmountField = ({ value, onCommit, placeholder = "0,00", className = "inp num", live = false }) => {
   const [v, setV] = useState(fmtIn(value));
   const [focus, setFocus] = useState(false);
   useEffect(() => { if (!focus) setV(fmtIn(value)); }, [value, focus]);
@@ -1724,7 +1750,7 @@ const AmountField = ({ value, onCommit, placeholder = "0,00", className = "inp n
   return (
     <input className={className + " num"} value={shown} placeholder={placeholder} inputMode="decimal"
       onFocus={(e) => { setFocus(true); setV(value ? fmtIn(value) : ""); setTimeout(() => e.target && e.target.select && e.target.select(), 0); }}
-      onChange={(e) => setV(numOnly(e.target.value))}
+      onChange={(e) => { const t = numOnly(e.target.value); setV(t); if (live) { const n = r2(parseAmt(t)); if (n !== (value || 0)) onCommit(n); } }}
       onBlur={() => { setFocus(false); const n = r2(parseAmt(v)); if (n !== (value || 0)) onCommit(n); }}
       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
   );
@@ -1835,7 +1861,7 @@ const AccountRows = ({ rows, setRows }) => {
             <TextField value={r.name} className="inp sm" placeholder="Nome del conto"
               onCommit={(v) => patch(i, { name: v })} />
           </div>
-          <div className="amt"><AmountField value={r.v} onCommit={(v) => patch(i, { v })} /></div>
+          <div className="amt"><AmountField live value={r.v} onCommit={(v) => patch(i, { v })} /></div>
           <button className="icobtn" style={{ width: 30, height: 30 }} aria-label="Togli"
             disabled={rows.length <= 1} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
             <X size={15} /></button>
@@ -2742,8 +2768,8 @@ const AddSheet = ({ cfg, E, txs, freq, fundId: pre, onSave, open, onClose }) => 
                   <button key={f.id} className={(over ? "over" : "") + (f.id === pre ? " pre" : "")} disabled={v <= 0} onClick={() => save(f.id)} style={{ opacity: v <= 0 ? .5 : 1 }}>
                     <div className="ico" style={{ background: colOf(f) }}><IcoOf k={f.icon} size={15} /></div>
                     <div className="nm">{f.name}{f.star ? " ★" : ""}</div>
-                    <div className={"bl num" + (bal < 0 ? " neg" : "")}>{eur(bal)}</div>
-                    {over && <div className="miss">{eur(Math.max(bal, 0) - v)} dalla Riserva</div>}
+                    {over ? <div className="bl num neg miss">{eur(Math.max(bal, 0) - v)}<small>dalla Riserva</small></div>
+                      : <div className={"bl num" + (bal < 0 ? " neg" : "")}>{eur(bal)}</div>}
                   </button>
                 );
               })}
@@ -2947,7 +2973,7 @@ const FundEditSheet = ({ id, draft, star: star0, convert, have = 0, res = 0, cfg
           <Hint to="fondo">Come si riempie: una cifra fissa ogni mese, oppure una quota di ogni entrata.</Hint></label>
           <Seg value={kind} onChange={setKind} items={[["calendar", "Importo fisso"], ["percent", "% delle entrate"]]} />
           <div className="row" style={{ marginTop: 4 }}>
-            <AmountField value={value} onCommit={setValue} className="inp num" />
+            <AmountField live value={value} onCommit={setValue} className="inp num" />
             <span className="t-s dim" style={{ whiteSpace: "nowrap" }}>{kind === "percent" ? "% di ogni entrata" : "al mese"}</span>
           </div>
         </div>
@@ -2967,7 +2993,7 @@ const FundEditSheet = ({ id, draft, star: star0, convert, have = 0, res = 0, cfg
           {isStar && (
             <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 14 }}>
               <div className="row">
-                <div className="field grow"><label>Traguardo</label><AmountField value={target} onCommit={setTarget} /></div>
+                <div className="field grow"><label>Traguardo</label><AmountField live value={target} onCommit={setTarget} /></div>
                 <div className="field grow"><label>Entro</label><input className="inp" type="date" value={date} min={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
               </div>
               {target > 0 && months > 0 && <div className="t-xs dim">Per arrivarci in {monthsWord(months)} servono circa {eur(r2(need / months))} al mese.
@@ -2980,7 +3006,7 @@ const FundEditSheet = ({ id, draft, star: star0, convert, have = 0, res = 0, cfg
         {canStart && <StartChoice mode={mode} setMode={setMode} plan={preview} />}
         {!ex && (
           <div className="field"><label>Già da parte (facoltativo)</label>
-            <AmountField value={seed} onCommit={setSeed} />
+            <AmountField live value={seed} onCommit={setSeed} />
             <div className="t-xs faint">Soldi già in Riserva che sono destinati qui: si spostano subito.</div></div>
         )}
       </div>
@@ -3151,7 +3177,7 @@ const IncomeEditSheet = ({ id, cfg, act, onClose }) => {
     <Sheet onClose={onClose} title={ex ? "Entrata stimata" : "Nuova entrata stimata"} tall>
       <div className="bd">
         <div className="field"><label>Nome</label><input className="inp" value={name} placeholder="Es. Entrate mensili, fatture, affitto incassato" onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></div>
-        <div className="field"><label>Importo</label><div className="row"><AmountField value={amount} onCommit={setAmount} /><span className="t-s dim">ogni volta</span></div></div>
+        <div className="field"><label>Importo</label><div className="row"><AmountField live value={amount} onCommit={setAmount} /><span className="t-s dim">ogni volta</span></div></div>
         <RepPicker value={rep} onChange={setRep} />
         <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} only={INC_ICONS} />
         <div className="row">
@@ -3168,7 +3194,7 @@ const IncomeEditSheet = ({ id, cfg, act, onClose }) => {
                 <option value="" disabled>Scegli</option>
                 {live.map((f) => <option key={f.id} value={f.id}>{f.star ? "Stella: " : ""}{f.name}</option>)}
               </select>
-              <div className="amt" style={{ width: 74 }}><AmountField value={d.pct} className="inp sm num" onCommit={(v) => setDest(dest.map((x, j) => (j === i ? { ...x, pct: clamp(v, 0, 100) } : x)))} /></div>
+              <div className="amt" style={{ width: 74 }}><AmountField live value={d.pct} className="inp sm num" onCommit={(v) => setDest(dest.map((x, j) => (j === i ? { ...x, pct: clamp(v, 0, 100) } : x)))} /></div>
               <span className="t-s dim">%</span>
               <button className="icobtn" style={{ width: 30, height: 30 }} aria-label="Togli" onClick={() => setDest(dest.filter((_, j) => j !== i))}><X size={15} /></button>
             </div>
@@ -3206,7 +3232,7 @@ const FixedEditSheet = ({ id, cfg, act, onClose }) => {
     <Sheet onClose={onClose} title={ex ? "Spesa fissa" : "Nuova spesa fissa"} tall>
       <div className="bd">
         <div className="field"><label>Nome</label><input className="inp" value={name} placeholder="Es. Affitto, Netflix, assicurazione" onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></div>
-        <div className="field"><label>Importo</label><div className="row"><AmountField value={amount} onCommit={setAmount} /><span className="t-s dim">ogni volta</span></div></div>
+        <div className="field"><label>Importo</label><div className="row"><AmountField live value={amount} onCommit={setAmount} /><span className="t-s dim">ogni volta</span></div></div>
         <div className="field"><label>Esce dal Fondo</label>
           {funds.length === 0 ? <div className="empty">Crea prima un Fondo.</div> : (
             <div className="rail" style={{ padding: "2px 0 4px", margin: 0 }}>
@@ -3317,7 +3343,7 @@ const AllocSheet = ({ txId, cfg, E, txs, act, onClose }) => {
             <div key={f.id} className="inline">
               <div className="ico" style={{ background: colOf(f) }}><IcoOf k={f.icon} size={15} /></div>
               <div className="nm">{f.name}<small>{f.star ? (s > 0 ? `mancano ${eur(s)}` : "traguardo raggiunto") : `saldo ${eur(E.bal[f.id] || 0)}`}</small></div>
-              <div className="amt" style={{ width: 96 }}><AmountField value={vals[f.id] || 0} className="" onCommit={(v) => setVals((o) => ({ ...o, [f.id]: r2(v) }))} /></div>
+              <div className="amt" style={{ width: 96 }}><AmountField live value={vals[f.id] || 0} className="" onCommit={(v) => setVals((o) => ({ ...o, [f.id]: r2(v) }))} /></div>
             </div>); })}
         </div>
         <div className="kv"><span className="k b">Resta in Riserva</span><span className={"num b " + (left < -0.005 ? "neg" : "")}>{eur(left)}</span></div>
@@ -3365,7 +3391,7 @@ const TxSheet = ({ t, cfg, act, onDelete, onAlloc, onClose }) => {
     <Sheet onClose={onClose} title={title}>
       <div className="bd">
         <div className="row">
-          <div className="field grow"><label>Importo</label><AmountField value={amount} onCommit={setAmount} /></div>
+          <div className="field grow"><label>Importo</label><AmountField live value={amount} onCommit={setAmount} /></div>
           <div className="field grow"><label>Data</label><input className="inp" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
         </div>
         {(t.kind === "in" || t.kind === "out") && <div className="field"><label>Nota</label><input className="inp" value={note} onChange={(e) => setNote(e.target.value)} /></div>}
@@ -4150,7 +4176,7 @@ const ObFundRows = ({ list, onPatch, onRemove }) => (
         <div className="ico" style={{ background: f.color }}><IcoOf k={f.icon} size={15} /></div>
         <div className="nm"><TextField value={f.name} className="inp sm" onCommit={(v) => onPatch(f.id, { name: v })} />
           <small>{f.star ? `${eurK(f.star.target)} entro ${ymTag(ymOf(f.star.date))} - al mese` : "al mese"}</small></div>
-        <div className="amt" style={{ width: 92 }}><AmountField value={f.value} onCommit={(v) => onPatch(f.id, { value: v })} /></div>
+        <div className="amt" style={{ width: 92 }}><AmountField live value={f.value} onCommit={(v) => onPatch(f.id, { value: v })} /></div>
         <button className="icobtn" style={{ width: 28, height: 28 }} aria-label="Togli" onClick={() => onRemove(f.id)}><X size={15} /></button>
       </div>
     ))}
@@ -4196,7 +4222,7 @@ const Onboarding = ({ cfg0, refillLabel, onDone, onSkip, onBack, startMode }) =>
                 <div className="nm"><TextField value={r.name} className="inp sm" placeholder="Nome dell'entrata" onCommit={(v) => setIncs(incs.map((x, j) => (j === i ? { ...x, name: v } : x)))} /></div>
                 <button className="icobtn" style={{ width: 30, height: 30 }} aria-label="Togli" onClick={() => setIncs(incs.filter((_, j) => j !== i))}><X size={15} /></button>
                 <div className="row" style={{ width: "100%", paddingLeft: 42 }}>
-                  <div className="amt" style={{ width: 130 }}><AmountField value={r.amount} onCommit={(v) => setIncs(incs.map((x, j) => (j === i ? { ...x, amount: v } : x)))} /></div>
+                  <div className="amt" style={{ width: 130 }}><AmountField live value={r.amount} onCommit={(v) => setIncs(incs.map((x, j) => (j === i ? { ...x, amount: v } : x)))} /></div>
                   <span className="t-xs dim">al mese, il giorno</span>
                   <input className="inp sm num" style={{ width: 58 }} inputMode="numeric" value={r.day} onChange={(e) => setIncs(incs.map((x, j) => (j === i ? { ...x, day: clamp(+e.target.value.replace(/\D/g, "") || 1, 1, 28) } : x)))} />
                 </div>
