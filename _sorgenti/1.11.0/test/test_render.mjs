@@ -199,11 +199,13 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   t("Fondo eliminato: si torna al Piano", byText(w, ".sheet h3", "Piano") !== undefined && $$(w, ".sheet").length === 1);
   await click($(w, ".ovl"));
   /* dettaglio: Chiudi o elimina, niente finestra del telefono */
+  /* il residuo va in Riserva solo se il Fondo ha qualcosa: a fine mese, con i dati di prova, puo' essere a zero */
+  const saldoF1 = ($(w, ".fund .val")?.firstChild?.textContent || "").trim();
   await click($(w, ".fund"), 120);
   await click(byText(w, ".sheet .btn", "Chiudi o elimina"), 120);
   await click(byText(w, ".sheet .ft .btn", "Chiudi"), 150);
   st = JSON.parse(w.localStorage.getItem("sestante-v15"));
-  t("Chiudi dal dettaglio: residuo in Riserva, fogli chiusi", st.cfg.funds.find((f) => f.id === "f1").state === "closed" && st.txs.some((x) => x.tag === "residual" && x.fundId === "f1") && $$(w, ".sheet").length === 0);
+  t("Chiudi dal dettaglio: residuo in Riserva, fogli chiusi", st.cfg.funds.find((f) => f.id === "f1").state === "closed" && st.txs.some((x) => x.tag === "residual" && x.fundId === "f1") === (saldoF1 !== "0,00") && $$(w, ".sheet").length === 0, saldoF1);
   /* Importa un file: spunte e scelta unica */
   await click($(w, ".topbar .icobtn"), 100);
   const file = { cfg: { funds: [{ id: "f2", name: "Casa e affitto" }, { id: "nn", name: "Palestra", icon: "sport", rule: { kind: "calendar", value: 0 } }], incomes: [{ id: "i1", name: "Entrate mensili" }] },

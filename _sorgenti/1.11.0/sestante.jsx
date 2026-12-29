@@ -27,10 +27,10 @@ import {
   Smartphone, Wifi, GraduationCap, Briefcase, PawPrint, Baby, Wrench,
   Landmark, PiggyBank, Umbrella, Wallet, Star, Sparkles, Banknote,
   TrendingUp, HandCoins, Receipt, Building2, Anchor, Scale, MoreHorizontal, Copy, FileText,
-  Fingerprint, Lock, KeyRound, Cloud, RefreshCw, List, FlaskConical, LogOut,
+  Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, LogOut,
 } from "lucide-react";
 
-const VERSION = "1.9.0";
+const VERSION = "1.10.0";
 const BUILD = "1";
 const TAGLINE = "Prima il punto, poi la rotta.";
 const PRIVACY_SHORT = "I tuoi dati restano su questo dispositivo.";
@@ -99,6 +99,20 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .topbar.t-present .icobtn:hover,.topbar.t-future .icobtn:hover{background:rgba(233,237,236,.1)}
 .topbar.t-present .icobtn.dot::after{border-color:#0B1822}
 .topbar.t-future .icobtn.dot::after{border-color:#0D1F2E}
+.ciclo{width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; display:block}
+.ciclo circle{fill:#B3C2CB; stroke:#0B1822; stroke-width:1.6}
+.ciclo .segno{stroke:#0B1822; stroke-width:1.7}
+.ciclo.c-ok circle{fill:#5DB8A8}
+.ciclo.c-errore circle{fill:#E8897E}
+.ciclo.c-attesa circle{fill:#0B1822; stroke:currentColor}
+.t-past .ciclo circle{fill:#4A5B68; stroke:var(--paper)}
+.t-past .ciclo .segno{stroke:var(--paper)}
+.t-past .ciclo.c-ok circle{fill:#1F7468}
+.t-past .ciclo.c-errore circle{fill:#A8443A}
+.t-past .ciclo.c-attesa circle{fill:var(--paper); stroke:currentColor}
+.ciclo.c-giro .giro{transform-origin:12px 12px; animation:ciclo 1.1s linear infinite}
+@keyframes ciclo{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ciclo.c-giro .giro{animation:none}}
 .topbar .where{font-size:12px; font-weight:600; opacity:.55; letter-spacing:.02em}
 
 /* ---------- cielo: la fascia scura in testa al Presente ---------- */
@@ -897,60 +911,120 @@ function mergeSync(L, R) {
 
 /* Dropbox: ogni utente collega il proprio account; l'app scrive solo nella
    sua cartella (App/sestante), che Dropbox crea da solo. Accesso senza
-   server (OAuth con PKCE): la chiave dell'app e' pubblica. Finche' la
-   chiave manca, l'opzione resta in arrivo. */
-const DROPBOX_APP_KEY = "";
+   server (OAuth con PKCE): la chiave dell'app e' pubblica. Serve la pagina
+   aperta dal suo indirizzo https (o da localhost, per le prove). */
+const DROPBOX_APP_KEY = "fr0x8b8ed2ikizd";
 const DBX_FILE = "/sestante-sync.json";
 const DBX_CONF = "sestante-dbx";
+const DBX_PKCE = "sestante-pkce";
 const DEV_KEY = "sestante-dispositivo";
 const b64url = (u8) => b64(u8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const deviceId = () => { let d = archivio.read(DEV_KEY); if (!d) { d = nid(); archivio.write(DEV_KEY, d); } return d; };
 const dbx = {
-  ready: () => !!DROPBOX_APP_KEY,
+  ready: () => !!DROPBOX_APP_KEY && /^(https:|http:\/\/localhost)/.test(window.location.origin) && !!(window.crypto && crypto.subtle),
   conf: () => { try { return JSON.parse(archivio.read(DBX_CONF) || "null"); } catch (e) { return null; } },
   set: (c) => archivio.write(DBX_CONF, JSON.stringify(c)),
   clear: () => { try { window.localStorage.removeItem(DBX_CONF); } catch (e) { /* niente */ } },
   redirect: () => window.location.origin + window.location.pathname,
+  /* tipo: "rete" (si riprova da soli), "scaduto" (serve ricollegare), "altro" */
+  fault: (msg, tipo) => Object.assign(new Error(msg), { tipo: tipo || "altro" }),
+  send: async (url, opt) => {
+    try { return await fetch(url, { method: "POST", cache: "no-store", ...opt }); } catch (e) { throw dbx.fault("senza rete", "rete"); }
+  },
   login: async () => {
-    const verifier = b64url(randBytes(48));
+    const verifier = b64url(randBytes(48)), st = b64url(randBytes(18));
     const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-    window.sessionStorage.setItem("sestante-pkce", verifier);
+    /* in localStorage: su iPhone il ritorno puo' arrivare in una scheda nuova */
+    archivio.write(DBX_PKCE, JSON.stringify({ v: verifier, st }));
     window.location.href = "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({ client_id: DROPBOX_APP_KEY, response_type: "code",
-      code_challenge: challenge, code_challenge_method: "S256", redirect_uri: dbx.redirect(), token_access_type: "offline" });
+      code_challenge: challenge, code_challenge_method: "S256", redirect_uri: dbx.redirect(), token_access_type: "offline", state: st });
+  },
+  /* al ritorno da Dropbox: null se nell'indirizzo non c'e' nulla, altrimenti { code, v } oppure { msg } */
+  comeBack: () => {
+    const q = new URLSearchParams(window.location.search); let saved = null;
+    if (!q.has("state") || !(q.has("code") || q.has("error"))) return null;
+    try { saved = JSON.parse(archivio.read(DBX_PKCE) || "null"); window.localStorage.removeItem(DBX_PKCE); } catch (e) { /* niente */ }
+    window.history.replaceState(null, "", dbx.redirect());
+    if (!saved || saved.st !== q.get("state")) return { msg: "Collegamento a Dropbox non completato: riprova" };
+    return q.has("code") ? { code: q.get("code"), v: saved.v } : { msg: "Collegamento a Dropbox annullato" };
   },
   tokenCall: async (body) => {
-    const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST", body: new URLSearchParams({ client_id: DROPBOX_APP_KEY, ...body }) });
-    if (!r.ok) throw new Error("Dropbox non ha dato l'accesso");
-    return r.json();
+    const r = await dbx.send("https://api.dropboxapi.com/oauth2/token", { body: new URLSearchParams({ client_id: DROPBOX_APP_KEY, ...body }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw j.error === "invalid_grant" ? dbx.fault("il collegamento non vale più, ricollega Dropbox", "scaduto") : dbx.fault("Dropbox non ha dato l'accesso");
+    return j;
   },
-  finish: async (code) => {
-    const j = await dbx.tokenCall({ code, grant_type: "authorization_code", code_verifier: window.sessionStorage.getItem("sestante-pkce") || "", redirect_uri: dbx.redirect() });
+  finish: async (back) => {
+    const j = await dbx.tokenCall({ code: back.code, grant_type: "authorization_code", code_verifier: back.v, redirect_uri: dbx.redirect() });
     dbx.set({ refresh: j.refresh_token, access: j.access_token, exp: Date.now() + ((j.expires_in || 14400) - 60) * 1000, at: null });
   },
-  token: async () => {
+  token: async (force) => {
     const c = dbx.conf();
-    if (!c || !c.refresh) throw new Error("Dropbox non è collegato");
-    if (c.access && c.exp > Date.now()) return c.access;
-    const j = await dbx.tokenCall({ grant_type: "refresh_token", refresh_token: c.refresh });
-    dbx.set({ ...c, access: j.access_token, exp: Date.now() + ((j.expires_in || 14400) - 60) * 1000 });
+    if (!c || !c.refresh) throw dbx.fault("Dropbox non è collegato", "scaduto");
+    if (!force && c.access && c.exp > Date.now()) return c.access;
+    const j = await dbx.tokenCall({ grant_type: "refresh_token", refresh_token: c.refresh }), now = dbx.conf();
+    if (!now || now.refresh !== c.refresh) throw dbx.fault("Dropbox non è collegato", "scaduto");
+    dbx.set({ ...now, access: j.access_token, exp: Date.now() + ((j.expires_in || 14400) - 60) * 1000 });
     return j.access_token;
   },
+  /* chiamata a un file: rinnova il permesso una volta se Dropbox lo rifiuta.
+     Restituisce { r } con la risposta, oppure { missing } o { conflict } */
+  file: async (what, arg, body) => {
+    for (let turn = 0; ; turn++) {
+      const headers = { Authorization: "Bearer " + await dbx.token(turn > 0), "Dropbox-API-Arg": JSON.stringify(arg) };
+      if (body !== undefined) headers["Content-Type"] = "application/octet-stream";
+      const r = await dbx.send("https://content.dropboxapi.com/2/files/" + what, { headers, body });
+      if (r.ok) return { r };
+      const t = await r.text().catch(() => "");
+      if (/missing_scope/.test(t)) throw dbx.fault("mancano i permessi sui file di Dropbox");
+      if (r.status === 401 && turn === 0) continue;
+      if (r.status === 401) throw dbx.fault("il collegamento non vale più, ricollega Dropbox", "scaduto");
+      if (/not_found/.test(t)) return { missing: true };
+      if (/insufficient_space/.test(t)) throw dbx.fault("lo spazio su Dropbox è finito");
+      if (/conflict/.test(t)) return { conflict: true };
+      throw dbx.fault(r.status === 429 || r.status >= 500 ? "Dropbox non risponde, riprova fra poco" : "Dropbox ha rifiutato la richiesta");
+    }
+  },
   download: async () => {
-    const r = await fetch("https://content.dropboxapi.com/2/files/download", { method: "POST",
-      headers: { Authorization: "Bearer " + await dbx.token(), "Dropbox-API-Arg": JSON.stringify({ path: DBX_FILE }) } });
-    if (r.status === 409) return null;
-    if (!r.ok) throw new Error("Dropbox non risponde");
-    const meta = JSON.parse(r.headers.get("Dropbox-API-Result") || "{}");
-    return { data: await r.json(), rev: meta.rev || null };
+    const f = await dbx.file("download", { path: DBX_FILE });
+    if (!f.r) return null;
+    const rev = JSON.parse(f.r.headers.get("Dropbox-API-Result") || "{}").rev || null; let data;
+    try { data = await f.r.json(); } catch (e) { data = null; }
+    if (!data || !data.state || !data.state.cfg || !Array.isArray(data.state.txs)) throw dbx.fault("il file su Dropbox non si legge, non l'ho toccato");
+    return { data, rev };
   },
+  /* null: intanto ha scritto un altro dispositivo */
   upload: async (data, rev) => {
-    const r = await fetch("https://content.dropboxapi.com/2/files/upload", { method: "POST", body: JSON.stringify(data),
-      headers: { Authorization: "Bearer " + await dbx.token(), "Content-Type": "application/octet-stream",
-        "Dropbox-API-Arg": JSON.stringify({ path: DBX_FILE, mode: rev ? { ".tag": "update", update: rev } : { ".tag": "add" }, autorename: false, mute: true }) } });
-    if (r.status === 409) return null;
-    if (!r.ok) throw new Error("Dropbox non ha salvato");
-    return (await r.json()).rev;
+    const f = await dbx.file("upload", { path: DBX_FILE, mode: rev ? { ".tag": "update", update: rev } : { ".tag": "add" }, autorename: false, mute: true, strict_conflict: true }, JSON.stringify(data));
+    return f.r ? (await f.r.json()).rev || "ok" : null;
   },
+  /* toglie il collegamento da qui, poi chiede a Dropbox di annullarlo */
+  leave: () => {
+    const c = dbx.conf(); dbx.clear();
+    if (c && c.access) dbx.send("https://api.dropboxapi.com/2/auth/token/revoke", { headers: { Authorization: "Bearer " + c.access } }).catch(() => {});
+  },
+};
+
+/* Icona di stato della sincronizzazione: due frecce in cerchio e un bollo
+   con il segno dello stato, mai solo il colore. */
+const SYNC_MARKS = { spenta: "M18.5 16.3v4.4M16.3 18.5h4.4", giro: "M16.4 18.5v.01M18.5 18.5v.01M20.6 18.5v.01", ok: "M16.4 18.7l1.5 1.5l2.7-3.2", attesa: "", rete: "M16.4 18.5h4.2", errore: "M18.5 15.9v3M18.5 21v.01" };
+const SyncIcon = ({ stato }) => (
+  <svg className={"ciclo c-" + stato} viewBox="0 0 24 24" aria-hidden>
+    <path className="giro" d="M4.5 9.3A8 8 0 0 1 18.9 8M19 3.8V8h-4.2M19.5 14.7A8 8 0 0 1 5.1 16M5 20.2V16h4.2" />
+    <circle cx={18.5} cy={18.5} r={stato === "attesa" ? 3.6 : 5.2} />
+    <path className="segno" d={SYNC_MARKS[stato]} />
+  </svg>
+);
+const syncWhen = (at, d = new Date(at)) => dayShort(iso(d)) + " alle " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+/* [stato dell'icona, frase] da cio' che e' salvato del collegamento e dal giro in corso */
+const syncStatus = (c, run) => {
+  if (!c || !c.refresh) return c && c.err ? ["errore", c.err] : ["spenta", "Dropbox non è collegato"];
+  if (run === "giro") return ["giro", "allineamento in corso"];
+  if (c.ask) return ["attesa", "da decidere come unire i dati"];
+  if (run === "rete") return ["rete", "senza rete, si allinea quando torna"];
+  if (c.err) return ["errore", c.err];
+  if (run === "attesa" || !c.at) return ["attesa", "modifiche in partenza fra poco"];
+  return ["ok", "allineato " + syncWhen(c.at)];
 };
 
 /* Un archivio della v14 si apre: le etichette diventano Entrate mensili,
@@ -3798,18 +3872,18 @@ const SecCard = ({ hdr, act, open }) => {
 };
 const SyncCard = ({ info, act }) => {
   const on = !!(info && info.refresh);
-  const when = info && info.at ? new Date(info.at) : null;
+  const status = syncStatus(info, info && info.run);
   return (
-    <div>
+    <div id="sincronizzazione">
       <div className="t-s b" style={{ marginBottom: 6 }}>Sincronizzazione</div>
       <div className="card" style={{ padding: "2px 14px" }}>
         <button className="opt" onClick={() => on && act.syncOff()}><span className={"ck" + (!on ? " on" : "")}><Check size={14} strokeWidth={3} /></span>
           <span className="tx"><b>Solo questo dispositivo</b><small>I dati restano qui; il backup lo scarichi tu.</small></span></button>
         <button className="opt" disabled={!dbx.ready()} onClick={() => !on && act.syncOn()}><span className={"ck" + (on ? " on" : "")}><Check size={14} strokeWidth={3} /></span>
-          <span className="tx"><b>Dropbox</b><small>{!dbx.ready() ? "In arrivo con un prossimo aggiornamento. Ogni movimento e ogni modifica hanno già la loro data: i dispositivi si uniranno senza doppioni."
-            : on ? `Collegato. ${when ? `Ultimo allineamento: ${dayShort(iso(when))} alle ${p2(when.getHours())}:${p2(when.getMinutes())}.` : "Primo allineamento in corso."}${info.err ? ` Ultimo errore: ${info.err}.` : ""}`
-            : "Un file nella cartella App/sestante del tuo Dropbox, che Dropbox crea da solo."}</small></span><Cloud size={17} className="arr" /></button>
-        {on && <button className="opt" onClick={() => act.syncNow(false)}><span className="ico"><RefreshCw size={17} /></span>
+          <span className="tx"><b>Dropbox</b><small>{!dbx.ready() ? "Serve sestante aperto dal suo indirizzo https."
+            : on ? "Collegato: " + status[1] + "."
+            : (info && info.err ? "Non collegato: " + info.err + ". " : "") + "Un file nella cartella che Dropbox riserva a sestante. Il PIN protegge questo dispositivo, non il file su Dropbox."}</small></span><Cloud size={17} className="arr" /></button>
+        {on && <button className="opt" onClick={() => act.syncNow(false)}><span className="ico"><SyncIcon stato={status[0]} /></span>
           <span className="tx"><b>Allinea adesso</b><small>Scarica, unisce senza doppioni, salva</small></span></button>}
       </div>
     </div>
@@ -3817,7 +3891,11 @@ const SyncCard = ({ info, act }) => {
 };
 
 /* ========================= FOGLIO - IMPOSTAZIONI ======================== */
-const SettingsSheet = ({ cfg, act, open, onHelp, onClose, secHdr, syncInfo }) => {
+const SettingsSheet = ({ cfg, act, open, onHelp, onClose, secHdr, syncInfo, syncFocus }) => {
+  useEffect(() => {
+    if (!syncFocus) return;
+    const el = document.getElementById("sincronizzazione"); if (el) el.scrollIntoView({ block: "center" });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const fileRef = useRef(null);
   const bk = cfg.backup || DEFAULT_CFG.backup;
   const due = backupDue(bk);
@@ -3927,10 +4005,10 @@ const HELP = [
     ["Da un'altra app", "Scarica o copia le istruzioni (Impostazioni, Da un'altra app) e dalle a un'IA, Claude o un'altra, con l'export dell'altra app. Per unire allega anche un backup di sestante, poi importa con Aggiungi e solo Movimenti."],
     ["Esempio", "Tutto spuntato e Sostituisci: il backup prende il posto di tutto. Solo Movimenti e Aggiungi: entrano i movimenti nuovi, il resto resta tuo."],
     ["Attenzione", "Ogni movimento ha un codice nascosto, presente nei backup e negli export: è quello che evita i doppioni."]] },
-  { id: "dati", t: "I tuoi dati", s: "Vivono solo su questo dispositivo.", parts: [
+  { id: "dati", t: "I tuoi dati", s: "Su questo dispositivo, e nel tuo Dropbox se lo colleghi.", parts: [
     ["Come funziona", "Nessun server, nessun account, nessuna connessione bancaria. Il backup è totale: Piano, Fondi e Stelle, movimenti, conti del Punto e impostazioni."],
     ["Sicurezza", "Dalle Impostazioni: PIN di 6 cifre o password, e se il telefono lo permette impronta o volto. I dati sul telefono vengono cifrati. Ogni modifica chiede prima il PIN di adesso. Se lo dimentichi i dati non si recuperano: tieni un backup, che non è cifrato."],
-    ["Sincronizzazione", "Ogni movimento e ogni modifica hanno la loro data, e chi elimina lascia un segno: così più dispositivi si uniranno senza doppioni. Il collegamento a Dropbox arriva con un prossimo aggiornamento, in una cartella che Dropbox crea da solo."],
+    ["Sincronizzazione", "Facoltativa. Collega Dropbox dalle Impostazioni su ogni dispositivo, oppure scegli Riprendi da Dropbox nella prima schermata. sestante si allinea da solo all'apertura, dopo ogni modifica e quando torna la rete: vale la modifica più recente, senza doppioni. Le due frecce in alto dicono lo stato: spunta se è allineato, anello se qualcosa aspetta, trattino senza rete, punto esclamativo se qualcosa non va, più se Dropbox non è collegato. Un tocco allinea subito. Azzera scollega questo dispositivo e non tocca il file su Dropbox, che non è cifrato da sestante."],
     ["Dati di prova", "Dalla prima schermata puoi provare sestante con un profilo già avviato. La fascia in alto ricorda che sono dati di prova: Esci azzera tutto."],
     ["Attenzione", "Il backup è responsabilità tua: scaricalo dalle Impostazioni ogni tanto. L'app lo ricorda dopo 90 giorni."]] },
 ];
@@ -4224,7 +4302,7 @@ function demoState() {
    Al primo avvio: avvio guidato oppure importa un file. Importa apre un
    secondo bivio, backup di sestante o file da un'altra app, e ogni strada
    dice prima cosa succedera'. */
-const StartScreen = ({ onGuided, onFile, onDemo }) => {
+const StartScreen = ({ onGuided, onFile, onDemo, onDropbox, syncRun }) => {
   const [view, setView] = useState("choose");
   const fileRef = useRef(null);
   const pick = () => fileRef.current && fileRef.current.click();
@@ -4239,6 +4317,10 @@ const StartScreen = ({ onGuided, onFile, onDemo }) => {
             <span className="ico"><Compass size={20} /></span>
             <span><b>Avvio guidato</b><small>Tre passi: il Punto dei tuoi conti, le entrate stimate, Fondi e Stelle. Due minuti.</small></span>
             <ChevronRight size={18} className="faint" /></button>
+          {onDropbox && <button className="card startopt" onClick={onDropbox}>
+            <span className="ico"><SyncIcon stato={syncRun === "giro" ? "giro" : "spenta"} /></span>
+            <span><b>Riprendi da Dropbox</b><small>{syncRun === "giro" ? "Cerco i tuoi dati..." : "Usi già sestante su un altro dispositivo collegato a Dropbox: i dati arrivano qui."}</small></span>
+            <ChevronRight size={18} className="faint" /></button>}
           <button className="card startopt" onClick={() => setView("import")}>
             <span className="ico"><Upload size={20} /></span>
             <span><b>Importa un file</b><small>Hai già dei dati: un backup di sestante oppure l'export di un'altra app.</small></span>
@@ -4348,6 +4430,11 @@ export default function Sestante() {
   /* Sincronizzazione: date delle modifiche e istantanea dell'ultimo salvataggio */
   const syncRef = useRef(syncEmpty()), snapRef = useRef(null);
   const [syncInfo, setSyncInfo] = useState(() => dbx.conf());
+  /* syncRun: "" fermo, "attesa" modifiche in partenza, "giro" in corso, "rete" senza rete.
+     syncWho: chi ha chiesto il giro ("tocco", "apertura"); syncAgain: un altro giro in coda;
+     syncMute: il salvataggio che porta qui le novita' di Dropbox non ne programma un altro */
+  const [syncRun, setSyncRun] = useState("");
+  const syncWho = useRef(""), syncAgain = useRef(false), syncMute = useRef(false), syncNowRef = useRef(null), savedOnce = useRef(false);
   const stateRef = useRef(null);
   const night = tab === "future";
   const hintHost = useRef(null);
@@ -4382,6 +4469,7 @@ export default function Sestante() {
     setLocked(false);
   };
   const resetFromLock = () => {
+    if (dbx.conf()) dbx.leave(); setSyncInfo(null); setSyncRun("");   // altrimenti i dati tornerebbero da Dropbox senza PIN
     dkRef.current = null; envRef.current = null; setSecHdr(null);
     syncRef.current = syncEmpty(); snapRef.current = null;
     setCfg({ ...DEFAULT_CFG }); setTxs([]); setLastPoint(null); setLastRefill(null); setStart("choose");
@@ -4430,7 +4518,13 @@ export default function Sestante() {
       } else ok = await saveState(state);
       if (!ok && !noSave) { setNoSave(true); toast("Questo dispositivo non salva: scarica un backup dalle Impostazioni"); }
     })();
-    if (syncInfo && syncInfo.refresh && dbx.ready()) { clearTimeout(syncTimer.current); syncTimer.current = setTimeout(() => syncNow(true), 8000); }
+    /* un salvataggio programma un giro; non quello che ha appena portato qui le novita' di Dropbox, ne' il primo dopo l'apertura */
+    if (syncMute.current) syncMute.current = false;
+    else if ((dbx.conf() || {}).refresh && dbx.ready() && cfg.onboarded && !cfg.demo && savedOnce.current) {
+      clearTimeout(syncTimer.current); setSyncRun((x) => (x === "giro" ? x : "attesa"));
+      syncTimer.current = setTimeout(() => syncNowRef.current(true), 8000);
+    }
+    savedOnce.current = true;
   }, [cfg, txs, lastPoint, lastRefill, loaded, secHdr]); // eslint-disable-line
 
   const E = useMemo(() => runEngine(txs, cfg), [txs, cfg]);
@@ -4453,45 +4547,96 @@ export default function Sestante() {
   const close = () => setSheet((sh) => (sh && sh.prev ? sh.prev : null));
 
   /* Dropbox: scarica, unisce per codice, salva; se nel frattempo un altro
-     dispositivo ha scritto, riprova */
+     dispositivo ha scritto, riprova. quiet vero: giro automatico, che parla
+     solo se e' il primo dopo l'apertura. Falso: lo ha chiesto chi usa l'app. */
   const syncTimer = useRef(null), syncBusy = useRef(false);
   const syncNow = async (quiet) => {
-    if (!dbx.ready() || syncBusy.current || !stateRef.current || !(dbx.conf() || {}).refresh) return;
-    syncBusy.current = true;
+    if (!quiet) syncWho.current = "tocco";
+    if (!dbx.ready() || !stateRef.current || !(dbx.conf() || {}).refresh) return;
+    if (syncBusy.current) { syncAgain.current = true; return; }
+    const voice = () => { const x = syncWho.current; syncWho.current = ""; return x; };
+    if (stateRef.current.cfg.demo) { if (voice() === "tocco") toast("Dati di prova: non si allineano con Dropbox"); return; }
+    if (navigator.onLine === false) { setSyncRun("rete"); if (voice() === "tocco") toast("Senza rete: si allinea da solo quando torna"); return; }
+    clearTimeout(syncTimer.current); syncBusy.current = true; syncAgain.current = false; setSyncRun("giro");
+    const link = (dbx.conf() || {}).refresh;
+    const mark = (x) => {   // solo se intanto non e' stato scollegato
+      const c = dbx.conf(); if (!c || c.refresh !== link) return false;
+      const v = { ...c, ...x }; dbx.set(v); setSyncInfo(v); return true;
+    };
     try {
-      for (let i = 0; i < 3; i++) {
-        const local = stateRef.current;
-        const remote = await dbx.download();
-        const rs = remote && remote.data && remote.data.state;
-        const merged = rs ? mergeSync(local, rs) : local;
-        if (!rs || JSON.stringify(rs) !== JSON.stringify(merged)) {
-          const rev = await dbx.upload({ format: "sestante-sync", v: 1, dev: deviceId(), at: new Date().toISOString(), state: merged }, remote ? remote.rev : null);
-          if (!rev) continue;
+      for (let k = 0; ; k++) {
+        if (k > 5) throw dbx.fault("troppe modifiche insieme, riprova");
+        const local = stateRef.current, remote = await dbx.download(), rs = remote && remote.data.state;
+        if ((dbx.conf() || {}).refresh !== link) return;
+        if (stateRef.current !== local) continue;
+        if (!local.cfg.onboarded) {   // prima schermata: si riprende da Dropbox, non si manda nulla
+          if (rs && rs.cfg.onboarded) { syncAdopt(rs); mark({ at: new Date().toISOString(), err: null, ok: true, ask: false }); voice(); toast("Dati ripresi da Dropbox"); }
+          else { mark({ ok: !!rs, err: null }); voice(); toast("Su Dropbox non ci sono ancora dati: comincia da qui"); }
+          setSyncRun(""); return;
         }
+        /* prima unione fra due archivi gia' avviati: decide chi usa l'app */
+        if (rs && rs.cfg.onboarded && !(dbx.conf() || {}).ok) {
+          mark({ ask: true, err: null }); setSyncRun("");
+          if (voice()) push({ type: "confirm", title: "Su Dropbox ci sono già dei dati", saved: false,
+            text: "Usa quelli di Dropbox se sono lo stesso sestante di un altro dispositivo: qui prendono il posto di quelli di adesso. Unisci se sono dati diversi: Fondi e Stelle con lo stesso nome restano separati. In tutti e due i casi scarico prima una copia dei dati di qui.",
+            a: "Usa quelli di Dropbox", onA: () => act.syncPick(true), b: "Unisci", onB: () => act.syncPick(false) });
+          return;
+        }
+        const merged = rs ? mergeSync(local, rs) : local;
+        if ((!rs || JSON.stringify(rs) !== JSON.stringify(merged))
+          && !(await dbx.upload({ format: "sestante-sync", v: 1, dev: deviceId(), at: new Date().toISOString(), state: merged }, remote ? remote.rev : null))) continue;
+        if ((dbx.conf() || {}).refresh !== link) return;
+        if (stateRef.current !== local) continue;   // e' cambiato qualcosa mentre si aspettava: si rifa', per non perderlo
+        const news = JSON.stringify(merged.txs) !== JSON.stringify(local.txs) || JSON.stringify(cfgShared(merged.cfg)) !== JSON.stringify(cfgShared(local.cfg))
+          || SYNC_LISTS.some(([, l]) => JSON.stringify(merged.cfg[l]) !== JSON.stringify(local.cfg[l]));
         if (JSON.stringify(merged) !== JSON.stringify(local)) {
-          syncRef.current = merged.sync; snapRef.current = syncSnap(merged.cfg, merged.txs);
+          syncMute.current = true; syncRef.current = merged.sync; snapRef.current = syncSnap(merged.cfg, merged.txs);
           setCfg(merged.cfg); setTxs(merged.txs); setLastPoint(merged.lastPoint); setLastRefill(merged.lastRefill);
         }
-        const c = { ...dbx.conf(), at: new Date().toISOString(), err: null }; dbx.set(c); setSyncInfo(c);
-        if (!quiet) toast("Allineato con Dropbox");
+        mark({ at: new Date().toISOString(), err: null, ok: true, ask: false }); setSyncRun("");
+        if (voice()) toast(news ? "Allineato: arrivate novità da Dropbox" : "Allineato con Dropbox");
         return;
       }
-      throw new Error("troppe modifiche insieme, riprova");
     } catch (e) {
-      const c = { ...(dbx.conf() || {}), err: e.message || "errore" };
-      if (c.refresh) dbx.set(c);
-      setSyncInfo(c);
-      if (!quiet) toast("Sincronizzazione non riuscita: " + (e.message || ""));
-    } finally { syncBusy.current = false; }
+      const v = voice();
+      if ((dbx.conf() || {}).refresh !== link) { setSyncRun(""); return; }
+      if (e.tipo === "rete") { setSyncRun("rete"); if (v === "tocco") toast("Senza rete: si allinea da solo quando torna"); return; }
+      const msg = e.message || "errore";
+      if (e.tipo === "scaduto") { dbx.set({ err: msg }); setSyncInfo({ err: msg }); } else mark({ err: msg });
+      setSyncRun(""); if (v || e.tipo === "scaduto") toast("Non allineato: " + msg);
+    } finally {
+      syncBusy.current = false;
+      if (syncAgain.current) { syncAgain.current = false; setTimeout(() => syncNowRef.current(!syncWho.current), 300); }
+    }
   };
-  /* ritorno da Dropbox dopo il collegamento, oppure allineamento all'apertura */
+  /* prende i dati di Dropbox al posto di quelli di qui; restano di questo
+     dispositivo occhio, spiegazioni e promemoria */
+  const syncAdopt = (rs) => {
+    const local = stateRef.current;
+    const merged = mergeSync({ cfg: { ...local.cfg, funds: [], incomes: [], fixed: [], accounts: [] }, txs: [], lastPoint: null, lastRefill: null,
+      sync: { ...syncEmpty(), cfgAt: -1 } }, rs);
+    const n = normState(merged);
+    syncRef.current = merged.sync; snapRef.current = syncSnap(n.cfg, n.txs);
+    const a = applyAutomatic(n.txs, n.cfg, n.lastRefill || todayISO());   // cio' che gira da solo recupera fino a oggi
+    setCfg({ ...n.cfg, incomes: a.incomes, fixed: a.fixed }); setTxs(a.txs); setLastPoint(n.lastPoint); setLastRefill(a.lastRefill);
+    return n;
+  };
+  syncNowRef.current = syncNow;
+  /* ritorno da Dropbox dopo il collegamento, oppure allineamento all'apertura,
+     al ritorno in primo piano e quando torna la rete */
   useEffect(() => {
-    if (!loaded || !dbx.ready()) return;
-    const code = new URLSearchParams(window.location.search).get("code");
-    if (code && window.sessionStorage.getItem("sestante-pkce")) {
-      window.history.replaceState(null, "", dbx.redirect());
-      dbx.finish(code).then(() => { setSyncInfo(dbx.conf()); setTimeout(() => syncNow(false), 300); }, (e) => toast(e.message));
-    } else if ((dbx.conf() || {}).refresh) setTimeout(() => syncNow(true), 1500);
+    if (!loaded || !dbx.ready()) return undefined;
+    const back = dbx.comeBack(); let t1 = 0;
+    const wake = () => { if (!document.hidden) syncNowRef.current(true); };
+    const offline = () => { if ((dbx.conf() || {}).refresh) setSyncRun((x) => (x === "giro" ? x : "rete")); };
+    if (back && back.code) dbx.finish(back).then(() => { setSyncInfo(dbx.conf()); toast("Dropbox collegato"); setTimeout(() => syncNowRef.current(false), 900); },
+      (e) => { toast("Dropbox non collegato: " + e.message); });
+    else {
+      if (back) toast(back.msg);
+      if ((dbx.conf() || {}).refresh) t1 = setTimeout(() => { syncWho.current = syncWho.current || "apertura"; syncNowRef.current(true); }, 1500);
+    }
+    document.addEventListener("visibilitychange", wake); window.addEventListener("online", wake); window.addEventListener("offline", offline);
+    return () => { clearTimeout(t1); document.removeEventListener("visibilitychange", wake); window.removeEventListener("online", wake); window.removeEventListener("offline", offline); };
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = {
@@ -4513,9 +4658,22 @@ export default function Sestante() {
     secAfter: (after) => setSecHdr((h) => ({ ...h, after })),
     secOff: () => { dkRef.current = null; setSecHdr(null); toast("Sicurezza disattivata: i dati non sono più cifrati"); },
     /* Sincronizzazione */
-    syncOn: () => { dbx.login().catch(() => toast("Non riesco ad aprire Dropbox")); },
-    syncOff: () => { dbx.clear(); setSyncInfo(null); toast("Solo questo dispositivo: Dropbox scollegato, il file resta là"); },
-    syncNow: (quiet) => syncNow(quiet),
+    syncOn: () => { if (cfg.demo) { toast("Dati di prova: esci dalla fascia in alto, poi collega Dropbox"); return; } dbx.login().catch(() => toast("Non riesco ad aprire Dropbox")); },
+    syncOff: () => { clearTimeout(syncTimer.current); dbx.leave(); setSyncInfo(null); setSyncRun(""); toast("Dropbox scollegato: il file resta là"); },
+    syncNow: (quiet) => { if (!quiet && navigator.onLine !== false && !cfg.demo) toast("Allineo con Dropbox"); return syncNow(quiet); },
+    syncTap: () => { if (syncInfo && syncInfo.refresh) act.syncNow(false); else { push({ type: "settings", sync: true }); toast("Dropbox non è collegato: collegalo da qui"); } },
+    /* prima unione: usa i dati di Dropbox oppure unisci, sempre dopo una copia dei dati di qui */
+    syncPick: (useRemote) => {
+      act.safetyCopy();
+      let c = { ...dbx.conf(), ask: false };
+      if (!useRemote) { c.ok = true; dbx.set(c); setSyncInfo(c); setTimeout(() => syncNowRef.current(false), 300); return; }
+      const local = stateRef.current; setSyncRun("giro");
+      dbx.download().then((remote) => {
+        if (!(dbx.conf() || {}).refresh || stateRef.current !== local) { setSyncRun(""); toast("I dati sono cambiati nel frattempo: riprova"); return; }
+        if (remote) syncAdopt(remote.data.state);
+        c = { ...dbx.conf(), ok: true, ask: false, err: null, at: new Date().toISOString() }; dbx.set(c); setSyncInfo(c); setSyncRun(""); toast("Dati ripresi da Dropbox");
+      }, (e) => { setSyncRun(e.tipo === "rete" ? "rete" : ""); toast("Non riuscito: " + e.message); });
+    },
     move: (fundId, dir, amount, fromId) => {
       const f = cfg.funds.find((x) => x.id === fundId);
       if (fromId) {
@@ -4662,7 +4820,9 @@ export default function Sestante() {
       dlFile(name + ".csv", "\uFEFF" + rows.join("\r\n"), "text/csv;charset=utf-8");
       toast(`CSV esportato: ${pick.length} movimenti`);
     },
-    reset: () => { setCfg({ ...DEFAULT_CFG }); setTxs([]); setLastPoint(null); setLastRefill(null); setSheet(null); setTab("present"); },
+    /* Azzera scollega questo dispositivo: altrimenti l'azzeramento svuoterebbe anche gli altri */
+    reset: () => { clearTimeout(syncTimer.current); if (dbx.conf()) dbx.leave(); setSyncInfo(null); setSyncRun(""); syncRef.current = syncEmpty(); snapRef.current = null;
+      setCfg({ ...DEFAULT_CFG }); setTxs([]); setLastPoint(null); setLastRefill(null); setSheet(null); setTab("present"); },
   };
 
   const onSaveTx = (tx, to) => {
@@ -4772,7 +4932,7 @@ export default function Sestante() {
     fixedEdit: () => <FixedEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
     export: () => <ExportSheet txs={txs} act={act} onClose={close} />,
     dist: () => <DistSheet cfg={cfg} F={F} E={E} txs={txs} onClose={close} />,
-    settings: () => <SettingsSheet cfg={cfg} act={act} open={push} onHelp={setHelp} onClose={close} secHdr={secHdr} syncInfo={syncInfo} />,
+    settings: () => <SettingsSheet cfg={cfg} act={act} open={push} onHelp={setHelp} onClose={close} secHdr={secHdr} syncInfo={syncInfo && { ...syncInfo, run: syncRun }} syncFocus={sheet.sync} />,
     sec: () => <SecSheet mode={sheet.mode} hdr={secHdr} act={act} onClose={close} />,
     import: () => <ImportSheet data={sheet.data} info={sheet.info} app={{ cfg, txs, lastRefill }} act={act}
       onPoint={(preset, presetNote) => setSheet({ type: "point", preset, presetNote })} onClose={close} />,
@@ -4793,7 +4953,8 @@ export default function Sestante() {
       <div className={"app" + (night ? " night" : "") + (cfg.hide ? " hide" : "")}>
         {splash && <Splash onSkip={() => setSplash(false)} ready={loaded || locked} />}
         {locked && !splash && secHdr && <LockScreen hdr={secHdr} onUnlock={unlock} onReset={resetFromLock} />}
-        {first && start === "choose" && <StartScreen onGuided={() => setStart("guided")} onFile={importStart} onDemo={startDemo} />}
+        {first && start === "choose" && <StartScreen onGuided={() => setStart("guided")} onFile={importStart} onDemo={startDemo} syncRun={syncRun}
+          onDropbox={dbx.ready() ? () => (syncInfo && syncInfo.refresh ? act.syncNow(false) : act.syncOn()) : null} />}
         {first && start === "point" && impInfo && <ImportPoint cfg={cfg} E={E} info={impInfo} onDone={finishImportStart} onBack={cancelImportStart} />}
         {showOb && <Onboarding cfg0={null} refillLabel={refillLabel} startMode={cfg.startMode} onDone={finishOnboarding}
           onBack={() => setStart("choose")} />}
@@ -4802,6 +4963,8 @@ export default function Sestante() {
           <span className="wordmark">sestante</span>
           {cfg.demo && loaded && <button className="demob" onClick={exitDemo}><FlaskConical size={13} /> Dati di prova <X size={13} /></button>}
           <div className="grow" />
+          {loaded && dbx.ready() && <button className="icobtn sincro" aria-label={"Sincronizzazione: " + syncStatus(syncInfo, syncRun)[1]} title={"Sincronizzazione: " + syncStatus(syncInfo, syncRun)[1]}
+            onClick={() => act.syncTap()}><SyncIcon stato={syncStatus(syncInfo, syncRun)[0]} /></button>}
           <button className={"icobtn" + (bkDue ? " dot" : "")} aria-label="Impostazioni" onClick={() => push({ type: "settings" })}><Settings size={19} /></button>
         </header>
         <main className="content" ref={mainRef}>
