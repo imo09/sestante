@@ -1,5 +1,5 @@
 // Export per i test, da aggiungere in fondo a test_src.jsx:
-// export { runEngine, applyRefills, applyAutomatic, buildForecast, recDates, recCountIn, incomeOf, migrate, buildDistribution, pastCols, percentMoves, refillDates, ymDash, todayISO, isoAt, startPlan, startMoves, refillWindow, importPlan, fileInfo, reassignFund, normState, destMoves, destOf, isSpike, mergeSync, syncStamp, syncSnap, syncEmpty, demoState, eur, eurK, exportPick, noteBook, noteHints, monthlyIncome, fundPlan, planState, planAmount, planAgenda, planAgendaAll, pauseNow, pauseLabel, planFrom, planAddPause, planDelPause, planSetOver, logDiff, withLog, logAdd, logLine, logFor, monthGot, refillNeeds, cometOf, cometDues, cometQuota, cometItems, cometInfo, cometItem, cometFund, investSummary, incomeMoves, incomeBox, incomeNow, fixIncome, avgPast, AVG_OPTS, buildMonths, MONTH_MARKS, normFund, normUi, cfgShared, ymAdd, addDays, INCOME_DAYS, LOG_MAX, isComet, isOut, incAuto, refillOn, refillCount, searchPast, SEARCH_TYPES, RES_KEY };
+// export { runEngine, applyRefills, applyAutomatic, buildForecast, recDates, recCountIn, incomeOf, migrate, pastCols, percentMoves, refillDates, ymDash, todayISO, isoAt, startPlan, startMoves, refillWindow, importPlan, fileInfo, reassignFund, normState, destMoves, destOf, isSpike, mergeSync, syncStamp, syncSnap, syncEmpty, demoState, eur, eurK, exportPick, noteBook, noteHints, monthlyIncome, fundPlan, planState, planAmount, planAgenda, planAgendaAll, pauseNow, pauseLabel, planFrom, planAddPause, planDelPause, planSetOver, logDiff, withLog, logAdd, logLine, logFor, monthGot, refillNeeds, cometOf, cometDues, cometQuota, cometItems, cometInfo, cometItem, cometFund, investSummary, incomeMoves, incomeBox, incomeNow, fixIncome, avgPast, AVG_OPTS, buildMonths, MONTH_MARKS, normFund, normUi, cfgShared, ymAdd, addDays, INCOME_DAYS, LOG_MAX, isComet, isOut, incAuto, refillOn, refillCount, searchPast, SEARCH_TYPES, RES_KEY };
 import * as S from "./test_bundle.mjs";
 let ok = 0, ko = 0;
 const t = (n, c, info) => { if (c) ok++; else { ko++; console.log("  FALLITO:", n, info ?? ""); } };
@@ -77,12 +77,13 @@ const mk = (o = {}) => ({ onboarded: true, horizon: 12, refill: { day: 1 }, inco
 { const cfg = mk({ incomes: [{ id: "i1", name: "Entrate", amount: 2000, unit: "month", every: 1, months: null, start: "2025-01-27", active: true }] });
   const txs = [{ id: "p", kind: "adj", amount: 1000, date: today, seq: 0 }, { id: "o", kind: "out", amount: 230, fundId: "f1", date: today, seq: 100 }];
   const E = S.runEngine(txs, cfg); const F = S.buildForecast(cfg, E, 6);
-  const D = S.buildDistribution(cfg, F, E, txs);
-  const now = D.cols.find((c) => c.kind === "now");
-  t("mese per mese: 6 + 1 + 6 colonne", D.cols.length === 13, D.cols.length);
-  t("mese per mese: 230/300 su Spesa", near(D.cell(now, "out", "f1"), 230) && near(D.plan("out", "f1"), 300));
-  t("mese per mese: pianificato totale", near(D.planTotInc, 2000) && near(D.planTotOut, 900), [D.planTotInc, D.planTotOut]);
-  t("mese per mese: delta sull'effettivo", near(D.totInc(now) - D.totOut(now), -230));
+  /* la tabella di prima (buildDistribution) non c'e' piu': gli stessi casi su buildMonths */
+  const D = S.buildMonths(cfg, F, E, txs);
+  const now = D.now, g = (k) => D.groups.find((x) => x.key === k);
+  t("mese per mese: senza storia, il mese in corso e 6 di Piano", D.cols.length === 7 && D.cols[0].kind === "now" && now === 0, D.cols.length);
+  t("mese per mese: 230 di 300 su Spesa", near(g("funds").rows.find((r) => r.id === "f1").cells[now].v, 230) && near(g("funds").rows.find((r) => r.id === "f1").cells[now].plan, 300));
+  t("mese per mese: pianificato totale", near(g("inc").tot[now].plan, 2000) && near(g("funds").tot[now].plan + g("stars").tot[now].plan, 900), [g("inc").tot[now], g("funds").tot[now], g("stars").tot[now]]);
+  t("mese per mese: restano liberi sull'effettivo", near(D.free[now].v, -230) && near(D.free[now].plan, 1100), D.free[now]);
 }
 /* 8. Passato: colonne e media */
 { t("passato: 26 settimane da lunedì", S.pastCols("w").length === 26 && new Date(S.pastCols("w")[25].key + "T12:00:00").getDay() === 1);
@@ -148,11 +149,12 @@ const mk = (o = {}) => ({ onboarded: true, horizon: 12, refill: { day: 1 }, inco
     { id: "av", kind: "mov", dir: "fill", fundId: "s1", amount: 100, date: today, seq: 5, tag: "start", boot: true },
     { id: "x1", kind: "mov", dir: "xfer", fromFundId: "f1", fundId: "f3", amount: 30, date: today, seq: 100 },
     { id: "x2", kind: "mov", dir: "xfer", fromFundId: "f1", fundId: "s1", amount: 20, date: today, seq: 100 }];
-  const E = S.runEngine(txs, cfg); const F = S.buildForecast(cfg, E, 6); const D = S.buildDistribution(cfg, F, E, txs);
-  const now = D.cols.find((c) => c.kind === "now"), prev = D.cols.filter((c) => c.kind === "past").pop();
-  t("mese per mese: l'avvio non è un'uscita", near(D.cell(now, "out", "s1"), 20), D.cell(now, "out", "s1"));
-  t("mese per mese: spostamenti fra Fondi a parte", near(D.cell(now, "mv", "f3"), 30) && near(D.cell(now, "mv", "f1"), -50) && D.moved.length === 2);
-  t("mese per mese: Riserva e totale a fine mese passato", near(D.res(prev), 2960) && near(D.net(prev), 2960), [D.res(prev), D.net(prev)]);
+  const E = S.runEngine(txs, cfg); const F = S.buildForecast(cfg, E, 6); const D = S.buildMonths(cfg, F, E, txs);
+  const now = D.now, prev = now - 1, cella = (k, id, i) => D.groups.find((x) => x.key === k).rows.find((r) => r.id === id).cells[i];
+  t("mese per mese: l'avvio non è messo da parte nel mese", near(cella("stars", "s1", now).v, 20), cella("stars", "s1", now).v);
+  t("mese per mese: gli spostamenti fra Fondi non sono spese", near(cella("funds", "f3", now).v, 0) && near(cella("funds", "f3", now).put, 30) && near(cella("funds", "f1", now).v, 0) && near(cella("funds", "f1", now).put, -50)
+    && near(cella("funds", "f1", prev).v, 40), [cella("funds", "f3", now), cella("funds", "f1", now)]);
+  t("mese per mese: Riserva e totale a fine mese passato", D.cols[prev].kind === "past" && near(D.res[prev], 2960) && near(D.net[prev], 2960), [D.res[prev], D.net[prev]]);
 }
 /* 14. Importare: Aggiungi con solo i movimenti (l'Unisci di prima) */
 { const cfg = mk({ incomes: [{ id: "i1", name: "Entrate mensili", amount: 2000, unit: "month", every: 1, start: "2026-01-01", active: true }] });

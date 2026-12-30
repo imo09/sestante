@@ -33,6 +33,8 @@ def ok(nome, cond, info=""):
 def topclose(pg):
     for _ in range(8):
         if not pg.locator(".ovl").count(): return
+        if pg.locator(".ovl.mpmovl").count():   # Mese per mese (tabella nuova): su schermo largo copre tutto, si chiude dalla X
+            pg.click(".mpan .mhd button[aria-label='Chiudi']"); pg.wait_for_timeout(350); continue
         pg.locator(".ovl").last.click(position={"x": 70, "y": 24}); pg.wait_for_timeout(350)
     raise SystemExit("il foglio non si chiude")
 def S(pg): return json.loads(pg.evaluate("localStorage.getItem('sestante-v15')"))
@@ -177,7 +179,7 @@ topclose(pg)
 # ---------- punto 17: eccezione di un mese, da Mese per mese ----------
 pg.click(".nb >> text=Futuro"); pg.wait_for_timeout(500)
 pg.click(".distbtn"); pg.wait_for_timeout(600)
-riga = pg.locator(".dt tr.it:has(td:text-is('Spesa alimentare'))")
+riga = pg.locator(".mt tr.it:has(th .nm:text-is('Spesa alimentare'))")   # tabella nuova del Lotto E
 celle = riga.locator("td.tap")
 ok("mese per mese: le celle future di un Fondo si toccano", celle.count() >= 6, celle.count())
 celle.nth(1).scroll_into_view_if_needed(); celle.nth(1).click(); pg.wait_for_timeout(450)
@@ -190,18 +192,18 @@ shot(pg, "10_eccezione")
 pg.locator(".sheet .ft .btn").last.click(); pg.wait_for_timeout(500); salvato(pg)
 f1 = [f for f in S(pg)["cfg"]["funds"] if f["id"] == "f1"][0]
 ok("eccezione: importo diverso salvato", f1["plan"]["over"] == {ym(2): 450}, f1.get("plan"))
-ok("mese per mese: la cella mostra l'importo ed e' segnata", "ex" in celle.nth(1).get_attribute("class") and celle.nth(1).inner_text() == "450", celle.nth(1).inner_text())
+ok("mese per mese: la cella mostra l'importo ed e' segnata", "m-over" in celle.nth(1).get_attribute("class") and celle.nth(1).inner_text().strip() == "450,00", celle.nth(1).inner_text())
 celle.nth(2).click(); pg.wait_for_timeout(450)
 pg.click(".sheet .oversh >> text=Salta questo mese"); pg.wait_for_timeout(150)
 pg.locator(".sheet .ft .btn").last.click(); pg.wait_for_timeout(500); salvato(pg)
 f1 = [f for f in S(pg)["cfg"]["funds"] if f["id"] == "f1"][0]
 ok("eccezione: salta questo mese", f1["plan"]["over"] == {ym(2): 450, ym(3): 0}, f1.get("plan"))
-ok("mese per mese: la cella saltata e' a zero", "ex" in celle.nth(2).get_attribute("class") and celle.nth(2).inner_text() == "0")
+ok("mese per mese: la cella saltata e' segnata", "m-skip" in celle.nth(2).get_attribute("class") and celle.nth(2).inner_text().strip() == "salta")
 shot(pg, "11_mese_per_mese")
 celle.nth(2).click(); pg.wait_for_timeout(450)
 pg.click(".sheet .oversh >> text=Togli l'eccezione"); pg.wait_for_timeout(500); salvato(pg)
 f1 = [f for f in S(pg)["cfg"]["funds"] if f["id"] == "f1"][0]
-ok("eccezione: togli l'eccezione", f1["plan"]["over"] == {ym(2): 450} and "ex" not in celle.nth(2).get_attribute("class"), f1.get("plan"))
+ok("eccezione: togli l'eccezione", f1["plan"]["over"] == {ym(2): 450} and "m-skip" not in celle.nth(2).get_attribute("class"), f1.get("plan"))
 topclose(pg)
 pg.click(".nb >> text=Presente"); pg.wait_for_timeout(400)
 
@@ -303,7 +305,7 @@ pg.click(".nb >> text=Futuro"); pg.wait_for_timeout(600)
 ok("futuro: la Cometa nell'elenco delle Stelle", pg.locator(".starrow.cometrow").count() == 1 and "Cometa" in pg.inner_text(".starrow.cometrow") and "prossima: Bollo auto" in pg.inner_text(".starrow.cometrow"))
 pg.locator(".starrow.cometrow").scroll_into_view_if_needed(); shot(pg, "20_futuro")
 pg.click(".distbtn"); pg.wait_for_timeout(600)
-ok("mese per mese: scadenza della Cometa segnata", pg.locator(".dt tr.it:has(td:text-is('Ricorrenze')) td.due").count() >= 1)
+ok("mese per mese: scadenza della Cometa segnata", pg.locator(".mt tr.it:has(th .nm:text-is('Ricorrenze')) td.m-due").count() >= 1)
 shot(pg, "21_mese_per_mese_cometa")
 topclose(pg)
 

@@ -457,41 +457,124 @@ input::placeholder{color:var(--ink-3); opacity:.8}
    Quattro sezioni riconoscibili: Entrate (verde), Uscite (ruggine), Delta,
    Riserva (ottone). Titoli di sezione in maiuscoletto e totali in grassetto,
    voci piu' piccole e rientrate; il mese in corso e' una colonna evidenziata. */
-.dkey{font-size:11px; font-weight:600; padding:3px 8px; border-radius:99px; background:var(--card-2); color:var(--ink-3)}
-.dkey.now{background:var(--act-weak); color:var(--act)} .dkey.plan{color:var(--ink-2)}
-.dwrap{overflow:auto; max-height:62vh; border:1px solid var(--line); border-radius:14px; background:var(--solid)}
-.dt{border-collapse:separate; border-spacing:0; font-size:11px}
-.dt th,.dt td{padding:6px 9px; white-space:nowrap; text-align:right; border-bottom:1px solid var(--line); background:var(--solid)}
-.dt thead th{position:sticky; z-index:2; background:var(--solid-2); color:var(--ink-2); font-weight:600}
-.dt tr.grp th{top:0; height:24px; padding:4px 9px; font-size:9.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3); text-align:left; border-bottom:0}
-.dt tr.grp th.now{color:var(--act); text-align:center}
-.dt tr.mon th{top:24px; font-family:'Space Mono',monospace; font-size:10.5px}
-.dt th:first-child,.dt td:first-child{position:sticky; left:0; z-index:1; text-align:left; font-family:'Space Grotesk',sans-serif;
-  max-width:132px; overflow:hidden; text-overflow:ellipsis}
-.dt thead th:first-child{z-index:3}
-.dt td:first-child,.dt th:first-child{border-left:3px solid transparent}
-.dt td.n{font-family:'Space Mono',monospace}
-.dt .now{background-image:linear-gradient(var(--act-weak),var(--act-weak)); min-width:84px}
-.dt th.now{color:var(--act)}
-.dt td.past{color:var(--ink-3)}
-.dt tr.it td{font-size:11px; color:var(--ink-2)}
-.dt tr.it td:first-child{padding-left:16px; font-size:12px; font-weight:500}
-.dt tr.it td.past{color:var(--ink-3)}
-.dt tr.sh td{font-size:12px; font-weight:700; color:var(--ink); padding-top:8px; padding-bottom:8px}
-.dt tr.sh td:first-child{font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; border-left:3px solid var(--sc)}
-.dt tr.sh.in{--sc:var(--pos)} .dt tr.sh.out{--sc:var(--neg)} .dt tr.sh.dl{--sc:var(--ink-3)} .dt tr.sh.rs{--sc:var(--ottone)} .dt tr.sh.tt{--sc:var(--ink)}
-.dt tr.sh.tt td{background-color:var(--solid-2)}
-.dt tr.it.mv td{font-style:italic}
-.dt tr.sh.in td{background-color:color-mix(in srgb, var(--pos) 11%, var(--solid))}
-.dt tr.sh.out td{background-color:color-mix(in srgb, var(--neg) 10%, var(--solid))}
-.dt tr.sh.dl td{background-color:var(--solid-2)}
-.dt tr.sh.rs td{background-color:color-mix(in srgb, var(--ottone) 16%, var(--solid))}
-.dt tr.sh td.neg{color:var(--neg)}
-.dt tr.sg td{font-size:9.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3); padding:8px 9px 3px 16px; border-bottom:0; font-weight:600}
-.dt tr.gap td{height:8px; padding:0; border-bottom:0}
-.dt .pg{display:block} .dt .pg b{font-weight:700; color:var(--ink)} .dt .pg i{font-style:normal; color:var(--ink-3)}
-.dt .pb{display:block; height:2px; border-radius:99px; background:var(--line); margin-top:3px; overflow:hidden}
-.dt .pb i{display:block; height:100%; border-radius:99px}
+/* ---------- Mese per mese (1.11): tabella che scorre, prima colonna ferma ---------- */
+.mpmsheet{height:96%; max-height:96%; overflow:hidden}
+.mpm{--cell:#fff; --c0:118px; --cw:80px; flex:1; min-height:0; display:flex; flex-direction:column; gap:14px}
+.night .mpm{--cell:var(--solid)}
+.mpan,.mside{min-width:0; min-height:0; display:flex; flex-direction:column}
+.mpan{flex:1}
+.mhd{display:flex; align-items:center; gap:8px; flex:none; padding:14px 8px 8px 16px; position:relative}
+.mpmsheet .mpan>.mhd::before{content:""; position:absolute; top:7px; left:50%; width:40px; height:4px; border-radius:99px; background:var(--line-2); transform:translateX(-50%)}
+.mhd h3{margin:0; font-size:17px; font-weight:700; letter-spacing:-.01em; white-space:nowrap}
+.mhd .pi{width:28px; height:28px; border-radius:9px; display:grid; place-items:center; background:var(--ink); color:var(--paper); flex:none}
+.night .mhd .pi{background:var(--ottone); color:var(--inchiostro)}
+.mhd .msub{display:none; font-size:12px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+.mhd .mhz{display:flex; align-items:center; gap:6px; flex:none; font-size:11.5px; color:var(--ink-2)}
+.mpm:not(.full) .mhd{flex-wrap:wrap; padding-bottom:4px}
+.mpm:not(.full) .mhd .mhz{order:9; width:100%; padding:2px 0 4px}
+.mpm:not(.full) .mlg{font-size:11px; gap:5px 12px; padding-top:7px}
+.mpm:not(.full) .mlg .mtip,.mpm:not(.full) .mlg .grow{display:none}
+.mhd .icobtn{flex:none}
+.mwrap{flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 10px 4px 0; scrollbar-width:thin; position:relative}
+.mt{border-collapse:separate; border-spacing:0; min-width:100%}
+.mt th,.mt td{padding:0 6px; height:34px; text-align:right; font-size:11.5px; white-space:nowrap; font-weight:400}
+.mt td{min-width:var(--cw)}
+.mt td.num{letter-spacing:-.035em}
+.mt td.now,.mt th.now{min-width:92px}
+.mt tr>th:first-child{position:sticky; left:0; z-index:2; width:var(--c0); min-width:var(--c0); max-width:var(--c0); text-align:left; font-weight:500; font-size:12.5px; padding-left:12px}
+.mwrap.scrolled .mt tr>th:first-child{box-shadow:7px 0 9px -7px rgba(14,29,42,.28)}
+.mt .mh th{position:sticky; top:0; z-index:3; height:44px; background:var(--paper); font-size:12px; font-weight:700; vertical-align:middle; font-family:'Space Mono',monospace; letter-spacing:-.02em}
+.night .mt .mh th{background:#0F2130}
+.mt .mh th.c0{z-index:5; padding-left:8px; font-family:'Space Grotesk',sans-serif}
+.mt .mh th small{display:block; font-family:'Space Grotesk',sans-serif; font-weight:400; font-size:10px; color:var(--ink-2); letter-spacing:0}
+.mt .mh th.past{color:var(--ink-2)}
+.mt .mh th.now{background:color-mix(in srgb, var(--ottone) 30%, var(--paper)); border-radius:10px 10px 0 0}
+.night .mt .mh th.now{background:color-mix(in srgb, var(--ottone) 26%, #0F2130)}
+.mt .prec{display:inline-flex; align-items:center; gap:3px; height:28px; padding:0 8px 0 5px; border-radius:9px; border:1px solid var(--line-2); font-size:11px; font-weight:600; color:var(--ink-2); white-space:nowrap; max-width:100%; overflow:hidden}
+.mt .gap td{height:9px; min-width:0; padding:0}
+.mt .grp th,.mt .grp td{height:38px; font-weight:700; font-size:12px; background:var(--gb)}
+.mt .grp th{padding:0 0 0 4px!important; border-radius:11px 0 0 0}
+.mt .grp td:last-child{border-radius:0 11px 0 0}
+.mt .g.shut .grp th{border-radius:11px 0 0 11px} .mt .g.shut .grp td:last-child{border-radius:0 11px 11px 0}
+.mt .grp th button{display:flex; align-items:center; gap:5px; width:100%; height:38px; padding:0 4px; font-size:13px; font-weight:700; text-align:left; border-radius:10px; white-space:nowrap}
+.mt .grp th button small{font-weight:500; font-size:11px; color:var(--ink-2); margin-left:2px}
+.mt .grp .chev{flex:none; transition:transform .2s ease}
+.mt .g.shut .grp .chev{transform:rotate(-90deg)}
+.mt .g-inc{--gb:color-mix(in srgb, var(--pos) 17%, var(--cell))}
+.mt .g-funds{--gb:color-mix(in srgb, var(--ink) 10%, var(--cell))}
+.mt .g-stars{--gb:color-mix(in srgb, var(--ottone) 30%, var(--cell))}
+.mt .g-invest{--gb:color-mix(in srgb, #9A8FC4 26%, var(--cell))}
+.mt .it th,.mt .it td{background:var(--cell); border-bottom:1px solid var(--line)}
+.mt .it th{padding-left:14px!important; color:var(--ink)}
+.mt .it th .nm{display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:middle}
+.mt .it th .tag{display:none}
+.mt .it.off th .nm{color:var(--ink-3)}
+.mt .it.last th{border-radius:0 0 0 11px} .mt .it.last td:last-child{border-radius:0 0 11px 0}
+.mt .it.last th,.mt .it.last td{border-bottom:0}
+.mt td.past{color:var(--ink-2)}
+.mt td.now{box-shadow:inset 2px 0 0 var(--act-line), inset -2px 0 0 var(--act-line)}
+.mt td.now b{display:block; font-size:12px; line-height:1.15; font-weight:700}
+.mt td.now small{display:block; font-family:'Space Grotesk',sans-serif; font-size:9.5px; color:var(--ink-2); letter-spacing:0; line-height:1.1}
+.mt td.tap{cursor:pointer}
+.mt td.tap:hover,.mt td.tap:focus-visible{box-shadow:inset 0 0 0 1.5px var(--act-line); outline:none}
+.mk{display:inline-grid; place-items:center; width:15px; height:15px; border-radius:5px; margin-right:4px; vertical-align:-3px; flex:none; color:#fff; background:var(--ink-3)}
+.mk i{display:block; width:5px; height:5px; border-radius:50%; background:var(--inchiostro)}
+.mk-pause,.mk-skip{background:var(--inchiostro)} .night .mk-pause,.night .mk-skip{background:#41576A}
+.mk-over{background:var(--ottone)}
+.mk-done{background:#2F9184}
+.mk-due{background:#3E6F99}
+.mk-from{background:var(--acciaio)}
+.mt .it td.m-pause,.mt .it td.m-skip,.mt .it td.m-from{color:var(--ink-2); font-family:'Space Grotesk',sans-serif; letter-spacing:0;
+  background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 9%, var(--cell)) 0 5px, var(--cell) 5px 10px)}
+.mt .it td.m-over{background:color-mix(in srgb, var(--ottone) 36%, var(--cell)); font-weight:700}
+.mt .it td.m-due{background:color-mix(in srgb, #6E9DC4 26%, var(--cell))}
+.mt .tot th,.mt .tot td{height:46px; font-weight:700; font-size:12.5px}
+.mt .tot th small{display:block; font-weight:400; font-size:10px; opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mt .tot th{border-radius:11px 0 0 11px} .mt .tot td:last-child{border-radius:0 11px 11px 0}
+.mt .tot.dl th,.mt .tot.dl td{background:var(--cell); color:var(--pos); border-top:2px solid #2F9184; border-bottom:2px solid #2F9184}
+.mt .tot.dl th{border-left:2px solid #2F9184; color:var(--ink); padding-left:10px}
+.mt .tot.dl td:last-child{border-right:2px solid #2F9184}
+.mt .tot.dl td.past{color:var(--ink-2)} .mt .tot.dl td.neg{color:var(--neg)}
+.mt .tot.rs th,.mt .tot.rs td{background:#0E1D2A; color:#E9EDEC}
+.mt .tot.rs td{font-size:11.5px}
+.mt .tot.rs td.past{color:rgba(233,237,236,.78)}
+.mt .tot.rs td.now{box-shadow:none; background:#22384A}
+.mt .tot.rs td.neg{color:#F0A79C}
+.night .mt .tot.rs th,.night .mt .tot.rs td{background:#E9EDEC; color:#0E1D2A}
+.night .mt .tot.rs td.past{color:#41576A} .night .mt .tot.rs td.now{background:#fff} .night .mt .tot.rs td.neg{color:#B4544A}
+.mlg{display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; padding:9px 16px calc(11px + env(safe-area-inset-bottom)); font-size:11.5px; color:var(--ink-2); border-top:1px solid var(--line); flex:none}
+.mlg span{display:inline-flex; align-items:center; white-space:nowrap}
+.mlg .mk{margin-right:6px}
+.mlg .mtip{color:var(--ink-3)}
+/* schermo largo: tutta la larghezza, con "In programma" e la Storia a fianco */
+.ovl.mpmovl.wide{position:fixed; inset:0; z-index:60; align-items:stretch; padding:18px 24px 22px}
+.mpmovl.wide .mpmsheet{height:100%; max-height:none; background:none; box-shadow:none; border-radius:0; overflow:visible; animation:fade .2s ease both}
+.mpmovl.wide .mpan>.mhd::before{display:none}
+.mpm.full{--c0:170px; --cw:86px; display:grid; grid-template-columns:minmax(0,1fr) 272px}
+.mpm.full .mpan,.mpm.full .mside{background:var(--card); border:1px solid var(--line); border-radius:22px; overflow:hidden;
+  box-shadow:0 1px 2px rgba(14,29,42,.05), 0 14px 34px -22px rgba(14,29,42,.4)}
+.night .mpm.full .mpan,.night .mpm.full .mside{background:#0F2130}
+.mpm.full .mhd{height:52px; padding:0 8px 0 14px; border-bottom:1px solid var(--line)}
+.mpm.full .mhd .msub{display:block}
+.mpm.full .mt .mh th{background:var(--card)}
+.night .mpm.full .mt .mh th{background:#0F2130}
+.mpm.full .mt .mh th.now{background:color-mix(in srgb, var(--ottone) 30%, var(--card))}
+.mpm.full .mwrap{margin:2px 0 0 10px; padding:0 10px 6px 0}
+.mpm.full .mt .it th{padding-left:29px!important}
+.mpm.full .mt .it th .tag{display:inline-flex; margin-left:6px; vertical-align:middle}
+.mpm.full .mt .grp th{padding-left:6px!important}
+.msb{flex:1; min-height:0; overflow-y:auto; padding:12px 14px 14px; display:flex; flex-direction:column; gap:8px}
+.msb>*{flex-shrink:0}
+.msb .ev{display:flex; flex-direction:column; gap:1px; padding:9px 11px; border-radius:12px; background:var(--card-2); font-size:12.5px}
+.msb .evn{align-self:flex-start; font-size:11px; color:var(--ink-2); font-weight:600; text-align:left}
+.msb .evn:hover{color:var(--act)}
+.msb .ev .agenda{background:none; border:0; box-shadow:none; padding:0!important; border-radius:0}
+.msb .ev .agenda .ag{padding:5px 0; font-size:12.5px; gap:8px}
+.msb .ev .agenda .ag .icobtn{width:24px; height:24px; margin:-2px -4px -2px 0}
+.msb h4{display:flex; align-items:center; gap:6px; margin:10px 0 0; font-size:14px; font-weight:700}
+.msb h4 small{font-size:11.5px; font-weight:400; color:var(--ink-2); margin-left:2px}
+.msb .ev.st{background:none; padding:6px 2px; border-bottom:1px solid var(--line); border-radius:0; font-size:12px; line-height:1.35}
+@media (min-width:600px) and (max-width:1099px){ .mpm{--c0:136px} }
 
 /* ---------- avvio guidato ---------- */
 .ob{position:absolute; inset:0; z-index:100; background:var(--paper); display:flex; flex-direction:column}
@@ -603,10 +686,6 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 @container (max-width:345px){.plancard .free .lg{display:none}}
 @container (max-width:312px){.plancard.closed .hintb{display:none}}
 .plancard .free .lg{font-style:normal}
-.dt td.tap{cursor:pointer}
-.dt td.tap:hover{box-shadow:inset 0 0 0 1px var(--act-line)}
-.dt td.ex{color:var(--act); font-weight:700}
-.dt td.due::after{content:""; display:inline-block; width:5px; height:5px; border-radius:50%; background:#9A8FC4; margin-left:4px; vertical-align:middle}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}}
 `;
 
@@ -4563,62 +4642,8 @@ const TxSheet = ({ t, cfg, act, onDelete, onAlloc, onFix, onClose }) => {
   );
 };
 
-/* ================ DISTRIBUZIONE MENSILE ================================
-   Sei mesi di consuntivo, il mese in corso, poi i mesi di Piano. Nel mese
-   in corso ogni voce dice effettivo su pianificato (230/250: spesi 230 dei
-   250 assegnati), e il Delta si calcola solo sull'effettivo. */
-const PAST_N = 6;
+/* ultimo giorno del mese */
 const monthEnd = (ym) => `${ym}-${p2(daysInMonth(+ym.slice(0, 4), +ym.slice(5, 7) - 1))}`;
-const buildDistribution = (cfg, F, E, txs) => {
-  const past = Array.from({ length: PAST_N }, (_, i) => ymAt(i - PAST_N));
-  const now = ymAt(0);
-  const hist = {};
-  const isStar = (id) => { const x = cfg.funds.find((g) => g.id === id); return !!x && (!!x.star || isComet(x)); };
-  [...past, now].forEach((ym) => { hist[ym] = { inc: {}, out: {}, mv: {}, tot: { inc: 0, out: 0 } }; });
-  const addOut = (h, id, v) => { h.out[id] = r2((h.out[id] || 0) + v); h.tot.out = r2(h.tot.out + v); };
-  txs.forEach((t) => {
-    const h = hist[ymOf(t.date)]; if (!h) return;
-    if (t.kind === "in") { const k = t.incomeId || "_"; h.inc[k] = r2((h.inc[k] || 0) + t.amount); h.tot.inc = r2(h.tot.inc + t.amount); }
-    else if (t.kind === "out") addOut(h, t.fundId || RES_KEY, t.amount);
-    else if (t.kind === "mov" && t.dir === "fill") { if (isStar(t.fundId) && !t.boot) addOut(h, t.fundId, t.amount); }
-    else if (t.kind === "mov" && t.dir === "empty") { if (isStar(t.fundId)) addOut(h, t.fundId, -t.amount); }
-    else if (t.kind === "mov" && t.dir === "xfer") {
-      /* verso o da una Stella: e' messo da parte (o ripreso) nel mese.
-         Fra due Fondi: va nella riga a parte, fuori dai totali. */
-      if (isStar(t.fundId)) addOut(h, t.fundId, t.amount); else h.mv[t.fundId] = r2((h.mv[t.fundId] || 0) + t.amount);
-      if (isStar(t.fromFundId)) addOut(h, t.fromFundId, -t.amount); else h.mv[t.fromFundId] = r2((h.mv[t.fromFundId] || 0) - t.amount);
-    }
-  });
-  /* Riserva e totale a fine mese, ricostruiti dal registro */
-  const endBal = {};
-  past.forEach((ym) => { const lim = monthEnd(ym); const R = runEngine(txs.filter((t) => t.date <= lim), cfg); endBal[ym] = { res: R.res, net: R.netWorth }; });
-  endBal[now] = { res: E.res, net: E.netWorth };
-  const cols = [
-    ...past.map((ym) => ({ ym, kind: "past", label: ymDash(ym) })),
-    { ym: now, kind: "now", label: ymDash(now) },
-    ...F.months.slice(1).map((m) => ({ ym: m.ym, kind: "plan", label: ymDash(m.ym), m })),
-  ];
-  const incomes = cfg.incomes.map((l) => ({ id: l.id, name: l.name }));
-  if (Object.values(hist).some((h) => h.inc._)) incomes.push({ id: "_", name: "Entrate extra" });
-  const funds = F.act.filter((f) => !f.star && !isComet(f)), stars = F.act.filter((f) => f.star || isComet(f));
-  if (Object.values(hist).some((h) => h.out[RES_KEY])) funds.push({ id: RES_KEY, name: "Dalla Riserva" });
-  const moved = cfg.funds.filter((f) => !f.star && Object.values(hist).some((h) => Math.abs(h.mv[f.id] || 0) > 0.005));
-  const planNow = { inc: incomeByAt(cfg, now), out: {} };
-  F.act.forEach((f) => { planNow.out[f.id] = F.monthly(f, now); });
-  const planTotInc = incomeOf(cfg, now);
-  const planTotOut = r2(Object.values(planNow.out).reduce((s, v) => s + v, 0));
-  const cell = (c, kind, id) => {
-    if (c.kind === "plan") return kind === "inc" ? (c.m.incBy[id] || 0) : kind === "mv" ? null : (c.m.add[id] || 0);
-    const h = hist[c.ym];
-    return kind === "inc" ? (h.inc[id] || 0) : kind === "mv" ? (h.mv[id] || 0) : (h.out[id] || 0);
-  };
-  const plan = (kind, id) => (kind === "inc" ? (id === "_" ? 0 : planNow.inc[id] || 0) : planNow.out[id] || 0);
-  const totInc = (c) => (c.kind === "plan" ? c.m.inc : hist[c.ym].tot.inc);
-  const totOut = (c) => (c.kind === "plan" ? r2(Object.values(c.m.add).reduce((s, v) => s + v, 0)) : hist[c.ym].tot.out);
-  const res = (c) => (c.kind === "plan" ? c.m.res : endBal[c.ym].res);
-  const net = (c) => (c.kind === "plan" ? c.m.net : endBal[c.ym].net);
-  return { cols, incomes, funds, stars, moved, cell, plan, planTotInc, planTotOut, totInc, totOut, res, net };
-};
 /* ===================== MESE PER MESE (1.11) =============================
    I dati della tabella, senza disegnarla. Colonne: i mesi passati che hanno
    movimenti (kind "past", effettivo), il mese in corso ("now", effettivo e
@@ -4725,105 +4750,215 @@ function buildMonths(cfg, F, E, txs, opt) {
     agenda: planAgendaAll(cfg) };
 }
 const DASH = "-";
-const cellNum = (v) => (v == null ? DASH : Math.abs(v) < 0.005 ? DASH : eurK(v));
-/* cella del mese in corso: effettivo / pianificato, con una barra sottile */
-const NowCell = ({ eff, plan, tone }) => {
-  if (!plan && !eff) return <td className="n now">{DASH}</td>;
-  const p = plan > 0 ? clamp(eff / plan, 0, 1) : 1;
-  const over = plan > 0 && eff > plan + 0.005;
-  return (
-    <td className="n now">
-      <span className="pg"><b>{eurK(eff)}</b><i>/{plan > 0 ? eurK(plan) : DASH}</i></span>
-      <span className="pb"><i style={{ width: (p * 100) + "%", background: over && tone === "out" ? "var(--neg)" : tone === "in" ? "var(--pos)" : "var(--act)" }} /></span>
-    </td>
-  );
+/* ============ MESE PER MESE: la tabella (1.11, sezione 7) ===============
+   Disegna i dati di buildMonths. La tabella scorre in orizzontale con la
+   prima colonna ferma: a sinistra i mesi passati (effettivo), poi il mese
+   in corso (effettivo su pianificato), poi il Piano; all'apertura e'
+   centrata sul mese in corso. Quattro blocchi richiudibili (Entrate, Ai
+   Fondi, Alle Stelle, Investimenti) con il totale in testa, poi "Restano
+   liberi" e "Riserva a fine mese". Una cella futura di un Fondo o di una
+   Stella si tocca: salta, importo diverso, togli l'eccezione (OverSheet).
+   MonthsPanel e' il contenuto, senza cornice: con la prop full prende
+   tutta la larghezza e mette a fianco "In programma" e la Storia (cosi' lo
+   apre DistSheet da 1.100 px in su, e cosi' lo puo' aprire la plancia). */
+const MPM_WIDE = "(min-width:1100px)";
+const MARK_ORDER = ["pause", "skip", "over", "from", "done", "due"];
+const MARK_ICON = { pause: Pause, skip: X, from: CalendarClock, done: Check, due: Repeat };
+const MARK_WORD = { pause: "pausa", skip: "salta" };
+const MonthMark = ({ k }) => { const I = MARK_ICON[k];
+  return <span className={"mk mk-" + k} aria-hidden="true">{I ? <I size={10} strokeWidth={2.8} /> : <i />}</span>; };
+const mEur = (v) => (v == null || Math.abs(v) < 0.005 ? DASH : eur(v));
+/* vero se lo schermo risponde alla regola (larghezza della plancia) */
+const useMedia = (q) => {
+  const get = () => { try { return !!window.matchMedia(q).matches; } catch (e) { return false; } };
+  const [on, setOn] = useState(get);
+  useEffect(() => {
+    let m; try { m = window.matchMedia(q); } catch (e) { return undefined; }
+    const f = () => setOn(!!m.matches);
+    f();
+    if (m.addEventListener) m.addEventListener("change", f); else if (m.addListener) m.addListener(f);
+    return () => { if (m.removeEventListener) m.removeEventListener("change", f); else if (m.removeListener) m.removeListener(f); };
+  }, [q]);
+  return on;
 };
-const DistSheet = ({ cfg, F, E, txs, open, onClose }) => {
-  const D = useMemo(() => buildDistribution(cfg, F, E, txs), [cfg, F, E, txs]);
-  const wrapRef = useRef(null);
-  useEffect(() => { const w = wrapRef.current; if (!w) return; const now = w.querySelector("th.now"); if (now) { const first = w.querySelector("tr.mon th"); w.scrollLeft = Math.max(0, now.offsetLeft - (first ? first.offsetWidth : 130) - 64); } }, []);
-  const nPast = D.cols.filter((c) => c.kind === "past").length, nPlan = D.cols.filter((c) => c.kind === "plan").length;
-  /* una cella futura di un Fondo o di una Stella si tocca: salta, importo diverso, togli l'eccezione */
-  const Item = ({ name, kind, id }) => (
-    <tr className="it"><td>{name}</td>{D.cols.map((c) => {
-      if (c.kind === "now") return <NowCell key={c.ym} eff={D.cell(c, kind, id)} plan={D.plan(kind, id)} tone={kind === "inc" ? "in" : "out"} />;
-      const tap = !!open && c.kind === "plan" && kind === "out" && id !== RES_KEY;
-      const st = tap && c.m.st ? c.m.st[id] : null, due = tap && c.m.due && c.m.due[id] && c.m.due[id].length ? c.m.due[id] : null;
-      return <td key={c.ym} className={"n " + c.kind + (tap ? " tap" : "") + (st ? " ex" : "") + (due ? " due" : "")}
-        title={[st ? MONTH_MARKS[st === "before" ? "from" : st] : "", due ? "Scadenza: " + due.map((d) => `${d.name} ${eur(d.amount)}`).join(", ") : ""].filter(Boolean).join(" - ") || undefined}
-        onClick={tap ? () => open({ type: "over", id, ym: c.ym }) : undefined}>{st && Math.abs(D.cell(c, kind, id)) < 0.005 ? "0" : cellNum(D.cell(c, kind, id))}</td>;
-    })}</tr>
-  );
-  const Head = ({ cls, label, fn, planTot, tone }) => (
-    <tr className={"sh " + cls}><td>{label}</td>{D.cols.map((c) => c.kind === "now" && planTot != null
-      ? <NowCell key={c.ym} eff={fn(c)} plan={planTot} tone={tone} />
-      : (() => { const v = fn(c); return <td key={c.ym} className={"n " + c.kind + (v != null && v < -0.005 ? " neg" : "")}>{cellNum(v)}</td>; })())}</tr>
-  );
-  const Sub = ({ label }) => <tr className="sg"><td>{label}</td>{D.cols.map((c) => <td key={c.ym} className={c.kind} />)}</tr>;
-  const Gap = () => <tr className="gap"><td />{D.cols.map((c) => <td key={c.ym} className={c.kind} />)}</tr>;
+/* dove si era arrivati scorrendo: serve tornando dal foglio di una cella */
+let MPM_MEM = null;
+const MONTH_GROUP_KEY = { inc: "mInc", funds: "mFunds", stars: "mStars", invest: "mInvest" };
+/* scadenze e traguardi che cadono nei mesi del Piano, per "In programma" */
+const monthEvents = (D) => {
+  const out = [];
+  D.groups.forEach((g) => { if (g.key === "inc") return; g.rows.forEach((r) => {
+    const items = [];
+    let done = false;
+    r.cells.forEach((c, i) => {
+      const col = D.cols[i]; if (col.kind === "past") return;
+      if (c.due && c.due.length) c.due.forEach((d) => items.push({ kind: "due", ym: col.ym, text: `${col.label}: ${d.name} ${eur(d.amount)}${d.auto === false ? ", a mano" : ", esce da sola"}` }));
+      if (c.marks.includes("done") && !done) { done = true; if (col.kind === "plan") items.push({ kind: "done", ym: col.ym, text: `${col.label}: traguardo raggiunto` }); }
+    });
+    if (items.length) out.push({ f: r.f, items });
+  }); });
+  return out;
+};
+/* una cella di una voce: passato, mese in corso (effettivo su pianificato), Piano */
+const MonthCell = ({ row, c, col, g, onTap }) => {
+  const marks = MARK_ORDER.filter((k) => c.marks.includes(k));
+  const cls = col.kind + " num" + (marks.length ? " m-" + marks[0] : "");
+  if (col.kind === "past") return <td className={cls}>{mEur(c.v)}</td>;
+  if (col.kind === "now") return (
+    <td className={cls} title={c.note || undefined}>
+      <b>{marks.slice(0, 1).map((k) => <MonthMark key={k} k={k} />)}{mEur(c.v)}</b>
+      {c.plan != null && c.plan > 0.005 && <small>di {eur(c.plan)}</small>}
+    </td>);
+  const tap = g !== "inc" && !!row.f && row.live && !!onTap;
+  const txt = MARK_WORD[marks[0]] || mEur(c.v);
+  return (
+    <td className={cls + (tap ? " tap" : "")} title={c.note || undefined}
+      {...(tap ? { role: "button", tabIndex: 0, "aria-label": `${row.name}, ${col.label}: ${txt}${c.note ? " - " + c.note : ""}`,
+        onClick: () => onTap(row, col), onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(row, col); } } } : {})}>
+      {marks.slice(0, 2).map((k) => <MonthMark key={k} k={k} />)}{txt}
+    </td>);
+};
+/* una cella di totale: di blocco, oppure (neg) di "Restano liberi" */
+const MonthTot = ({ x, col, neg }) => {
+  const bad = neg && x.v < -0.005;
+  if (col.kind === "now") return <td className={"now num" + (bad ? " neg" : "")}><b>{mEur(x.v)}</b>{x.plan != null && <small>{neg ? "piano " : "di "}{eur(x.plan)}</small>}</td>;
+  return <td className={col.kind + " num" + (bad ? " neg" : "")}>{mEur(x.v)}</td>;
+};
+const MonthsPanel = ({ cfg, F, E, txs, act, open, onClose, full }) => {
+  const D = useMemo(() => buildMonths(cfg, F, E, txs), [cfg, F, E, txs]);
+  const events = useMemo(() => monthEvents(D), [D]);
+  const storia = useMemo(() => logFor(cfg), [cfg]);
+  const [logN, setLogN] = useState(12);
+  const cl = cfg.collapsed || {};
+  const wrap = useRef(null);
+  const [edge, setEdge] = useState({ l: false, off: false });
+  const nowLeft = () => { const w = wrap.current; if (!w) return 0;
+    const th = w.querySelector("th.now"), c0 = w.querySelector("th.c0"); if (!th || !c0) return 0;
+    const fw = c0.offsetWidth;
+    return Math.max(0, Math.round(th.offsetLeft - fw - (w.clientWidth - fw - th.offsetWidth) / 2)); };
+  const look = useCallback(() => { const w = wrap.current; if (!w) return;
+    MPM_MEM = { left: w.scrollLeft, top: w.scrollTop };
+    const l = w.scrollLeft > 2, off = Math.abs(w.scrollLeft - nowLeft()) > 60;
+    setEdge((e) => (e.l === l && e.off === off ? e : { l, off })); }, []);
+  /* all'apertura: centrata sul mese in corso, oppure dove si era rimasti */
+  useEffect(() => { const w = wrap.current; if (!w) return;
+    if (MPM_MEM) { w.scrollLeft = MPM_MEM.left; w.scrollTop = MPM_MEM.top; } else w.scrollLeft = nowLeft();
+    look(); }, [look]);
+  const go = (left) => { const w = wrap.current; if (!w) return;
+    if (w.scrollTo) { try { w.scrollTo({ left, behavior: "smooth" }); return; } catch (e) { /* vecchi browser */ } }
+    w.scrollLeft = left; };
+  const back = () => { const w = wrap.current; if (!w) return; const c0 = w.querySelector("th.c0");
+    go(Math.max(0, w.scrollLeft - Math.max(120, (w.clientWidth - (c0 ? c0.offsetWidth : 0)) * .8))); };
+  const hasPast = D.now > 0;
+  const tapCell = (row, col) => open && open({ type: "over", id: row.id, ym: col.ym });
   /* CSV per Excel italiano: Sezione, Voce, un mese per colonna; per il mese
      in corso due colonne, effettivo e pianificato. Niente righe di titolo. */
   const csv = () => {
     const head = ["Sezione", "Voce"];
-    D.cols.forEach((c) => { if (c.kind === "now") head.push(c.label + " effettivo", c.label + " pianificato"); else head.push(c.label + (c.kind === "past" ? " consuntivo" : " piano")); });
+    D.cols.forEach((c) => { if (c.kind === "now") head.push(c.label + " effettivo", c.label + " pianificato"); else head.push(c.label + " " + c.sub); });
     const rows = [head.map(csvEsc).join(";")];
-    const line = (sec, name, fn, pl) => rows.push([csvEsc(sec), csvEsc(name), ...D.cols.flatMap((c) => {
-      const v = fn(c); const a2 = v == null ? "" : csvNum(v);
-      return c.kind === "now" ? [a2, pl == null ? "" : csvNum(pl)] : [a2];
-    })].join(";"));
-    line("Entrate", "Totale entrate", D.totInc, D.planTotInc);
-    D.incomes.forEach((l) => line("Entrate", l.name, (c) => D.cell(c, "inc", l.id), D.plan("inc", l.id)));
-    line("Uscite", "Totale uscite", D.totOut, D.planTotOut);
-    D.funds.forEach((f) => line("Uscite - Fondi", f.name, (c) => D.cell(c, "out", f.id), D.plan("out", f.id)));
-    D.stars.forEach((f) => line("Uscite - Stelle", f.name, (c) => D.cell(c, "out", f.id), D.plan("out", f.id)));
-    line("Delta", "Entrate meno uscite", (c) => r2(D.totInc(c) - D.totOut(c)), r2(D.planTotInc - D.planTotOut));
-    line("Riserva", "Riserva a fine mese", D.res, null);
-    line("In tutto", "Riserva più Fondi", D.net, null);
-    D.moved.forEach((f) => line("Spostamenti fra Fondi (fuori dai totali)", f.name, (c) => D.cell(c, "mv", f.id), null));
+    const n = (v) => (v == null ? "" : csvNum(v));
+    const line = (sec, name, cells) => rows.push([csvEsc(sec), csvEsc(name), ...D.cols.flatMap((c, i) => (c.kind === "now" ? [n(cells[i].v), n(cells[i].plan)] : [n(cells[i].v)]))].join(";"));
+    D.groups.forEach((g) => { line(g.title, "Totale", g.tot); g.rows.forEach((r) => line(g.title, r.name, r.cells)); });
+    line("Restano liberi", "Entrate meno assegnazioni", D.free);
+    line("Riserva", "Riserva a fine mese", D.res.map((v) => ({ v, plan: null })));
+    line("In tutto", "Riserva più Fondi", D.net.map((v) => ({ v, plan: null })));
     dlFile("sestante-mese-per-mese-" + todayISO() + ".csv", "\uFEFF" + rows.join("\r\n"), "text/csv;charset=utf-8");
   };
+  const agendaOff = (f) => (x) => (x.kind === "pause" ? act.removePause(f.id, x.from) : x.kind === "from" ? act.setPlanFrom(f.id, null) : act.setOver(f.id, x.ym, null));
+  const span = D.cols.length + 1;
   return (
-    <Sheet onClose={onClose} title="Mese per mese" tall
-      right={<div className="row" style={{ gap: 2, marginTop: 12 }}>
-        <Hint to="futuro">Mesi passati: solo l'effettivo. Mese in corso: effettivo su pianificato. Poi il Piano.</Hint>
-        <button className="icobtn" aria-label="Esporta CSV" onClick={csv}><FileSpreadsheet size={17} /></button></div>}>
-      <div className="bd" style={{ gap: 10 }}>
-        <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-          <span className="dkey past">consuntivo</span><span className="dkey now">in corso: effettivo/pianificato</span><span className="dkey plan">piano</span>
-        </div>
-        <div className="t-xs faint">Tocca una cella del Piano di un Fondo o di una Stella per saltare quel mese o dargli un importo diverso. In ottone i mesi con pausa o eccezione{F.comet ? "; il punto segna una scadenza della Cometa" : ""}.</div>
-        <div className="dwrap" ref={wrapRef}>
-          <table className="dt">
+    <div className={"mpm" + (full ? " full" : "")}>
+      <section className="mpan">
+        <header className="mhd">
+          <span className="pi"><Table2 size={15} /></span>
+          <h3>Mese per mese</h3>
+          <small className="msub">scorri a sinistra per i mesi passati, a destra per il Piano</small>
+          <div className="grow" />
+          {act && <div className="mhz"><span>Piano per</span><Pills value={F.H} onChange={(h) => act.setHorizon(h)} items={HORIZONS.map((h) => [h, String(h)])} /><span>mesi</span></div>}
+          <Hint to="futuro">Mesi passati: l'effettivo. Mese in corso: effettivo su pianificato. Poi il Piano, per i mesi scelti qui accanto. Tocca una cella futura di un Fondo o di una Stella per saltare quel mese o dargli un importo diverso.</Hint>
+          <button className="icobtn" aria-label="Esporta CSV" onClick={csv}><FileSpreadsheet size={17} /></button>
+          {onClose && <button className="icobtn" aria-label="Chiudi" onClick={onClose}><X size={18} /></button>}
+        </header>
+        <div className={"mwrap" + (edge.l ? " scrolled" : "")} ref={wrap} onScroll={look}>
+          <table className="mt">
             <thead>
-              <tr className="grp"><th />{nPast > 0 && <th colSpan={nPast} className="past">Consuntivo</th>}<th className="now">In corso</th>{nPlan > 0 && <th colSpan={nPlan} className="plan">Piano</th>}</tr>
-              <tr className="mon"><th>Voce</th>{D.cols.map((c) => <th key={c.ym} className={c.kind}>{c.label}</th>)}</tr>
+              <tr className="mh">
+                <th className="c0">
+                  {edge.off ? <button className="prec" onClick={() => go(nowLeft())}><Anchor size={12} /><span>al mese in corso</span></button>
+                    : hasPast ? <button className="prec" onClick={back}><ChevronLeft size={13} /><span>mesi prima</span></button> : null}
+                </th>
+                {D.cols.map((c) => <th key={c.ym} className={c.kind} scope="col">{c.label}<small>{c.sub}</small></th>)}
+              </tr>
             </thead>
-            <tbody>
-              <Head cls="in" label="Entrate" fn={D.totInc} planTot={D.planTotInc} tone="in" />
-              {D.incomes.map((l) => <Item key={l.id} name={l.name} kind="inc" id={l.id} />)}
-              <Gap />
-              <Head cls="out" label="Uscite" fn={D.totOut} planTot={D.planTotOut} tone="out" />
-              {D.funds.length > 0 && <Sub label="Fondi" />}
-              {D.funds.map((f) => <Item key={f.id} name={f.name} kind="out" id={f.id} />)}
-              {D.stars.length > 0 && <Sub label="Stelle" />}
-              {D.stars.map((f) => <Item key={f.id} name={f.name} kind="out" id={f.id} />)}
-              <Gap />
-              <Head cls="dl" label="Delta" fn={(c) => r2(D.totInc(c) - D.totOut(c))} />
-              <Head cls="rs" label="Riserva" fn={D.res} />
-              <Head cls="tt" label="In tutto" fn={D.net} />
-              {D.moved.length > 0 && <>
-                <Gap />
-                <Sub label="Spostamenti fra Fondi, fuori dai totali" />
-                {D.moved.map((f) => (
-                  <tr key={f.id} className="it mv"><td>{f.name}</td>{D.cols.map((c) => { const v = D.cell(c, "mv", f.id);
-                    return <td key={c.ym} className={"n " + c.kind}>{v == null || Math.abs(v) < 0.005 ? DASH : (v > 0 ? "+" : "") + eurK(v)}</td>; })}</tr>
+            {D.groups.map((g) => { const key = MONTH_GROUP_KEY[g.key], shut = !!cl[key]; return (
+              <tbody key={g.key} className={"g g-" + g.key + (shut ? " shut" : "")}>
+                <tr className="gap"><td colSpan={span} /></tr>
+                <tr className="grp">
+                  <th scope="row"><button aria-expanded={!shut} onClick={() => act && act.toggleSection(key)}><ChevronDown size={14} className="chev" />{g.title}{shut && g.rows.length > 0 && <small>{g.rows.length}</small>}</button></th>
+                  {g.tot.map((x, i) => <MonthTot key={D.cols[i].ym} x={x} col={D.cols[i]} />)}
+                </tr>
+                {!shut && g.rows.map((r, j) => (
+                  <tr key={r.id} className={"it" + (j === g.rows.length - 1 ? " last" : "") + (r.live === false && r.f ? " off" : "")}>
+                    <th scope="row"><span className="nm">{r.name}</span>{r.f && isComet(r.f) && <span className="tag comet">Cometa</span>}</th>
+                    {r.cells.map((c, i) => <MonthCell key={D.cols[i].ym} row={r} c={c} col={D.cols[i]} g={g.key} onTap={open ? tapCell : null} />)}
+                  </tr>
                 ))}
-              </>}
+                {!shut && g.rows.length === 0 && <tr className="it last none"><th scope="row"><span className="nm faint">nessuna voce</span></th>{D.cols.map((c) => <td key={c.ym} className={c.kind} />)}</tr>}
+              </tbody>); })}
+            <tbody className="fin">
+              <tr className="gap"><td colSpan={span} /></tr>
+              <tr className="tot dl"><th scope="row">Restano liberi<small>entrate meno assegnazioni</small></th>
+                {D.free.map((x, i) => <MonthTot key={D.cols[i].ym} x={x} col={D.cols[i]} neg />)}</tr>
+              <tr className="gap"><td colSpan={span} /></tr>
+              <tr className="tot rs"><th scope="row">Riserva a fine mese<small>quello che resta sul conto</small></th>
+                {D.res.map((v, i) => <td key={D.cols[i].ym} className={D.cols[i].kind + " num" + (v < -0.005 ? " neg" : "")}>{D.cols[i].kind === "now" ? <b>{eur(v)}</b> : eur(v)}</td>)}</tr>
+              <tr className="gap"><td colSpan={span} /></tr>
             </tbody>
           </table>
         </div>
+        <footer className="mlg">
+          {D.legend.map((x) => <span key={x.k}><MonthMark k={x.k} />{x.label.charAt(0).toLowerCase() + x.label.slice(1)}</span>)}
+          <span className="grow" />
+          <span className="mtip">tocca una cella futura per cambiarla</span>
+        </footer>
+      </section>
+      {full && (
+        <aside className="mside">
+          <header className="mhd"><span className="pi"><Pause size={14} /></span><h3>In programma</h3></header>
+          <div className="msb">
+            {D.agenda.length === 0 && events.length === 0 && <div className="t-xs faint">Niente in programma. Pause, mesi saltati e importi diversi compaiono qui: tocca una cella futura della tabella.</div>}
+            {D.agenda.map(({ f, items }) => (
+              <div key={f.id} className="ev">
+                <button className="evn" onClick={() => open && open({ type: "fund", id: f.id })}>{f.name}</button>
+                <AgendaList items={items} onRemove={act ? agendaOff(f) : null} />
+              </div>
+            ))}
+            {events.map(({ f, items }) => (
+              <div key={"e" + f.id} className="ev due">
+                <button className="evn" onClick={() => open && open({ type: "fund", id: f.id })}>{f.name}</button>
+                <AgendaList items={items} />
+              </div>
+            ))}
+            <h4><History size={14} /> Storia<small>ultime modifiche al Piano</small></h4>
+            {storia.length === 0 ? <div className="t-xs faint">Ancora nessuna modifica al Piano.</div>
+              : storia.slice(0, logN).map((x) => <div key={x.id} className="ev st"><span>{dayShort(iso(new Date(x.at)))} - {x.text}</span></div>)}
+            {storia.length > logN && <button className="btn ghost sm" onClick={() => setLogN(logN + 20)}>Visualizza altre {Math.min(20, storia.length - logN)}</button>}
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+};
+const DistSheet = ({ cfg, F, E, txs, act, open, onClose }) => {
+  const wide = useMedia(MPM_WIDE);
+  const quit = () => { MPM_MEM = null; onClose(); };
+  return (
+    <div className={"ovl mpmovl" + (wide ? " wide" : "")} onClick={quit}>
+      <div className="sheet tall mpmsheet" role="dialog" aria-label="Mese per mese" onClick={(e) => e.stopPropagation()}>
+        <MonthsPanel cfg={cfg} F={F} E={E} txs={txs} act={act} open={open} onClose={quit} full={wide} />
       </div>
-    </Sheet>
+    </div>
   );
 };
 
@@ -5283,7 +5418,7 @@ const HELP = [
     ["A cosa serve", "Capire se il Piano regge e quando arrivano le Stelle."],
     ["Come funziona", "Parte dai saldi di oggi e somma, mese per mese, entrate stimate meno assegnazioni. Il verdetto dice in una riga se la rotta è sostenibile; toccalo per i dettagli Stella per Stella."],
     ["La Riserva nel grafico", "È denaro libero. Se a fine orizzonte supera un mese di entrate, il verdetto dà un consiglio: sono soldi senza rotta, da assegnare a una Stella o a un Fondo."],
-    ["Mese per mese", "Mesi passati: solo l'effettivo. Mese in corso: effettivo su pianificato, per esempio 230/250. Poi i mesi di Piano. In fondo Delta, Riserva e In tutto. Gli spostamenti fra Fondi hanno una riga a parte, fuori dai totali."],
+    ["Mese per mese", "La tabella scorre: a sinistra i mesi passati con l'effettivo, al centro il mese in corso con effettivo su pianificato (230,00 di 250,00), a destra i mesi di Piano. Quattro blocchi che si chiudono, con il totale in testa: Entrate, Ai Fondi, Alle Stelle, Investimenti. In fondo Restano liberi e Riserva a fine mese. Tocca una cella futura di un Fondo o di una Stella per saltare quel mese o dargli un importo diverso; le celle segnate sono spiegate nella legenda."],
     ["Opzioni", "Riserva o In tutto, orizzonte di 6, 12 o 24 mesi, esportazione in CSV."]] },
   { id: "importare", t: "Importare", s: "Portare dati da un backup o da un'altra app.", parts: [
     ["A cosa serve", "Ripartire da un backup, passare a un altro telefono, aggiungere i dati di un'altra app."],
@@ -6285,7 +6420,7 @@ export default function Sestante() {
     fixedEdit: () => <FixedEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
     export: () => <ExportSheet txs={txs} act={act} onClose={close} />,
     search: () => <SearchSheet cfg={cfg} txs={txs} test={sheet.test} long={sheet.long} open={push} onClose={close} />,
-    dist: () => <DistSheet cfg={cfg} F={F} E={E} txs={txs} open={push} onClose={close} />,
+    dist: () => <DistSheet cfg={cfg} F={F} E={E} txs={txs} act={act} open={push} onClose={close} />,
     over: () => <OverSheet id={sheet.id} ym={sheet.ym} cfg={cfg} F={F} act={act} onClose={close} />,
     starNew: () => <StarNewSheet act={act} swap={swap} onClose={close} />,
     cometItem: () => <CometItemSheet id={sheet.id} cfg={cfg} E={E} act={act} onClose={close} />,

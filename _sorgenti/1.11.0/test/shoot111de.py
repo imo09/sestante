@@ -2,7 +2,8 @@
 Uso: python3 test/shoot111de.py LARGHEZZA ALTEZZA [cartella immagini]
 Serve pkg/dist su http://localhost:8812 e state.json nella cartella da cui si lancia (python3 test/mkstate.py).
 Dati preparati oltre a state.json: una spesa di oggi con la nota "Pizzeria da Gino" da 25,50, tre righe di Storia,
-una pausa e una Cometa con una voce (per vedere le celle segnate e il riquadro "In programma")."""
+una pausa, un importo diverso, un Fondo fuori conto e una Cometa con una voce (per vedere i quattro blocchi,
+le celle segnate e il riquadro "In programma")."""
 import datetime as dt, json, os, re, sys
 from playwright.sync_api import sync_playwright
 W, H = int(sys.argv[1]), int(sys.argv[2]); tag = f"v111de_{W}x{H}"
@@ -22,6 +23,7 @@ for f in st0["cfg"]["funds"]:
     if f["id"] == "f4": f["plan"] = {"from": None, "pauses": [{"from": ym(2), "to": ym(4)}], "over": {}}
     if f["id"] == "f5": f["plan"] = {"from": None, "pauses": [], "over": {ym(3): 400}}
 st0["cfg"]["funds"].append({"id": "co", "kind": "comet", "name": "Ricorrenze", "icon": "star", "color": "#9A8FC4", "rule": {"kind": "calendar", "value": 0}, "cap": "accumulate", "state": "active", "star": None})
+st0["cfg"]["funds"].append({"id": "pac", "name": "ETF mondo", "icon": "gain", "color": "#6E9DC4", "rule": {"kind": "calendar", "value": 100}, "cap": "accumulate", "state": "active", "star": None, "out": True})
 st0["cfg"]["fixed"].append({"id": "x9", "name": "Bollo auto", "amount": 240, "fundId": "co", "unit": "month", "every": 12, "months": None, "start": ym(5) + "-10", "until": None, "active": True, "auto": True, "lastApplied": today.isoformat()})
 state = json.dumps(st0)
 n_in = len([t for t in st0["txs"] if t["kind"] == "in"]); n_premio = len([t for t in st0["txs"] if t.get("incomeId") == "i2"])
@@ -172,7 +174,114 @@ topclose(pg)
 pg.click(".icobtn[aria-label='Cerca nei movimenti']"); pg.wait_for_timeout(450)
 ok("cerca: chiuso e riaperto riparte pulito", pg.locator(".sheet .cercain input").input_value() == "")
 topclose(pg)
-#E#
+# =================== LOTTO E: Mese per mese ===================
+LARGO = W >= 1100
+pg.click(".nb >> text=Futuro"); pg.wait_for_timeout(500)
+pg.click(".distbtn"); pg.wait_for_timeout(800)
+geo = lambda: pg.evaluate("""() => { const w = document.querySelector('.mwrap'), n = w.querySelector('th.now').getBoundingClientRect(), c = w.querySelector('th.c0').getBoundingClientRect(), r = w.getBoundingClientRect(),
+  p = document.querySelector('.mpan').getBoundingClientRect(), s = document.querySelector('.mside'), sr = s ? s.getBoundingClientRect() : null;
+  return { left: w.scrollLeft, top: w.scrollTop, max: w.scrollWidth - w.clientWidth, now: n.left + n.width / 2, nowTop: n.top, c0l: c.left, c0r: c.right, c0w: c.width, wl: r.left, wr: r.left + w.clientWidth,
+    pl: p.left, pr: p.right, pt: p.top, pb: p.bottom, sl: sr && sr.left, sr: sr && sr.right, sw: sr && sr.width, vw: innerWidth, vh: innerHeight }; }""")
+riga = lambda nome: pg.locator(f".mt tr.it:has(th .nm:text-is('{nome}'))")
+g = geo()
+# ---------- punti 35-36: scorrimento, prima colonna ferma, apertura centrata ----------
+ok("tabella: si apre il foglio Mese per mese", pg.locator(".mpmsheet h3:text-is('Mese per mese')").count() == 1 and pg.locator(".mt").count() == 1)
+ok("tabella: mesi passati a sinistra e Piano a destra, da scorrere", g["left"] > 100 and g["max"] - g["left"] > 100, g)
+ok("tabella: all'apertura è centrata sul mese in corso", abs(g["now"] - (g["c0r"] + g["wr"]) / 2) <= 3, [g["now"], (g["c0r"] + g["wr"]) / 2])
+heads = pg.locator(".mt .mh th:not(.c0)").all_inner_texts()
+ok("tabella: intestazioni nov-26 con effettivo, in corso, piano", all(re.fullmatch(r"[a-z]{3}-\d\d\s+(effettivo|in corso|piano)", h) for h in heads) and re.sub(r"\s+", " ", pg.inner_text(".mt .mh th.now")) == f"{dash(ym(0))} in corso"
+   and len(pg.locator(".mt .mh th.past").all_inner_texts()) == 12 and pg.locator(".mt .mh th.plan").count() == 12, heads[:4])
+ok("tabella: blocchi Entrate, Ai Fondi, Alle Stelle, Investimenti", [t.strip() for t in pg.locator(".mt tr.grp th").all_inner_texts()] == ["Entrate", "Ai Fondi", "Alle Stelle", "Investimenti"], pg.locator(".mt tr.grp th").all_inner_texts())
+shot(pg, "10_mpm_apertura")
+if LARGO:
+    ok("largo: la tabella prende la larghezza dello schermo, col riquadro a fianco", g["pl"] <= 30 and g["sr"] >= W - 30 and g["sl"] > g["pr"] and g["pr"] - g["pl"] > W * .7 and 220 <= g["sw"] <= 320 and g["pb"] >= H - 30, g)
+    ok("largo: riquadro In programma con la pausa, l'importo diverso e la scadenza", pg.inner_text(".mside h3") == "In programma" and f"Pausa da {dash(ym(2))}" in pg.inner_text(".mside") and f"400,00 solo a {dash(ym(3))}" in pg.inner_text(".mside")
+       and "Bollo auto 240,00" in pg.inner_text(".mside"), pg.inner_text(".mside"))
+    ok("largo: la Storia nel riquadro", "Storia" in pg.inner_text(".mside h4") and pg.locator(".mside .ev.st").count() == 3 and "Svago e uscite: pausa" in pg.locator(".mside .ev.st").first.inner_text())
+    ok("largo: niente esce dal riquadro a fianco", pg.evaluate("document.querySelector('.msb').scrollWidth <= document.querySelector('.msb').clientWidth + 1"))
+else:
+    ok("stretto: niente riquadro a fianco, il foglio sta nello schermo", pg.locator(".mside").count() == 0 and g["pl"] >= -1 and g["pr"] <= W + 1 and g["pb"] <= H + 1, g)
+    ok("stretto: la prima colonna lascia spazio ad almeno due mesi", (g["wr"] - g["c0r"]) >= 2 * 80 and g["c0w"] <= 140, g)
+ok("tabella: la testata del foglio non esce in larghezza", pg.evaluate("(() => { const h = document.querySelector('.mpan > .mhd'); return h.scrollWidth <= h.clientWidth + 1; })()"))
+pg.evaluate("document.querySelector('.mwrap').scrollLeft += 260"); pg.wait_for_timeout(300)
+g2 = geo()
+ok("tabella: scorrendo la prima colonna resta ferma e i mesi si muovono", abs(g2["c0l"] - g["c0l"]) < 1 and abs((g["now"] - g2["now"]) - 260) < 2, [g["c0l"], g2["c0l"], g["now"], g2["now"]])
+ok("tabella: lontano dal mese in corso compare il ritorno", pg.inner_text(".mt .prec").strip() == "al mese in corso")
+pg.click(".mt .prec"); pg.wait_for_timeout(900)
+ok("tabella: il ritorno riporta al mese in corso", abs(geo()["left"] - g["left"]) <= 2 and pg.inner_text(".mt .prec").strip() == "mesi prima", [geo()["left"], g["left"]])
+pg.click(".mt .prec"); pg.wait_for_timeout(900)
+ok("tabella: mesi prima scorre verso il passato", geo()["left"] < g["left"] - 100, [geo()["left"], g["left"]])
+shot(pg, "11_mpm_mesi_prima")
+pg.evaluate("document.querySelector('.mwrap').scrollLeft = 0"); pg.wait_for_timeout(300)
+ok("tabella: in fondo a sinistra il primo mese passato sta accanto alla prima colonna", abs(pg.locator(".mt .mh th.past").first.bounding_box()["x"] - geo()["c0r"]) < 2)
+pg.evaluate("(() => { const w = document.querySelector('.mwrap'); w.scrollLeft = w.scrollWidth; w.scrollTop = 60; })()"); pg.wait_for_timeout(300)
+g3 = geo()
+ok("tabella: scorrendo in giù le intestazioni restano ferme", (g3["top"] == 0 or abs(pg.locator(".mt .mh th.c0").bounding_box()["y"] - pg.locator(".mwrap").bounding_box()["y"]) < 2))
+pg.evaluate("document.querySelector('.mwrap').scrollTop = 0"); pg.click(".mt .prec"); pg.wait_for_timeout(900)
+
+# ---------- punto 37: blocchi richiudibili ----------
+n_fondi = pg.locator(".mt tbody.g-funds tr.it").count()
+tot_prima = pg.locator(".mt tbody.g-funds tr.grp td.now").inner_text()
+pg.click(".mt tbody.g-funds tr.grp th button"); pg.wait_for_timeout(350); salvato(pg)
+ok("blocchi: Ai Fondi si chiude e resta la riga di totale", n_fondi == 5 and pg.locator(".mt tbody.g-funds.shut tr.it").count() == 0 and pg.locator(".mt tbody.g-funds tr.grp td.now").inner_text() == tot_prima
+   and pg.locator(".mt tbody.g-stars tr.it").count() == 3 and S(pg)["cfg"]["collapsed"].get("mFunds") is True)
+shot(pg, "12_mpm_blocco_chiuso")
+pg.click(".mt tbody.g-funds tr.grp th button"); pg.wait_for_timeout(350)
+ok("blocchi: si riapre", pg.locator(".mt tbody.g-funds tr.it").count() == 5)
+
+# ---------- punto 38: righe finali ----------
+stile = pg.evaluate("""() => { const cs = (q) => getComputedStyle(document.querySelector(q)); const a = cs('.mt tr.tot.dl td.plan'), b = cs('.mt tr.tot.rs td.plan'), c = cs('.mt tbody.g-funds tr.it td.plan');
+  return { dlTop: a.borderTopColor, dlBg: a.backgroundColor, dlW: a.borderTopWidth, rsBg: b.backgroundColor, rsCol: b.color, itBg: c.backgroundColor, dlCol: a.color }; }""")
+ok("righe finali: Restano liberi con il bordo verde, Riserva su fascia piena", stile["dlTop"] == "rgb(47, 145, 132)" and stile["dlW"] == "2px" and stile["rsBg"] not in (stile["dlBg"], stile["itBg"]) and stile["rsCol"] != stile["dlCol"], stile)
+ok("righe finali: testi", "Restano liberi" in pg.inner_text(".mt tr.tot.dl th") and "entrate meno assegnazioni" in pg.inner_text(".mt tr.tot.dl th") and "Riserva a fine mese" in pg.inner_text(".mt tr.tot.rs th"))
+
+# ---------- punto 39: celle segnate e legenda ----------
+ok("celle: pausa sui tre mesi, importo diverso, scadenza", riga("Svago e uscite").locator("td.plan.m-pause").count() == 3 and riga("Auto").locator("td.plan.m-over").inner_text().strip() == "400,00"
+   and riga("Ricorrenze").locator("td.m-due").count() >= 1 and "pausa" in riga("Svago e uscite").locator("td.m-pause").first.inner_text())
+leg = pg.inner_text(".mlg")
+ok("celle: legenda in basso", all(k in leg for k in ("pausa", "importo diverso solo quel mese", "scadenza di una ricorrenza")) and pg.locator(".mlg").bounding_box()["y"] + pg.locator(".mlg").bounding_box()["height"] <= H + 1
+   and pg.evaluate("document.querySelector('.mlg').scrollWidth <= document.querySelector('.mlg').clientWidth + 1"), leg)
+
+# ---------- punto 17 dalla tabella nuova: eccezione da una cella ----------
+celle = riga("Spesa alimentare").locator("td.tap")
+ok("eccezione: le celle future di un Fondo si toccano", celle.count() == 12 and riga("Entrate mensili").locator("td.tap").count() == 0)
+celle.nth(1).scroll_into_view_if_needed(); pg.wait_for_timeout(250); prima = geo()["left"]
+tot_p, lib_p = num(pg.locator(".mt tbody.g-funds tr.grp td.plan").nth(1).inner_text()), num(pg.locator(".mt tr.tot.dl td.plan").nth(1).inner_text())
+celle.nth(1).click(); pg.wait_for_timeout(500)
+ok("eccezione: foglio con il mese nel titolo", pg.locator(f".sheet h3:text-is('Spesa alimentare - {dash(ym(2))}')").count() == 1, pg.locator(".sheet h3").all_inner_texts())
+pg.click(".sheet .oversh >> text=Importo diverso"); pg.wait_for_timeout(200)
+campo = pg.locator(".sheet .oversh .field input"); campo.click(); pg.wait_for_timeout(120); pg.keyboard.type("450", delay=25); pg.wait_for_timeout(150)
+shot(pg, "13_mpm_eccezione")
+pg.locator(".sheet .ft .btn").last.click(); pg.wait_for_timeout(600); salvato(pg)
+f1 = [f for f in S(pg)["cfg"]["funds"] if f["id"] == "f1"][0]
+ok("eccezione: importo diverso salvato", f1.get("plan", {}).get("over") == {ym(2): 450}, f1.get("plan"))
+ok("eccezione: si torna alla tabella, la cella è segnata", pg.locator(".mt").count() == 1 and "m-over" in celle.nth(1).get_attribute("class") and celle.nth(1).inner_text().strip() == "450,00", celle.nth(1).inner_text())
+ok("eccezione: la tabella è rimasta dov'era", abs(geo()["left"] - prima) <= 2, [geo()["left"], prima])
+tot_d, lib_d = num(pg.locator(".mt tbody.g-funds tr.grp td.plan").nth(1).inner_text()), num(pg.locator(".mt tr.tot.dl td.plan").nth(1).inner_text())
+ok("eccezione: il totale del blocco e i liberi seguono", abs(tot_d - (tot_p + 150)) < .01 and abs(lib_d - (lib_p - 150)) < .01, [tot_p, tot_d, lib_p, lib_d])
+if LARGO:
+    ok("largo: l'eccezione nuova compare in In programma e nella Storia", f"450,00 solo a {dash(ym(2))}" in pg.inner_text(".mside") and pg.locator(".mside .ev.st").count() == 4 and "Spesa alimentare" in pg.locator(".mside .ev.st").first.inner_text(), pg.inner_text(".mside"))
+shot(pg, "14_mpm_dopo")
+celle.nth(1).click(); pg.wait_for_timeout(500)
+pg.click(".sheet .oversh >> text=Togli l'eccezione"); pg.wait_for_timeout(600); salvato(pg)
+f1 = [f for f in S(pg)["cfg"]["funds"] if f["id"] == "f1"][0]
+ok("eccezione: si toglie dalla stessa cella", f1["plan"]["over"] == {} and celle.nth(1).inner_text().strip() == "300,00" and "m-over" not in celle.nth(1).get_attribute("class"), f1["plan"])
+
+# ---------- orizzonte, chiusura ----------
+pg.click(".mhd .pills >> text=24"); pg.wait_for_timeout(500)
+ok("orizzonte: 24 mesi di Piano", pg.locator(".mt .mh th.plan").count() == 24)
+pg.click(".mhd .pills >> text=6"); pg.wait_for_timeout(500)
+ok("orizzonte: 6 mesi di Piano", pg.locator(".mt .mh th.plan").count() == 6)
+if LARGO:
+    larg = pg.evaluate("[document.querySelector('.mt').getBoundingClientRect().width, document.querySelector('.mwrap').clientWidth]")
+    ok("largo: la tabella non resta mai più stretta del riquadro", larg[0] >= larg[1] - 12, larg)
+shot(pg, "15_mpm_6_mesi")
+pg.click(".mhd .pills >> text=12"); pg.wait_for_timeout(400)
+pg.click(".mpan .mhd button[aria-label='Chiudi']"); pg.wait_for_timeout(450)
+ok("tabella: si chiude dalla X", pg.locator(".mpmsheet").count() == 0 and pg.locator(".ovl").count() == 0)
+pg.click(".distbtn"); pg.wait_for_timeout(800)
+ok("tabella: riaperta, di nuovo centrata sul mese in corso", abs(geo()["now"] - (geo()["c0r"] + geo()["wr"]) / 2) <= 3)
+pg.click(".mpan .mhd button[aria-label='Chiudi']"); pg.wait_for_timeout(450)
 ok("pagina non piu' larga dello schermo", pg.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 print(f"{tag}: {n_ok} ok, errori: {errs}")
 b.close(); p.stop(); sys.exit(1 if errs else 0)
