@@ -51,8 +51,10 @@ const mk = (o = {}) => ({ onboarded: true, horizon: 12, refill: { day: 1 }, inco
     fixed: [{ id: "x1", name: "Netflix", amount: 13, fundId: "f1", unit: "month", every: 1, months: null, start: S.isoAt(-3, 10), lastApplied: S.isoAt(-3, 10), active: true }] });
   const a = S.applyAutomatic([], cfg, today);
   const ins = a.txs.filter((x) => x.kind === "in"), outs = a.txs.filter((x) => x.kind === "out");
-  t("automatico: tre entrate mensili", ins.length === 3 && ins.every((x) => x.incomeId === "i1"), ins.length);
-  t("automatico: tre spese fisse", outs.length === 3 && outs.every((x) => x.fixedId === "x1"), outs.length);
+  /* i due mesi prima, più quello in corso se il suo giorno è già passato: vale in qualsiasi giorno del mese */
+  const gg = +today.slice(8, 10), nIn = 2 + (gg >= 5 ? 1 : 0), nOut = 2 + (gg >= 10 ? 1 : 0);
+  t("automatico: un'entrata per ogni mese già arrivato", ins.length === nIn && ins.every((x) => x.incomeId === "i1"), ins.length);
+  t("automatico: una spesa fissa per ogni mese già arrivato", outs.length === nOut && outs.every((x) => x.fixedId === "x1"), outs.length);
   t("automatico: lastApplied avanza", a.incomes[0].lastApplied > S.isoAt(-1, 1));
 }
 /* 5. quota delle entrate */
@@ -283,9 +285,29 @@ const mk = (o = {}) => ({ onboarded: true, horizon: 12, refill: { day: 1 }, inco
 { const d = S.demoState();
   const E = S.runEngine(d.txs, d.cfg); const F = S.buildForecast(d.cfg, E, 12);
   const ids = new Set(d.txs.map((x) => x.id));
-  t("dati di prova: profilo completo", d.cfg.demo && d.cfg.funds.length === 9 && d.cfg.incomes.length === 2 && d.cfg.fixed.length === 6 && d.txs.length > 300 && ids.size === d.txs.length);
-  t("dati di prova: 2.000,00 al mese, tredicesima a dicembre", F.income === 2000 && d.cfg.incomes[1].months.join() === "12" && E.res > 0 && Object.values(E.bal).every((v) => v > -0.005));
+  t("dati di prova: profilo completo", d.cfg.demo && d.cfg.funds.length === 11 && d.cfg.incomes.length === 3 && d.cfg.fixed.length === 8 && d.txs.length > 300 && ids.size === d.txs.length);
+  t("dati di prova: 2.000,00 al mese più 400,00 stimati, tredicesima a dicembre", F.income === 2400 && d.cfg.incomes[1].months.join() === "12" && E.res > 0 && Object.values(E.bal).every((v) => v > -0.005));
   t("dati di prova: alla riapertura niente da recuperare", S.applyAutomatic(d.txs, d.cfg, d.lastRefill).txs.length === d.txs.length);
+  /* 1.11: Cometa, pausa ed eccezione future, investimento fuori conto, entrata "La registro io", Storia */
+  { const ci = S.cometInfo(d.cfg, E), ym0 = today.slice(0, 7);
+    t("dati di prova: Cometa con quattro voci, una a mano, saldo e quota positivi", ci && ci.items.length === 4 && ci.items.filter((x) => !x.auto).length === 1 && ci.bal > 0 && ci.quota > 0 && ci.items.every((x) => x.next > today), ci && [ci.bal, ci.quota]);
+    t("dati di prova: le ricorrenze passate sono uscite dalla Cometa", d.txs.filter((x) => x.kind === "out" && x.fundId === "c-ricorrenze").length >= 3);
+    const sv = d.cfg.funds.find((f) => f.id === "f-svago"), ag = S.planAgenda(sv);
+    t("dati di prova: una pausa e un importo diverso, tutti e due futuri", ag.length === 2 && ag[0].kind === "pause" && !ag[0].active && ag[0].from > ym0 && ag[1].kind === "over" && ag[1].ym > ym0 && near(ag[1].amount, 250), JSON.stringify(ag));
+    t("dati di prova: la pausa non tocca il mese in corso", !S.pauseNow(sv) && S.planState(sv, ym0).k === "plain");
+    const inv = S.investSummary(d.cfg, E);
+    t("dati di prova: investimento fuori conto con il valore di oggi", inv.rows.length === 1 && inv.paid > 0 && inv.worth > inv.paid && /^versato [\d.]+,\d\d - vale [\d.]+,\d\d$/.test(inv.rows[0].text) && near(E.invested, inv.paid) && near(E.netWorth, E.res + E.inFunds), inv.rows[0] && inv.rows[0].text);
+    const B = S.incomeBox(d.cfg, d.txs), man = B.manual[0];
+    t("dati di prova: entrata La registro io con un incasso parziale nel mese", B.manual.length === 1 && man.income.id === "i-lezioni" && man.got > 0 && man.got < man.est && !man.done && man.txs.every((x) => x.date <= today && x.date.slice(0, 7) === ym0), man && man.text);
+    t("dati di prova: nessun movimento nel futuro né prima dell'inizio", d.txs.every((x) => x.date <= today));
+    const lg = d.cfg.log;
+    t("dati di prova: Storia in ordine di tempo, con pausa, eccezione, valore e ricorrenza", lg.length >= 6 && lg.every((x, i) => !i || lg[i - 1].at <= x.at) && lg.every((x) => x.at.slice(0, 10) <= today) && new Set(lg.map((x) => x.id)).size === lg.length
+      && ["note", "amount", "worth", "fixed", "plan"].every((k) => lg.some((x) => x.kind === k)) && S.logFor(d.cfg, "f-svago").length === 2 && S.logFor(d.cfg, "c-ricorrenze").length === 1, lg.map((x) => x.kind).join());
+    t("dati di prova: testi senza lineetta lunga né punto mediano", !/[\u2014\u00B7]/.test(JSON.stringify(d.cfg)));
+    const M = S.buildMonths(d.cfg, F, E, d.txs);
+    t("dati di prova: Mese per mese con i quattro blocchi e le celle segnate", M.groups.map((g) => g.key).join() === "inc,funds,stars,invest" && ["pause", "over", "due"].every((k) => M.legend.some((l) => l.k === k)), M.legend.map((l) => l.k).join());
+    t("dati di prova: passano da normState e dalla sincronizzazione senza cambiare", JSON.stringify(S.normState(JSON.parse(JSON.stringify(d))).cfg.funds) === JSON.stringify(JSON.parse(JSON.stringify(d.cfg.funds))));
+  }
   t("cifre raggruppate a tre", S.eur(2310) === "2.310,00" && S.eur(-1234567.5) === "-1.234.567,50" && S.eur(999) === "999,00" && S.eurK(2310) === "2.310" && S.eurK(12500) === "12,5k");
   const tx = [{ id: "1", kind: "in", amount: 1, date: "2026-01-05" }, { id: "2", kind: "out", amount: 2, date: "2026-02-05" }, { id: "3", kind: "mov", dir: "fill", amount: 3, date: "2026-03-05" }];
   t("esporta: tutto, entrate, uscite, periodo", S.exportPick(tx, "all").length === 3 && S.exportPick(tx, "in").length === 1 && S.exportPick(tx, "out", "2026-01-01", "2026-01-31").length === 0 && S.exportPick(tx, "all", "2026-03-01", "2026-02-01").length === 1);
@@ -692,7 +714,7 @@ const adj = (v, d) => ({ id: "p" + d, kind: "adj", amount: v, date: d || S.isoAt
   t("sync: le righe uscite dal tetto non tornano", S.mergeSync(ST, SA).cfg.log.length === 300 && !S.mergeSync(ST, SA).cfg.log.some((x) => x.text === "a0") && S.mergeSync(SA, ST).cfg.log.length === 300);
   /* dati di prova e archivi senza i campi nuovi */
   const demo = S.demoState();
-  t("dati di prova: passano dal motore nuovo", S.runEngine(demo.txs, demo.cfg).invested === 0 && demo.txs.filter((x) => x.kind === "in" && x.incomeId).every((x) => x.est === x.amount) && S.buildMonths(demo.cfg, S.buildForecast(demo.cfg, S.runEngine(demo.txs, demo.cfg)), S.runEngine(demo.txs, demo.cfg), demo.txs).cols.length === 12 + 1 + 12);
+  t("dati di prova: passano dal motore nuovo", S.runEngine(demo.txs, demo.cfg).invested > 0 && demo.txs.filter((x) => x.kind === "in" && x.incomeId && x.incomeId !== "i-lezioni").every((x) => x.est === x.amount) && S.buildMonths(demo.cfg, S.buildForecast(demo.cfg, S.runEngine(demo.txs, demo.cfg)), S.runEngine(demo.txs, demo.cfg), demo.txs).cols.length === 12 + 1 + 12);
 }
 /* 30. Cerca del Passato (punto 27) */
 { const cfg = mk({ incomes: [{ id: "i1", name: "Stipendio", amount: 2000, unit: "month", every: 1, months: null, start: "2025-01-27", active: true }],

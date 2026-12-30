@@ -6752,24 +6752,35 @@ function demoState() {
   const fund = (id, name, icon, value, star) => ({ id, name, icon, color: ICONS[icon].color, rule: { kind: "calendar", value }, cap: "accumulate", state: "active", star: star || null, createdAt: start });
   const funds = [
     fund("f-spesa", "Spesa alimentare", "basket", 300), fund("f-casa", "Casa", "home", 650), fund("f-utenze", "Utenze", "bolt", 110),
-    fund("f-trasporti", "Trasporti", "bus", 70), fund("f-svago", "Svago e uscite", "music", 100), fund("f-salute", "Salute", "heart", 60),
+    fund("f-trasporti", "Trasporti", "bus", 70), fund("f-svago", "Svago e uscite", "music", 100), fund("f-salute", "Salute", "heart", 40),
     fund("s-emergenze", "Fondo emergenze", "umbrella", 150, { target: 5000, date: isoAt(24, 28), after: "stop", start: null }),
     fund("s-vacanze", "Vacanze d'estate", "plane", 120, { target: 1500, date: vac, after: "stop", start: null }),
     fund("s-auto", "Auto nuova", "car", 200, { target: 8000, date: isoAt(36, 28), after: "stop", start: null }),
+    /* la Cometa delle ricorrenze e un investimento fuori conto */
+    { ...cometFund({ id: "c-ricorrenze" }), createdAt: start },
+    { ...fund("v-accumulo", "Piano di accumulo", "gain", 100), out: true },
   ];
+  /* prima scadenza di una ricorrenza: il primo mese "mm" dopo l'inizio dello storico */
+  const due = (mm, dd) => { const y = +start.slice(0, 4), d = `${y}-${mm}-${dd}`; return d > start ? d : `${y + 1}-${mm}-${dd}`; };
+  const dueNext = (mm, dd) => { const y = +today.slice(0, 4), d = `${y}-${mm}-${dd}`; return d > today ? d : `${y + 1}-${mm}-${dd}`; };
   const rule = (o) => ({ unit: "month", every: 1, months: null, active: true, lastApplied: start, ...o });
   const incomes = [
     rule({ id: "i-stipendio", name: "Stipendio", icon: "salary", color: ICONS.salary.color, amount: 2000, start: d0 + "27", startYm: null, endYm: null }),
     rule({ id: "i-tredicesima", name: "Tredicesima", icon: "gift", color: ICONS.gift.color, amount: 2000, months: [12], start: d0 + "15", startYm: null, endYm: null,
       dest: [{ fundId: "s-emergenze", pct: 40 }, { fundId: "s-vacanze", pct: 30 }] }),
+    /* incassi in giorni variabili: la stima resta una previsione, gli incassi si aggiungono a mano */
+    rule({ id: "i-lezioni", name: "Lezioni private", icon: "study", color: ICONS.study.color, amount: 400, auto: false, start: d0 + "10", startYm: null, endYm: null }),
   ];
   const fixed = [
     rule({ id: "x-affitto", name: "Affitto", amount: 600, fundId: "f-casa", start: d0 + "01", until: null }),
     rule({ id: "x-bus", name: "Abbonamento bus", amount: 35, fundId: "f-trasporti", start: d0 + "02", until: null }),
-    rule({ id: "x-palestra", name: "Palestra", amount: 39, fundId: "f-salute", start: d0 + "05", until: null }),
     rule({ id: "x-netflix", name: "Netflix", amount: 12.99, fundId: "f-svago", start: d0 + "08", until: null }),
     rule({ id: "x-telefono", name: "Telefono", amount: 9.99, fundId: "f-utenze", start: d0 + "18", until: null }),
-    rule({ id: "x-assicurazione", name: "Assicurazione casa", amount: 240, fundId: "f-casa", months: [3], start: d0 + "10", until: null }),
+    /* le voci della Cometa: spese che tornano ogni anno o ogni due */
+    rule({ id: "x-moto", name: "Assicurazione moto", amount: 600, fundId: "c-ricorrenze", every: 12, start: due("06", "15"), until: null, auto: true }),
+    rule({ id: "x-palestra", name: "Palestra", amount: 420, fundId: "c-ricorrenze", every: 12, start: due("09", "05"), until: null, auto: true }),
+    rule({ id: "x-bollo", name: "Bollo auto", amount: 180, fundId: "c-ricorrenze", every: 12, start: due("01", "20"), until: null, auto: true }),
+    rule({ id: "x-revisione", name: "Revisione auto", amount: 80, fundId: "c-ricorrenze", every: 24, start: dueNext("03", "12"), until: null, auto: false, lastApplied: today }),
   ];
   const cfg = { ...DEFAULT_CFG, onboarded: true, demo: true, funds, incomes, fixed,
     accounts: [{ id: "a1", name: "Conto corrente" }, { id: "a2", name: "Carta prepagata" }], backup: { last: null, since: today } };
@@ -6796,9 +6807,39 @@ function demoState() {
     });
     if (ym.slice(5, 7) === "08" && `${ym}-12` > start && `${ym}-12` <= today) out.push({ id: `demo-${++n}`, kind: "out", amount: 640, date: `${ym}-12`, fundId: "s-vacanze", note: "Viaggio in Puglia", seq: 100 });
   }
+  /* gli incassi delle lezioni: uno o due al mese, e questo mese solo una parte */
+  const ymNow = today.slice(0, 7), dayNow = +today.slice(8, 10);
+  for (let m = -14; m < 0; m++) {
+    const ym = isoAt(m, 1).slice(0, 7);
+    [[9, 150 + 10 * Math.round(rnd() * 8)], [22, 130 + 10 * Math.round(rnd() * 10)]].forEach(([dd, v], i) => {
+      const date = `${ym}-${p2(dd)}`;
+      if (date > start && (i === 0 || rnd() > .25)) out.push({ id: `demo-${++n}`, kind: "in", amount: v, date, incomeId: "i-lezioni", note: "Lezioni private", seq: 1 });
+    });
+  }
+  out.push({ id: `demo-${++n}`, kind: "in", amount: 160, date: `${ymNow}-${p2(Math.min(dayNow, 9))}`, incomeId: "i-lezioni", note: "Lezioni private", seq: 1 });
   const pointDay = addDays(today, -18) > start ? addDays(today, -18) : today;
   const point = { id: "demo-punto", kind: "adj", amount: -14.6, date: pointDay, seq: 0 };
-  return { cfg: { ...cfg, incomes: a.incomes, fixed: a.fixed }, txs: [...a.txs, ...out, point], lastPoint: pointDay, lastRefill: a.lastRefill };
+  const txs = [...a.txs, ...out, point];
+  /* le modifiche al Piano degli ultimi mesi, scritte nella Storia con le parole dell'app:
+     il valore dell'investimento, una pausa e un importo diverso nei mesi a venire */
+  const fin = { ...cfg, incomes: a.incomes, fixed: a.fixed };
+  let c = { ...fin, fixed: fin.fixed.filter((r) => r.id !== "x-revisione"),
+    funds: fin.funds.map((f) => (f.id === "s-emergenze" ? { ...f, star: { ...f.star, target: 4000 } } : f)) };
+  const paid = r2(txs.reduce((s, t) => s + (t.kind === "mov" && t.fundId === "v-accumulo" ? (t.dir === "fill" ? t.amount : -t.amount) : 0), 0));
+  const log = [logLine("note", null, `Avvio: ${funds.length} fra Fondi e Stelle, ${incomes.length} entrate stimate`, start + "T09:00:00.000Z")];
+  const step = (days, fn) => {
+    const day = addDays(today, -days) > start ? addDays(today, -days) : today, next = fn(c);
+    logDiff(c, next).forEach((l, i) => log.push({ ...l, id: `demo-log-${log.length}`, at: `${day}T${p2(9 + (i % 9))}:30:00.000Z` }));
+    c = next;
+  };
+  const upd = (id, fn) => (x) => ({ ...x, funds: x.funds.map((f) => (f.id === id ? fn(f) : f)) });
+  step(200, upd("s-emergenze", (f) => ({ ...f, star: { ...f.star, target: 5000 } })));
+  step(120, upd("v-accumulo", (f) => ({ ...f, worth: { v: r2(Math.max(0, paid - 400) * 1.03), at: addDays(today, -120) } })));
+  step(75, (x) => ({ ...x, fixed: fin.fixed }));
+  step(12, upd("v-accumulo", (f) => ({ ...f, worth: { v: r2(paid * 1.065), at: addDays(today, -12) } })));
+  step(6, upd("f-svago", (f) => ({ ...f, plan: planAddPause(f, ymAt(2), ymAt(4)) })));
+  step(6, upd("f-svago", (f) => ({ ...f, plan: planSetOver(f, ymAt(7), 250) })));
+  return { cfg: { ...c, log }, txs, lastPoint: pointDay, lastRefill: a.lastRefill };
 }
 
 /* ====================== COME VUOI COMINCIARE ============================
