@@ -16,7 +16,7 @@
    Il "+" registra solo cose successe: una spesa da un Fondo, un'entrata
    extra. Niente cadenze nel "+": quello che si ripete vive nel Piano.
    ============================================================================ */
-import React, { useState, useEffect, useMemo, useRef, useContext, createContext } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback, useContext, createContext } from "react";
 import { createPortal } from "react-dom";
 import {
   Plus, Settings, Trash2, Eye, EyeOff, Compass, Pause, Play, Download, Upload, RotateCcw,
@@ -27,7 +27,7 @@ import {
   Smartphone, Wifi, GraduationCap, Briefcase, PawPrint, Baby, Wrench,
   Landmark, PiggyBank, Umbrella, Wallet, Star, Sparkles, Banknote,
   TrendingUp, HandCoins, Receipt, Building2, Anchor, Scale, MoreHorizontal, Copy, FileText,
-  Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, LogOut, History, CalendarClock,
+  Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, LogOut, History, CalendarClock, Search,
 } from "lucide-react";
 
 const VERSION = "1.11.0";
@@ -411,6 +411,22 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .pchart{display:flex; align-items:stretch}
 .pchart .scr{flex:1; min-width:0; overflow-x:auto; scrollbar-width:none}
 .pchart .scr::-webkit-scrollbar{display:none}
+.pchart:not(.drag) rect.hbar{transition:y .22s ease, height .22s ease}
+.hgrip{height:22px; margin:0 -6px; display:grid; place-items:center; cursor:ns-resize; touch-action:none; user-select:none; -webkit-user-select:none; border-radius:10px}
+.hgrip i{display:block; width:44px; height:5px; border-radius:99px; background:var(--line-2); transition:background .15s ease, width .15s ease}
+.hgrip:hover i,.hgrip.on i,.hgrip:focus-visible i{background:var(--act); width:56px}
+.tag.proj{background:var(--act-weak); color:var(--act); border:1px solid var(--act-line)}
+.cercain{display:flex; align-items:center; gap:8px; padding:0 6px 0 12px; height:46px; border-radius:14px; background:var(--card); border:1px solid var(--line-2); color:var(--ink-3)}
+.cercain:focus-within{border-color:var(--act)}
+.cercain input{flex:1; min-width:0; border:0; background:none; outline:none; font-size:15px; color:var(--ink); padding:0; -webkit-appearance:none; appearance:none}
+.cercain input::-webkit-search-cancel-button{display:none}
+.cercain .icobtn{width:32px; height:32px}
+.cercatipo{display:flex; overflow-x:auto; scrollbar-width:none; margin:0 -18px; padding:0 18px}
+.cercatipo::-webkit-scrollbar{display:none}
+.cercatipo .pills{flex:none}
+.cercatipo .pills button{white-space:nowrap}
+.cercatot{padding:12px 14px}
+.inline.logrow .nm{font-weight:500; font-size:13px; line-height:1.35}
 .legend{display:flex; gap:14px; font-size:12px; color:var(--ink-2); align-items:center}
 .legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px}
 .catbar{height:4px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:6px}
@@ -2680,44 +2696,78 @@ const RouteChart = ({ points, stars, sel, onSel }) => {
    ferma, la colonna della media con l'asse; a destra i periodi, che
    scorrono in orizzontale e partono dal piu' recente. */
 const PAST_SLOT = { w: 30, m: 34, y: 58 };
-const PastChart = ({ cols, avg, gran, sel, onSel }) => {
-  const H = 184, T = 12, B = 34, AX = 38, AVW = 52;
-  const hi0 = Math.max(1, ...cols.map((c) => Math.max(c.inv, c.outv)), avg ? Math.max(avg.inv, avg.outv) : 0);
-  const step = gridStep(hi0); const hi = Math.ceil(hi0 / step) * step;
-  const y = (v) => T + (1 - v / hi) * (H - T - B);
-  const grid = []; for (let g = 0; g <= hi + .001; g += step) grid.push(g);
+/* Istogramma del Passato. Tre altezze (preferenza del dispositivo): la
+   maniglia sul bordo inferiore si trascina, col dito o col mouse, e si
+   aggancia alla piu' vicina; un tocco passa alla successiva. Il massimo
+   dell'asse segue le colonne che si vedono mentre si scorre. */
+const HIST_H = [132, 184, 256];
+const HIST_WORD = ["bassa", "media", "alta"];
+const PastChart = ({ cols, avg, gran, sel, onSel, h = 1, onH }) => {
+  const hIdx = HIST_H[h] ? h : 1;
+  const [dragH, setDragH] = useState(null);
+  const [vis, setVis] = useState(null);
+  const grab = useRef(null);
+  const H = dragH != null ? dragH : HIST_H[hIdx], T = 12, B = 34, AX = 38, AVW = 52;
   const slot = PAST_SLOT[gran] || 34, W = cols.length * slot;
+  const seen = vis ? cols.slice(vis[0], vis[1] + 1) : cols;
+  const hi0 = Math.max(1, ...seen.map((c) => Math.max(c.inv, c.outv)), avg ? Math.max(avg.inv, avg.outv) : 0);
+  const step = gridStep(hi0); const hi = Math.ceil(hi0 / step) * step;
+  const y = (v) => Math.max(2, T + (1 - v / hi) * (H - T - B));
+  const grid = []; for (let g = 0; g <= hi + .001; g += step) grid.push(g);
   const bw = Math.min(11, slot * .3);
   const scr = useRef(null);
-  useEffect(() => { const el = scr.current; if (el) el.scrollLeft = el.scrollWidth; }, [gran, cols.length]);
-  const bars = (cx, c, on) => (
+  const measure = useCallback(() => {
+    const el = scr.current; if (!el || !el.clientWidth) return;
+    const a = Math.max(0, Math.min(cols.length - 1, Math.floor((el.scrollLeft + 1) / slot)));
+    const b = Math.max(a, Math.min(cols.length - 1, Math.ceil((el.scrollLeft + el.clientWidth - 1) / slot) - 1));
+    setVis((v) => (v && v[0] === a && v[1] === b ? v : [a, b]));
+  }, [slot, cols.length]);
+  useEffect(() => { const el = scr.current; if (el) el.scrollLeft = el.scrollWidth; measure(); }, [gran, cols.length, measure]);
+  useEffect(() => { window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, [measure]);
+  const bars = (cx, c) => (
     <>
-      <rect x={cx - bw - 1} y={y(c.inv)} width={bw} height={Math.max(0, y(0) - y(c.inv))} fill="var(--pos)" rx="2" />
-      <rect x={cx + 1} y={y(c.outv)} width={bw} height={Math.max(0, y(0) - y(c.outv))} fill="var(--neg)" rx="2" />
+      <rect className="hbar" x={cx - bw - 1} y={y(c.inv)} width={bw} height={Math.max(0, y(0) - y(c.inv))} fill="var(--pos)" rx="2" />
+      <rect className="hbar" x={cx + 1} y={y(c.outv)} width={bw} height={Math.max(0, y(0) - y(c.outv))} fill="var(--neg)" rx="2" />
     </>
   );
   const avgOn = sel === "avg";
+  const setH = (i) => { if (onH && i !== hIdx) onH(i); };
+  const nearH = (px) => HIST_H.reduce((best, v, i) => (Math.abs(v - px) < Math.abs(HIST_H[best] - px) ? i : best), 0);
+  const gDown = (e) => { grab.current = { y: e.clientY, h0: HIST_H[hIdx], moved: false, now: HIST_H[hIdx] };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* puntatore gia' rilasciato */ } };
+  const gMove = (e) => { const g = grab.current; if (!g) return; const d = e.clientY - g.y;
+    if (Math.abs(d) > 3) g.moved = true;
+    if (g.moved) { g.now = clamp(g.h0 + d, HIST_H[0] - 16, HIST_H[2] + 24); setDragH(g.now); } };
+  const gUp = () => { const g = grab.current; if (!g) return; grab.current = null; setDragH(null);
+    setH(g.moved ? nearH(g.now) : (hIdx + 1) % HIST_H.length); };
+  const gKey = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); setH(Math.min(2, hIdx + 1)); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); setH(Math.max(0, hIdx - 1)); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setH((hIdx + 1) % HIST_H.length); }
+  };
   return (
-    <div className="pchart">
+    <>
+    <div className={"pchart" + (dragH != null ? " drag" : "")} data-h={hIdx} data-hi={hi}>
       <svg className="chart fixed" width={AX + AVW} height={H} viewBox={`0 0 ${AX + AVW} ${H}`}>
         {grid.map((g) => (
           <g key={g}>
             <line x1={AX} x2={AX + AVW} y1={y(g)} y2={y(g)} stroke="var(--line)" strokeDasharray="2 4" />
-            <text x={AX - 5} y={y(g) + 3} textAnchor="end">{eurK(g)}</text>
+            <text className="ax" x={AX - 5} y={y(g) + 3} textAnchor="end">{eurK(g)}</text>
           </g>
         ))}
         {avg ? (
-          <g onClick={() => onSel("avg")} style={{ cursor: "pointer" }}>
+          <g className="avgcol" onClick={() => onSel("avg")} style={{ cursor: "pointer" }}>
             <rect x={AX + 3} y={T - 4} width={AVW - 8} height={H - T - B + 8} rx="7" fill={avgOn ? "var(--act-weak)" : "var(--card-2)"} />
             {bars(AX + AVW / 2 - 1, avg)}
-            <text className="lbl" x={AX + AVW / 2 - 1} y={H - 18} textAnchor="middle" style={{ fontWeight: 700, fill: avgOn ? "var(--ink)" : "var(--ink-2)" }}>media</text>
+            <text className="lbl" x={AX + AVW / 2 - 1} y={H - 18} textAnchor="middle" style={{ fontWeight: 700, fill: avgOn ? "var(--ink)" : "var(--ink-2)" }}>{avg.proj ? "proiez." : "media"}</text>
+            {avg.proj && <text className="lbl" x={AX + AVW / 2 - 1} y={H - 5} textAnchor="middle" style={{ fontSize: 9 }}>annua</text>}
           </g>
         ) : (
           <text className="lbl" x={AX + AVW / 2} y={H - 18} textAnchor="middle">media -</text>
         )}
         <line x1={AX + AVW - .5} x2={AX + AVW - .5} y1={T - 4} y2={H - B + 4} stroke="var(--line-2)" />
       </svg>
-      <div className="scr" ref={scr}>
+      <div className="scr" ref={scr} onScroll={measure}>
         <svg className="chart fixed" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {grid.map((g) => <line key={g} x1={0} x2={W} y1={y(g)} y2={y(g)} stroke="var(--line)" strokeDasharray="2 4" />)}
           {cols.map((c, i) => {
@@ -2734,9 +2784,12 @@ const PastChart = ({ cols, avg, gran, sel, onSel }) => {
         </svg>
       </div>
     </div>
+    {onH && <div className={"hgrip" + (dragH != null ? " on" : "")} role="slider" tabIndex={0} aria-label="Altezza del grafico" aria-orientation="vertical"
+      aria-valuemin={0} aria-valuemax={2} aria-valuenow={hIdx} aria-valuetext={HIST_WORD[hIdx]} title="Trascina per cambiare l'altezza del grafico"
+      onPointerDown={gDown} onPointerMove={gMove} onPointerUp={gUp} onPointerCancel={gUp} onKeyDown={gKey}><i /></div>}
+    </>
   );
 };
-/* Periodo scelto: un solo istogramma, entrate contro uscite */
 const PeriodBars = ({ inv, outv }) => {
   const W = 390, H = 170, T = 24, B = 26;
   const hi = Math.max(1, inv, outv) * 1.08;
@@ -3032,12 +3085,9 @@ const PresentView = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, open })
 /* ============================= PASSATO ==================================
    Settimane, mesi, anni, oppure un periodo scelto da giorno a giorno. */
 const GRANS = [["w", "Settimane"], ["m", "Mesi"], ["y", "Anni"], ["c", "Periodo"]];
-const AVG_N = [3, 6, 12, 24];
-const UNIT_DAYS = { w: 7, m: 365.25 / 12, y: 365.25 };
 const AVG_WORD = { w: "Media settimanale", m: "Media mensile", y: "Media annua" };
 const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
 const mondayOf = (s) => { const d = parseISO(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
-const monthsAgo = (n) => { const d = new Date(); d.setMonth(d.getMonth() - n); d.setDate(d.getDate() + 1); return iso(d); };
 function pastCols(gran) {
   const out = [];
   if (gran === "m") for (let i = 23; i >= 0; i--) {
@@ -3055,22 +3105,6 @@ function pastCols(gran) {
     }
   }
   return out.map((c) => ({ ...c, inv: 0, outv: 0 }));
-}
-/* La media e' un ritmo: quanto entra ed esce per settimana, mese o anno,
-   misurato sugli ultimi N mesi (o da quando ci sono dati, se sono meno). */
-function avgOf(flows, n, gran) {
-  const today = todayISO();
-  const first = flows.reduce((m, t) => (!m || t.date < m ? t.date : m), null);
-  if (!first) return null;
-  const start0 = monthsAgo(n);
-  const start = first > start0 ? first : start0;
-  const days = daysBetween(start, today) + 1;
-  if (days < 7) return null;
-  let inv = 0, outv = 0;
-  flows.forEach((t) => { if (t.date < start || t.date > today) return; if (t.kind === "in") inv += t.amount; else outv += t.amount; });
-  const k = UNIT_DAYS[gran] / days;
-  return { key: "avg", inv: r2(inv * k), outv: r2(outv * k), k, clipped: first > start0,
-    test: (d) => d >= start && d <= today };
 }
 /* Media del Passato (1.11): solo periodi completi, escluso quello in corso,
    nella stessa unita' del grafico. gran "w": ultime n settimane (da lunedi'
@@ -3103,12 +3137,78 @@ function avgPast(flows, gran, n, today) {
   return { key: "avg", gran: g, inv: r2(inv / per.length), outv: r2(outv / per.length), n: per.length, asked: want, short: per.length < want,
     from, to, proj: false, label: AVG_WORD[g].toLowerCase(), test: (d) => d >= from && d <= to };
 }
-const PastView = ({ cfg, txs, open }) => {
+/* Cerca del Passato (1.11): funzione pura. Cerca fra entrate e uscite (e
+   fra le modifiche al Piano, la Storia) le parole di q: ognuna deve stare
+   nella nota, nel nome del Fondo o dell'entrata, oppure essere l'importo
+   ("25" trova 25,00 e 25,50; "25,5" trova 25,50; "1.200" trova 1.200,00).
+   Filtri: periodo (test, oppure from e to; niente = tutto), tipo ("all",
+   "in", "out", "log"), voce (codice di un Fondo o di un'entrata, RES_KEY
+   per le spese dalla Riserva, "_" per le entrate extra). Rende le righe in
+   ordine di data, dalla piu' recente (asc: dalla piu' vecchia), e in testa
+   quanti movimenti, entrate, uscite e saldo dei trovati. */
+const SEARCH_TYPES = [["all", "Tutto"], ["in", "Entrate"], ["out", "Uscite"], ["log", "Modifiche al Piano"]];
+const plainTxt = (x) => String(x == null ? "" : x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function searchPast(cfg, txs, opt) {
+  const o = opt || {};
+  const type = ["in", "out", "log"].includes(o.type) ? o.type : "all";
+  const voce = o.voce || null;
+  const inPer = (d) => (o.test ? !!o.test(d) : (!o.from || d >= o.from) && (!o.to || d <= o.to));
+  const words = plainTxt(o.q).split(/\s+/).filter(Boolean);
+  const fOf = (id) => (cfg.funds || []).find((f) => f.id === id) || null;
+  const lOf = (id) => (cfg.incomes || []).find((l) => l.id === id) || null;
+  const hit = (texts, amount) => words.every((w) => {
+    if (texts.some((x) => x.includes(w))) return true;
+    if (amount == null || !/^\d[\d.]*(,\d*)?$/.test(w)) return false;
+    const n = w.replace(/\./g, ""), p = r2(Math.abs(amount)).toFixed(2).replace(".", ",");
+    return n.includes(",") ? p.startsWith(n) : p.split(",")[0] === n;
+  });
+  const rows = [];
+  let inv = 0, outv = 0, n = 0, logs = 0;
+  if (type !== "log") (txs || []).forEach((t) => {
+    if (t.kind !== "in" && t.kind !== "out") return;
+    if (type !== "all" && t.kind !== type) return;
+    if (!inPer(t.date)) return;
+    const key = t.kind === "out" ? (t.fundId || RES_KEY) : (t.incomeId && lOf(t.incomeId) ? t.incomeId : "_");
+    if (voce && key !== voce) return;
+    const f = t.kind === "out" ? fOf(t.fundId) : null, l = t.kind === "in" ? lOf(t.incomeId) : null;
+    const sub = t.kind === "out" ? (f ? f.name : t.fundId ? "Fondo eliminato" : "Dalla Riserva") : (l ? l.name : "Entrata extra");
+    const name = t.note || (t.kind === "out" ? "Spesa" : sub);
+    if (!hit([plainTxt(t.note), plainTxt(sub)], t.amount)) return;
+    rows.push({ k: "tx", id: t.id, date: t.date, ord: t.seq || 0, kind: t.kind, amount: t.amount, name, sub, f, l, t });
+    n += 1; if (t.kind === "in") inv += t.amount; else outv += t.amount;
+  });
+  if (type === "all" || type === "log") (cfg.log || []).forEach((x, i) => {
+    const date = iso(new Date(x.at));
+    if (!inPer(date)) return;
+    if (voce && x.ref !== voce) return;
+    const f = fOf(x.ref), l = f ? null : lOf(x.ref);
+    if (!hit([plainTxt(x.text), plainTxt(f ? f.name : l ? l.name : "")], null)) return;
+    rows.push({ k: "log", id: x.id, date, ord: i, kind: "log", text: x.text, ref: x.ref || null, f, l, x });
+    logs += 1;
+  });
+  const dir = o.asc ? 1 : -1;
+  rows.sort((a, b) => dir * (a.date.localeCompare(b.date) || (a.k === b.k ? a.ord - b.ord : a.k === "log" ? 1 : -1)));
+  return { rows, n, inv: r2(inv), outv: r2(outv), saldo: r2(inv - outv), logs, words };
+}
+/* le voci fra cui filtrare: Fondi e entrate, piu' Riserva ed extra */
+const searchVoci = (cfg) => ({
+  funds: [...(cfg.funds || []).map((f) => [f.id, f.name + (f.state === "closed" ? " (chiuso)" : "")]), [RES_KEY, "Dalla Riserva"]],
+  incomes: [...(cfg.incomes || []).map((l) => [l.id, l.name]), ["_", "Entrate extra"]],
+});
+const AVG_START = { w: 13, m: 12, y: 3 };
+const AVG_LEAD = { w: "Media delle ultime", m: "Media degli ultimi", y: "Media degli ultimi" };
+const AVG_UNIT = { w: ["settimana", "settimane"], m: ["mese", "mesi"], y: ["anno", "anni"] };
+/* "ultimi 12 mesi", "ultima settimana": su quanti periodi completi */
+const avgSpan = (g, n) => { const fem = g === "w"; return n === 1 ? `${fem ? "ultima" : "ultimo"} ${AVG_UNIT[g][0]}` : `${fem ? "ultime" : "ultimi"} ${n} ${AVG_UNIT[g][1]}`; };
+const avgTitle = (a) => (!a ? "" : a.proj ? `Proiezione annua, media di ${a.months === 1 ? "un mese" : a.months + " mesi"} per 12`
+  : `${AVG_WORD[a.gran]}, ${avgSpan(a.gran, a.n)}${a.short ? ` (non ce ne sono ${a.asked} ${a.gran === "w" ? "complete" : "completi"})` : ""}`);
+const PastView = ({ cfg, txs, act, open }) => {
   const [view, setView] = useState("cat");
   const [shown, setShown] = useState(30);
   const [gran, setGran] = useState("m");
   const [sel, setSel] = useState(null);
-  const [avgN, setAvgN] = useState(12);
+  const [avgNs, setAvgNs] = useState(AVG_START);
+  const avgN = avgNs[gran] || AVG_START.m;
   const [from, setFrom] = useState(todayISO().slice(0, 8) + "01");
   const [to, setTo] = useState(todayISO());
   const flows = useMemo(() => txs.filter((t) => t.kind === "in" || t.kind === "out"), [txs]);
@@ -3119,7 +3219,10 @@ const PastView = ({ cfg, txs, open }) => {
       if (t.kind === "in") c.inv = r2(c.inv + t.amount); else c.outv = r2(c.outv + t.amount); });
     return out;
   }, [flows, gran]);
-  const avg = useMemo(() => (gran === "c" ? null : avgOf(flows, avgN, gran)), [flows, avgN, gran]);
+  /* media dei soli periodi completi, nell'unita' del grafico; k porta i
+     totali della finestra al valore per periodo (per l'elenco per voce) */
+  const avg = useMemo(() => { if (gran === "c") return null; const a = avgPast(flows, gran, avgN);
+    return a && { ...a, k: a.proj ? 12 / a.months : 1 / a.n }; }, [flows, avgN, gran]);
   const custom = useMemo(() => {
     if (gran !== "c") return null;
     const a = from <= to ? from : to, b = from <= to ? to : from;
@@ -3127,7 +3230,8 @@ const PastView = ({ cfg, txs, open }) => {
     flows.forEach((t) => { if (t.date < a || t.date > b) return; if (t.kind === "in") inv += t.amount; else outv += t.amount; });
     return { key: "c", inv: r2(inv), outv: r2(outv), test: (d) => d >= a && d <= b, long: `dal ${dayShort(a)} al ${dayShort(b)}` };
   }, [flows, gran, from, to]);
-  const avgLong = avg ? `${AVG_WORD[gran]}, ${avg.clipped ? "da quando ci sono dati" : `ultimi ${avgN} mesi`}` : "";
+  const avgLong = avgTitle(avg);
+  const histH = normUi(cfg.ui).histH;
   const cur = gran === "c" ? custom
     : sel === "avg" && avg ? { ...avg, long: avgLong }
     : cols[sel == null || sel === "avg" || sel >= cols.length ? cols.length - 1 : sel];
@@ -3157,16 +3261,19 @@ const PastView = ({ cfg, txs, open }) => {
           <div className="t-h">Passato</div>
           <Hint to="passato">Entrate e spese registrate. Tocca una colonna, poi una voce per vedere e correggere i movimenti.</Hint>
           <div className="grow" /><span className="t-xs faint">quello che è successo</span>
+          <button className="icobtn" aria-label="Cerca nei movimenti" onClick={() => open({ type: "search", test: cur.test, long: isAvg ? avgLong : cur.long })}><Search size={18} /></button>
           <button className="icobtn" aria-label="Esporta i movimenti" onClick={() => open({ type: "export" })}><FileSpreadsheet size={18} /></button>
         </div>
         <Seg value={gran} onChange={(g) => { setGran(g); setSel(null); }} items={GRANS} />
         <div className="card" style={{ padding: "12px 10px 6px", marginTop: 10 }}>
           {gran !== "c" ? (
-            <div className="row" style={{ gap: 6, padding: "0 4px 8px", flexWrap: "wrap" }}>
-              <span className="t-xs dim">Media degli ultimi</span>
-              <Pills value={avgN} onChange={setAvgN} items={AVG_N.map((n) => [n, String(n)])} />
-              <span className="t-xs dim">mesi</span>
-              <Hint to="passato">Il tuo ritmo medio per {gran === "w" ? "settimana" : gran === "y" ? "anno" : "mese"}. Si calcola sugli ultimi mesi scelti.</Hint>
+            <div className="row avgsel" style={{ gap: 6, padding: "0 4px 8px", flexWrap: "wrap" }}>
+              <span className="t-xs dim">{AVG_LEAD[gran]}</span>
+              <Pills value={avgN} onChange={(n) => setAvgNs((o) => ({ ...o, [gran]: n }))} items={AVG_OPTS[gran].map((n) => [n, String(n)])} />
+              <span className="t-xs dim">{AVG_UNIT[gran][1]}</span>
+              <Hint to="passato">Il tuo ritmo medio per {AVG_UNIT[gran][0]}. Conta solo {gran === "w" ? "le settimane complete" : gran === "y" ? "gli anni completi" : "i mesi completi"}: {gran === "w" ? "quella" : "quello"} in corso resta fuori.{gran === "y" ? " Senza un anno completo vedi la proiezione annua: la media mensile per 12." : ""}</Hint>
+              {avg && avg.proj && <span className="tag proj">proiezione annua</span>}
+              {avg && !avg.proj && avg.short && <span className="t-xs faint avgshort">per ora {avg.n === 1 ? (gran === "w" ? "una sola" : "uno solo") : avg.n}</span>}
             </div>
           ) : (
             <div className="row" style={{ gap: 8, padding: "0 4px 8px" }}>
@@ -3175,7 +3282,7 @@ const PastView = ({ cfg, txs, open }) => {
             </div>
           )}
           {gran === "c" ? <PeriodBars inv={custom.inv} outv={custom.outv} />
-            : <PastChart cols={cols} avg={avg} gran={gran} sel={sel == null ? cols.length - 1 : sel} onSel={setSel} />}
+            : <PastChart cols={cols} avg={avg} gran={gran} sel={sel == null ? cols.length - 1 : sel} onSel={setSel} h={histH} onH={act ? (i) => act.setUi({ histH: i }) : null} />}
           <div className="legend" style={{ padding: "6px 6px 6px" }}>
             <span><i style={{ background: "var(--pos)" }} />Entrate</span>
             <span><i style={{ background: "var(--neg)" }} />Uscite</span>
@@ -3186,7 +3293,7 @@ const PastView = ({ cfg, txs, open }) => {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
             <div><div className="t-xs faint">Entrate</div><div className="num b" style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.inv)}</div></div>
             <div><div className="t-xs faint">Uscite</div><div className="num b" style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.outv)}</div></div>
-            <div><div className="t-xs faint">{isAvg ? "Saldo medio" : "Saldo"}</div><div className={"num b " + (cur.inv - cur.outv >= 0 ? "pos" : "neg")} style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.inv - cur.outv)}</div></div>
+            <div><div className="t-xs faint">{isAvg ? (cur.proj ? "Saldo annuo" : "Saldo medio") : "Saldo"}</div><div className={"num b " + (cur.inv - cur.outv >= 0 ? "pos" : "neg")} style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.inv - cur.outv)}</div></div>
           </div>
         </div>
       </div>
@@ -3221,7 +3328,7 @@ const PastView = ({ cfg, txs, open }) => {
       )}
       {view === "cat" && [["Uscite", cats.outs, cur.outv, "out"], ["Entrate", cats.ins, cur.inv, "in"]].map(([title, list, tot, kind]) => (
         <div key={kind}>
-          <div className="sec"><h2>{title}</h2><span className="cnt">{list.length ? eur(tot) + (isAvg ? " in media" : "") : ""}</span></div>
+          <div className="sec"><h2>{title}</h2><span className="cnt">{list.length ? eur(tot) + (isAvg ? (cur.proj ? " in proiezione" : " in media") : "") : ""}</span></div>
           <div className="list">
             {list.length === 0 ? <div className="empty">Niente in questo periodo.</div> : list.map((c) => {
               const col = kind === "out" ? colOf(c.f || { icon: "wallet" }) : colOf(c.l || { icon: "salary" });
@@ -4325,6 +4432,80 @@ const AllocSheet = ({ txId, cfg, E, txs, act, onClose }) => {
 };
 
 /* =============== FOGLI - CATEGORIA E DETTAGLIO MOVIMENTO ================ */
+/* Cerca: quello che si e' scritto e i filtri restano finche' l'app e'
+   aperta, cosi' tornando da un movimento si ritrova l'elenco. */
+let SEARCH_MEM = null;
+const SearchSheet = ({ cfg, txs, test, long, open, onClose }) => {
+  const mem = SEARCH_MEM || {};
+  const [q, setQ] = useState(mem.q || "");
+  const [per, setPer] = useState(test ? mem.per || "sel" : "all");
+  const [type, setType] = useState(mem.type || "all");
+  const [voce, setVoce] = useState(mem.voce || "");
+  const [shown, setShown] = useState(mem.shown || 40);
+  useEffect(() => { SEARCH_MEM = { q, per, type, voce, shown }; }, [q, per, type, voce, shown]);
+  const voci = useMemo(() => searchVoci(cfg), [cfg]);
+  const R = useMemo(() => searchPast(cfg, txs, { q, type, voce: voce || null, test: per === "sel" && test ? test : null }),
+    [cfg, txs, q, type, voce, per, test]);
+  const perLabel = long ? long.charAt(0).toUpperCase() + long.slice(1) : "Periodo scelto";
+  const quit = () => { SEARCH_MEM = null; onClose(); };
+  const head = type === "log" ? (R.logs === 1 ? "1 modifica al Piano" : `${R.logs} modifiche al Piano`)
+    : (R.n === 1 ? "1 movimento" : `${R.n} movimenti`) + (R.logs ? ` - ${R.logs === 1 ? "1 modifica al Piano" : R.logs + " modifiche al Piano"}` : "");
+  return (
+    <Sheet onClose={quit} title="Cerca" tall>
+      <div className="bd cerca" style={{ gap: 10 }}>
+        <label className="cercain"><Search size={16} />
+          <input type="search" inputMode="search" enterKeyHint="search" autoFocus={!mem.q} aria-label="Cerca" placeholder="Nota, Fondo, entrata o importo"
+            value={q} onChange={(e) => { setQ(e.target.value); setShown(40); }} />
+          {q && <button className="icobtn" aria-label="Cancella il testo" onClick={() => { setQ(""); setShown(40); }}><X size={15} /></button>}
+        </label>
+        {test && <Seg value={per} onChange={(v) => { setPer(v); setShown(40); }} items={[["sel", perLabel], ["all", "Tutto lo storico"]]} />}
+        <div className="cercatipo"><Pills value={type} onChange={(v) => { setType(v); setShown(40); }} items={SEARCH_TYPES} /></div>
+        <select className="inp sm" aria-label="Voce" value={voce} onChange={(e) => { setVoce(e.target.value); setShown(40); }}>
+          <option value="">Tutte le voci</option>
+          <optgroup label="Fondi e Stelle">{voci.funds.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</optgroup>
+          <optgroup label="Entrate">{voci.incomes.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</optgroup>
+        </select>
+        <div className="card cercatot" aria-live="polite">
+          <div className="t-s b">{head}</div>
+          {type !== "log" && (
+            <div className="trio3" style={{ marginTop: 8 }}>
+              <div><span>Entrate</span><b className="num">{eur(R.inv)}</b></div>
+              <div><span>Uscite</span><b className="num">{eur(R.outv)}</b></div>
+              <div><span>Saldo</span><b className={"num " + (R.saldo >= -0.005 ? "pos" : "neg")}>{eur(R.saldo)}</b></div>
+            </div>
+          )}
+        </div>
+        {R.rows.length === 0 ? <div className="empty">Niente di trovato.{per === "sel" && test ? " Prova su tutto lo storico." : ""}</div> : (
+          <div className="card cercaris" style={{ padding: "0 14px" }}>
+            {R.rows.slice(0, shown).map((r, i, arr) => {
+              const hd = i === 0 || arr[i - 1].date !== r.date;
+              const ico = r.k === "log" ? null : r.kind === "out" ? (r.f?.icon || "wallet") : (r.l?.icon || "gift");
+              return (
+                <React.Fragment key={r.k + r.id}>
+                  {hd && <div className="dayh">{dayLabel(r.date)}</div>}
+                  {r.k === "log" ? (
+                    <div className="inline logrow">
+                      <div className="ico" style={{ background: "var(--ink-3)" }}><History size={15} /></div>
+                      <div className="nm">{r.text}<small>Modifica al Piano</small></div>
+                    </div>
+                  ) : (
+                    <button className="inline" style={{ width: "100%", textAlign: "left" }} onClick={() => open({ type: "tx", id: r.id })}>
+                      <div className="ico" style={{ background: r.kind === "out" ? colOf(r.f || { icon: "wallet" }) : colOf(r.l || { icon: "gift" }) }}><IcoOf k={ico} size={15} /></div>
+                      <div className="nm">{r.name}<small>{r.sub}{r.t.fixedId || r.t.incomeId ? " - dal Piano" : ""}{estNote(r.t)}</small></div>
+                      <span className={"num t-s " + (r.kind === "in" ? "pos" : "")}>{r.kind === "in" ? "+" : "-"}{eur(r.amount)}</span>
+                    </button>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+        )}
+        {R.rows.length > shown && <button className="btn ghost sm" style={{ width: "100%" }} onClick={() => setShown(shown + 40)}>
+          Visualizza altri {Math.min(40, R.rows.length - shown)} <span className="faint" style={{ fontWeight: 400 }}>di {R.rows.length - shown}</span></button>}
+      </div>
+    </Sheet>
+  );
+};
 const CatSheet = ({ kind, id, name, test, long, txs, open, onClose }) => {
   const list = txs.filter((t) => test(t.date) && (kind === "out" ? t.kind === "out" && (t.fundId || RES_KEY) === id : t.kind === "in" && (t.incomeId || "_") === id))
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -6103,6 +6284,7 @@ export default function Sestante() {
     incomeEdit: () => <IncomeEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
     fixedEdit: () => <FixedEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
     export: () => <ExportSheet txs={txs} act={act} onClose={close} />,
+    search: () => <SearchSheet cfg={cfg} txs={txs} test={sheet.test} long={sheet.long} open={push} onClose={close} />,
     dist: () => <DistSheet cfg={cfg} F={F} E={E} txs={txs} open={push} onClose={close} />,
     over: () => <OverSheet id={sheet.id} ym={sheet.ym} cfg={cfg} F={F} act={act} onClose={close} />,
     starNew: () => <StarNewSheet act={act} swap={swap} onClose={close} />,
@@ -6145,7 +6327,7 @@ export default function Sestante() {
           <button className={"icobtn" + (bkDue ? " dot" : "")} aria-label="Impostazioni" onClick={() => push({ type: "settings" })}><Settings size={19} /></button>
         </header>
         <main className="content" ref={mainRef}>
-          {!loaded ? null : tab === "past" ? <PastView cfg={cfg} txs={txs} open={push} />
+          {!loaded ? null : tab === "past" ? <PastView cfg={cfg} txs={txs} act={act} open={push} />
             : tab === "present" ? <PresentView cfg={cfg} E={E} F={F} txs={txs} freq={freq} lastPoint={lastPoint} lastRefill={lastRefill} act={act} open={push} />
             : <FutureView cfg={cfg} E={E} F={F} act={act} open={push} />}
         </main>

@@ -1,5 +1,5 @@
 // Export per i test, da aggiungere in fondo a test_src.jsx:
-// export { runEngine, applyRefills, applyAutomatic, buildForecast, recDates, recCountIn, incomeOf, migrate, buildDistribution, avgOf, pastCols, percentMoves, refillDates, ymDash, todayISO, isoAt, startPlan, startMoves, refillWindow, importPlan, fileInfo, reassignFund, normState, destMoves, destOf, isSpike, mergeSync, syncStamp, syncSnap, syncEmpty, demoState, eur, eurK, exportPick, noteBook, noteHints, monthlyIncome, fundPlan, planState, planAmount, planAgenda, planAgendaAll, pauseNow, pauseLabel, planFrom, planAddPause, planDelPause, planSetOver, logDiff, withLog, logAdd, logLine, logFor, monthGot, refillNeeds, cometOf, cometDues, cometQuota, cometItems, cometInfo, cometItem, cometFund, investSummary, incomeMoves, incomeBox, incomeNow, fixIncome, avgPast, AVG_OPTS, buildMonths, MONTH_MARKS, normFund, normUi, cfgShared, ymAdd, addDays, INCOME_DAYS, LOG_MAX, isComet, isOut, incAuto, refillOn, refillCount };
+// export { runEngine, applyRefills, applyAutomatic, buildForecast, recDates, recCountIn, incomeOf, migrate, buildDistribution, pastCols, percentMoves, refillDates, ymDash, todayISO, isoAt, startPlan, startMoves, refillWindow, importPlan, fileInfo, reassignFund, normState, destMoves, destOf, isSpike, mergeSync, syncStamp, syncSnap, syncEmpty, demoState, eur, eurK, exportPick, noteBook, noteHints, monthlyIncome, fundPlan, planState, planAmount, planAgenda, planAgendaAll, pauseNow, pauseLabel, planFrom, planAddPause, planDelPause, planSetOver, logDiff, withLog, logAdd, logLine, logFor, monthGot, refillNeeds, cometOf, cometDues, cometQuota, cometItems, cometInfo, cometItem, cometFund, investSummary, incomeMoves, incomeBox, incomeNow, fixIncome, avgPast, AVG_OPTS, buildMonths, MONTH_MARKS, normFund, normUi, cfgShared, ymAdd, addDays, INCOME_DAYS, LOG_MAX, isComet, isOut, incAuto, refillOn, refillCount, searchPast, SEARCH_TYPES, RES_KEY };
 import * as S from "./test_bundle.mjs";
 let ok = 0, ko = 0;
 const t = (n, c, info) => { if (c) ok++; else { ko++; console.log("  FALLITO:", n, info ?? ""); } };
@@ -89,13 +89,14 @@ const mk = (o = {}) => ({ onboarded: true, horizon: 12, refill: { day: 1 }, inco
   t("passato: 24 mesi e 5 anni", S.pastCols("m").length === 24 && S.pastCols("y").length === 5);
   const flows = [];
   for (let i = 0; i < 400; i++) { const d = new Date(); d.setDate(d.getDate() - i); flows.push({ kind: "out", amount: 10, date: d.toISOString().slice(0, 10) }); }
-  const am = S.avgOf(flows, 12, "m"), aw = S.avgOf(flows, 12, "w"), ay = S.avgOf(flows, 3, "y");
-  t("media mensile di 10 al giorno", near(am.outv, 304.38, 3), am.outv);
-  t("media settimanale", near(aw.outv, 70, 1), aw.outv);
-  t("media annua dagli ultimi 3 mesi", near(ay.outv, 3652.5, 40), ay.outv);
+  /* la media di prima (avgOf) non c'e' piu': vale avgPast, solo periodi completi */
+  const am = S.avgPast(flows, "m", 12), aw = S.avgPast(flows, "w", 13), ay = S.avgPast(flows, "y", 3);
+  t("media mensile di 10 al giorno", am.n === 12 && !am.short && near(am.outv, 304.4, 1), am.outv);
+  t("media settimanale", aw.n === 13 && near(aw.outv, 70), aw.outv);
+  t("media annua: un anno completo o la proiezione", near(ay.outv, 3655, 12) && (ay.proj ? ay.label === "proiezione annua" && ay.months === 12 : ay.n === 1), [ay.outv, ay.proj]);
   const few = flows.slice(0, 20);
-  t("media: da quando ci sono dati", S.avgOf(few, 12, "m").clipped === true && near(S.avgOf(few, 12, "m").outv, 304.38, 3));
-  t("media: niente con meno di una settimana", S.avgOf(flows.slice(0, 3), 12, "m") === null);
+  t("media: con venti giorni niente mesi, ma le settimane complete", S.avgPast(few, "m", 12) === null && S.avgPast(few, "w", 13).short === true && near(S.avgPast(few, "w", 13).outv, 70));
+  t("media: niente con meno di una settimana", S.avgPast(flows.slice(0, 3), "m", 12) === null && S.avgPast(flows.slice(0, 3), "w", 4) === null);
 }
 /* 9. migrazione dalla v14 */
 { const old = { cfg: { labels: [{ id: "l1", name: "Stipendio" }], incomeBy: { l1: 1800 }, refill: { day: 1 }, funds: [],
@@ -690,6 +691,49 @@ const adj = (v, d) => ({ id: "p" + d, kind: "adj", amount: v, date: d || S.isoAt
   /* dati di prova e archivi senza i campi nuovi */
   const demo = S.demoState();
   t("dati di prova: passano dal motore nuovo", S.runEngine(demo.txs, demo.cfg).invested === 0 && demo.txs.filter((x) => x.kind === "in" && x.incomeId).every((x) => x.est === x.amount) && S.buildMonths(demo.cfg, S.buildForecast(demo.cfg, S.runEngine(demo.txs, demo.cfg)), S.runEngine(demo.txs, demo.cfg), demo.txs).cols.length === 12 + 1 + 12);
+}
+/* 30. Cerca del Passato (punto 27) */
+{ const cfg = mk({ incomes: [{ id: "i1", name: "Stipendio", amount: 2000, unit: "month", every: 1, months: null, start: "2025-01-27", active: true }],
+    log: [S.logLine("amount", "f1", "Spesa: da 300,00 al mese a 350,00 al mese", "2026-03-10T10:00:00.000Z"),
+      S.logLine("plan", "s1", "Viaggio: pausa da feb-27 ad apr-27, riparte a mag-27", "2026-05-02T10:00:00.000Z"),
+      S.logLine("refill", null, "Giorno di ricarica: da giorno 1 a giorno 27", "2026-05-20T10:00:00.000Z")] });
+  const txs = [
+    { id: "a", kind: "in", amount: 2000, date: "2026-03-01", incomeId: "i1", seq: 1 },
+    { id: "b", kind: "out", amount: 25.5, date: "2026-03-05", fundId: "f1", note: "Caffè e cornetto", seq: 100 },
+    { id: "c", kind: "out", amount: 125, date: "2026-03-07", fundId: "f1", note: "Mercato", seq: 100 },
+    { id: "d", kind: "out", amount: 1200, date: "2026-04-02", fundId: "f2", note: "Affitto aprile", seq: 100 },
+    { id: "e", kind: "out", amount: 25, date: "2026-04-10", note: "Regalo", seq: 100 },
+    { id: "g", kind: "in", amount: 80, date: "2026-04-11", note: "Rimborso cena", seq: 100 },
+    { id: "h", kind: "mov", dir: "fill", fundId: "f1", amount: 300, date: "2026-04-01", seq: 10, tag: "refill" },
+    { id: "k", kind: "out", amount: 60, date: "2026-05-03", fundId: "zz", note: "Vecchia voce", seq: 100 },
+    { id: "m", kind: "out", amount: 9, date: "2026-04-10", fundId: "f1", note: "Pane", seq: 101 },
+  ];
+  const ids = (R) => R.rows.map((x) => x.id).join("");
+  const all = S.searchPast(cfg, txs, {});
+  t("cerca: senza testo tutti i movimenti e la Storia, non le ricariche", all.n === 8 && all.logs === 3 && all.rows.length === 11 && !all.rows.some((x) => x.id === "h"), [all.n, all.logs]);
+  t("cerca: in testa entrate, uscite e saldo dei trovati", near(all.inv, 2080) && near(all.outv, 1444.5) && near(all.saldo, 635.5), [all.inv, all.outv, all.saldo]);
+  t("cerca: in ordine di data, dalla più recente", all.rows.every((x, i, a) => i === 0 || a[i - 1].date >= x.date) && all.rows[0].date === "2026-05-20" && all.rows[all.rows.length - 1].id === "a");
+  t("cerca: nello stesso giorno l'ultimo registrato viene prima", ids(S.searchPast(cfg, txs, { from: "2026-04-10", to: "2026-04-10" })) === "me");
+  t("cerca: ordine dalla più vecchia a richiesta", S.searchPast(cfg, txs, { asc: true }).rows[0].id === "a");
+  t("cerca: sulla nota, senza badare a maiuscole e accenti", ids(S.searchPast(cfg, txs, { q: "CAFFE" })) === "b" && ids(S.searchPast(cfg, txs, { q: "cornetto caffè" })) === "b");
+  t("cerca: sul nome del Fondo", ids(S.searchPast(cfg, txs, { q: "casa" })) === "d" && S.searchPast(cfg, txs, { q: "spesa", type: "out" }).n === 3);
+  t("cerca: sul nome dell'entrata", ids(S.searchPast(cfg, txs, { q: "stipendio", type: "in" })) === "a");
+  t("cerca: importo intero trova 25,00 e 25,50, non 125,00", ids(S.searchPast(cfg, txs, { q: "25", type: "out" })) === "eb");
+  t("cerca: importo con i decimali", ids(S.searchPast(cfg, txs, { q: "25,5" })) === "b" && ids(S.searchPast(cfg, txs, { q: "25,50" })) === "b" && ids(S.searchPast(cfg, txs, { q: "25,00" })) === "e");
+  t("cerca: importo con o senza il punto delle migliaia", ids(S.searchPast(cfg, txs, { q: "1.200" })) === "d" && ids(S.searchPast(cfg, txs, { q: "1200" })) === "d" && ids(S.searchPast(cfg, txs, { q: "1.200,00" })) === "d");
+  t("cerca: tutte le parole devono esserci", S.searchPast(cfg, txs, { q: "affitto maggio" }).rows.length === 0 && ids(S.searchPast(cfg, txs, { q: "affitto 1200" })) === "d");
+  t("cerca: filtro per tipo", S.searchPast(cfg, txs, { type: "in" }).n === 2 && S.searchPast(cfg, txs, { type: "in" }).outv === 0 && S.searchPast(cfg, txs, { type: "out" }).n === 6 && S.searchPast(cfg, txs, { type: "out" }).logs === 0);
+  const lg = S.searchPast(cfg, txs, { type: "log" });
+  t("cerca: modifiche al Piano, la Storia", lg.n === 0 && lg.logs === 3 && lg.rows.every((x) => x.k === "log") && lg.rows[0].text.startsWith("Giorno di ricarica"));
+  t("cerca: nella Storia per testo e per nome del Fondo", S.searchPast(cfg, txs, { type: "log", q: "pausa" }).logs === 1 && S.searchPast(cfg, txs, { type: "log", q: "viaggio" }).rows[0].ref === "s1" && S.searchPast(cfg, txs, { q: "350" }).logs === 1);
+  t("cerca: filtro per periodo con date", ids(S.searchPast(cfg, txs, { from: "2026-04-01", to: "2026-04-30", type: "out" })) === "med" && S.searchPast(cfg, txs, { from: "2026-05-01", to: "2026-05-31" }).logs === 2);
+  t("cerca: filtro per periodo con la funzione del grafico", S.searchPast(cfg, txs, { test: (d) => d.slice(0, 7) === "2026-03" }).n === 3 && S.searchPast(cfg, txs, { test: (d) => d.slice(0, 7) === "2026-03" }).logs === 1);
+  t("cerca: filtro per voce, Fondo", ids(S.searchPast(cfg, txs, { voce: "f1" })).replace(/[^a-z]/g, "").length >= 3 && S.searchPast(cfg, txs, { voce: "f1" }).n === 3 && S.searchPast(cfg, txs, { voce: "f1" }).logs === 1);
+  t("cerca: filtro per voce, entrata, Riserva ed extra", S.searchPast(cfg, txs, { voce: "i1" }).n === 1 && ids(S.searchPast(cfg, txs, { voce: S.RES_KEY })) === "e" && ids(S.searchPast(cfg, txs, { voce: "_" })) === "g");
+  t("cerca: i filtri si sommano", ids(S.searchPast(cfg, txs, { q: "9", voce: "f1", type: "out", from: "2026-04-01" })) === "m");
+  const gone = S.searchPast(cfg, txs, { q: "vecchia" }).rows[0];
+  t("cerca: nomi pronti per l'elenco", gone.sub === "Fondo eliminato" && S.searchPast(cfg, txs, { q: "regalo" }).rows[0].sub === "Dalla Riserva" && S.searchPast(cfg, txs, { voce: "_" }).rows[0].sub === "Entrata extra" && S.searchPast(cfg, txs, { voce: "i1" }).rows[0].name === "Stipendio");
+  t("cerca: niente dati, niente errori", S.searchPast({ funds: [], incomes: [] }, [], { q: "x" }).rows.length === 0 && S.SEARCH_TYPES.length === 4);
 }
 console.log(`motore: ${ok} ok, ${ko} falliti`);
 process.exit(ko ? 1 : 0);

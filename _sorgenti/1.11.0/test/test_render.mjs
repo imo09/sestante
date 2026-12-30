@@ -534,5 +534,87 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
     t("C: la Storia ha preso tutto", ["salta", "tolta l'eccezione"].every((k) => leggi(w).cfg.log.some((x) => x.ref === "f1" && x.text.includes(k))), leggi(w).cfg.log.map((x) => x.text).join(" | "));
   }
 }
+/* ---------- Lotto D: Passato (media, cerca, maniglia) ---------- */
+{ const st = JSON.parse(state);
+  const d0 = new Date(); const isoD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const oggi = isoD(d0); const da = new Date(d0.getFullYear(), d0.getMonth() - 5, 1);
+  /* cinque mesi di storico: nessun anno completo, in qualsiasi giorno si lanci */
+  st.txs = st.txs.filter((x) => x.date >= isoD(da));
+  st.txs.push({ id: "pizza", kind: "out", amount: 25.5, date: oggi, fundId: "f4", note: "Pizzeria da Gino", seq: 100 });
+  st.txs.push({ id: "primo", kind: "out", amount: 10, date: isoD(da), fundId: "f1", note: "", seq: 100 });   /* il primo mese conta solo se comincia dal giorno 1 */
+  st.cfg.log = [{ id: "l1", at: new Date(d0.getTime() - 3 * 864e5).toISOString(), kind: "amount", ref: "f2", text: "Casa e affitto: da 580,00 al mese a 600,00 al mese" },
+    { id: "l2", at: d0.toISOString(), kind: "refill", ref: null, text: "Giorno di ricarica: da giorno 27 a giorno 1" }];
+  const w = boot(JSON.stringify(st)); await wait(300); await click($(w, ".splash"), 600);
+  const leggiD = () => JSON.parse(w.localStorage.getItem("sestante-v15"));
+  const scriviD = async (el, v) => { Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value").set.call(el, v); el.dispatchEvent(new w.Event("input", { bubbles: true })); await wait(80); };
+  await click(byText(w, ".nb", "Passato"), 150);
+  const pills = () => $$(w, ".avgsel .pills button").map((b) => b.textContent).join(",");
+  const titolo = () => $$(w, ".content .card .t-s.b")[0]?.textContent || "";
+  t("D: media in mesi, 12 acceso", pills() === "3,6,12,24" && $(w, ".avgsel .pills button.on").textContent === "12" && /Media degli ultimi.*mesi/.test($(w, ".avgsel").textContent));
+  await click($(w, ".pchart .avgcol"), 80);
+  t("D: media sui mesi completi che ci sono", /^Media mensile, ultimi 5 mesi \(non ce ne sono 12 completi\)$/.test(titolo()) && /per ora 5/.test($(w, ".avgsel").textContent), titolo());
+  await click(byText(w, ".avgsel .pills button", "3"), 80);
+  t("D: ultimi 3 mesi", titolo() === "Media mensile, ultimi 3 mesi" && !$(w, ".avgshort"), titolo());
+  await click(byText(w, ".seg button", "Settimane"), 100);
+  t("D: media in settimane 4, 8, 13, 26", pills() === "4,8,13,26" && $(w, ".avgsel .pills button.on").textContent === "13" && /Media delle ultime.*settimane/.test($(w, ".avgsel").textContent), pills());
+  await click(byText(w, ".avgsel .pills button", "8"), 60); await click($(w, ".pchart .avgcol"), 80);
+  t("D: ultime 8 settimane", titolo() === "Media settimanale, ultime 8 settimane", titolo());
+  await click(byText(w, ".seg button", "Anni"), 100);
+  t("D: media in anni 1, 2, 3, 5", pills() === "1,2,3,5" && /anni/.test($(w, ".avgsel").textContent), pills());
+  t("D: senza un anno completo l'etichetta proiezione annua", $(w, ".avgsel .tag.proj")?.textContent === "proiezione annua" && /proiez\./.test($(w, ".pchart .avgcol").textContent));
+  await click($(w, ".pchart .avgcol"), 80);
+  t("D: proiezione annua, media mensile per 12", titolo() === "Proiezione annua, media di 5 mesi per 12" && /Saldo annuo/.test($(w, ".content").textContent) && /in proiezione/.test($(w, ".content").textContent), titolo());
+  await click(byText(w, ".seg button", "Mesi"), 100);
+  t("D: tornando ai mesi resta la scelta di prima", $(w, ".avgsel .pills button.on").textContent === "3");
+  /* maniglia */
+  const grip = $(w, ".hgrip");
+  t("D: maniglia sotto l'istogramma, altezza media", !!grip && grip.getAttribute("role") === "slider" && grip.getAttribute("aria-valuenow") === "1" && $(w, ".pchart > svg").getAttribute("height") === "184" && grip.previousElementSibling === $(w, ".pchart"));
+  grip.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); await wait(700);
+  t("D: altezza alta, salvata sul dispositivo", $(w, ".pchart > svg").getAttribute("height") === "256" && leggiD().cfg.ui.histH === 2 && $(w, ".hgrip").getAttribute("aria-valuetext") === "alta");
+  const pe = (type, y) => { const e = new w.MouseEvent(type, { bubbles: true, clientY: y }); e.pointerId = 1; return e; };
+  $(w, ".hgrip").dispatchEvent(pe("pointerdown", 300)); $(w, ".hgrip").dispatchEvent(pe("pointermove", 240)); await wait(40);
+  t("D: trascinando il grafico segue", $(w, ".pchart > svg").getAttribute("height") === "196" && $(w, ".pchart").classList.contains("drag"), $(w, ".pchart > svg").getAttribute("height"));
+  $(w, ".hgrip").dispatchEvent(pe("pointermove", 170)); $(w, ".hgrip").dispatchEvent(pe("pointerup", 170)); await wait(700);
+  t("D: al rilascio si aggancia alla più vicina", $(w, ".pchart > svg").getAttribute("height") === "132" && leggiD().cfg.ui.histH === 0 && !$(w, ".pchart").classList.contains("drag"));
+  $(w, ".hgrip").dispatchEvent(pe("pointerdown", 300)); $(w, ".hgrip").dispatchEvent(pe("pointerup", 300)); await wait(100);
+  t("D: un tocco passa all'altezza successiva", $(w, ".pchart > svg").getAttribute("height") === "184");
+  await click(byText(w, ".seg button", "Periodo"), 100);
+  t("D: nel periodo a scelta niente maniglia", !$(w, ".hgrip"));
+  await click(byText(w, ".seg button", "Mesi"), 100);
+  /* cerca */
+  const lente = $(w, '.icobtn[aria-label="Cerca nei movimenti"]');
+  t("D: lente accanto all'export", !!lente && lente.nextElementSibling === $(w, '.icobtn[aria-label="Esporta i movimenti"]'));
+  await click(lente, 150);
+  const tot = () => $(w, ".sheet .cercatot").textContent;
+  const meseN = st.txs.filter((x) => (x.kind === "in" || x.kind === "out") && x.date.slice(0, 7) === oggi.slice(0, 7)).length;
+  t("D: Cerca, filtri di periodo, tipo e voce", $(w, ".sheet h3").textContent === "Cerca" && $$(w, ".sheet .seg button").length === 2 && $$(w, ".sheet .cercatipo button").map((b) => b.textContent).join("|") === "Tutto|Entrate|Uscite|Modifiche al Piano"
+    && $$(w, '.sheet select[aria-label="Voce"] option').length === 1 + st.cfg.funds.length + 1 + st.cfg.incomes.length + 1);
+  t("D: Cerca parte dal periodo scelto", tot().startsWith(`${meseN} movimenti`) && /Entrate.*Uscite.*Saldo/.test(tot()), tot());
+  await scriviD($(w, ".sheet .cercain input"), "PIZZERIA");
+  t("D: Cerca sulla nota, con i conti dei trovati", tot().startsWith("1 movimento") && /Uscite25,50/.test(tot()) && /Saldo-25,50/.test(tot()) && $$(w, ".sheet .cercaris .inline").length === 1 && /Pizzeria da Gino/.test($(w, ".sheet .cercaris").textContent), tot());
+  await scriviD($(w, ".sheet .cercain input"), "25,5");
+  t("D: Cerca sull'importo", $$(w, ".sheet .cercaris .inline").length === 1 && /Pizzeria/.test($(w, ".sheet .cercaris").textContent));
+  await scriviD($(w, ".sheet .cercain input"), "");
+  await click(byText(w, ".sheet .seg button", "Tutto lo storico"), 80); await click(byText(w, ".sheet .cercatipo button", "Entrate"), 80);
+  const nIn = st.txs.filter((x) => x.kind === "in").length;
+  t("D: Cerca, tutto lo storico e solo le entrate", tot().startsWith(`${nIn} movimenti`) && /Uscite0,00/.test(tot()), tot());
+  const selV = $(w, '.sheet select[aria-label="Voce"]'); selV.value = "i1"; selV.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(80);
+  const nI1 = st.txs.filter((x) => x.incomeId === "i1").length;
+  t("D: Cerca per voce", tot().startsWith(`${nI1} moviment`) && $$(w, ".sheet .cercaris .dayh").length === nI1, tot());
+  selV.value = ""; selV.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(60);
+  await click(byText(w, ".sheet .cercatipo button", "Modifiche al Piano"), 80);
+  t("D: Cerca fra le modifiche al Piano", tot() === "2 modifiche al Piano" && $$(w, ".sheet .cercaris .logrow").length === 2 && $$(w, ".sheet .cercaris .logrow")[0].textContent.includes("Giorno di ricarica"), tot());
+  await click(byText(w, ".sheet .cercatipo button", "Tutto"), 60); await scriviD($(w, ".sheet .cercain input"), "gino");
+  await click($(w, ".sheet .cercaris button.inline"), 150);
+  t("D: da un risultato si apre il movimento", !$(w, ".sheet .cercain") && !!$(w, ".sheet"));
+  await click($$(w, ".ovl").pop(), 150);
+  t("D: tornando la ricerca è ancora lì", $(w, ".sheet .cercain input")?.value === "gino" && tot().startsWith("1 movimento"));
+  await scriviD($(w, ".sheet .cercain input"), "zzzz");
+  t("D: Cerca, niente di trovato", /Niente di trovato/.test($(w, ".sheet").textContent) && tot().startsWith("0 movimenti"));
+  await click($$(w, ".ovl").pop(), 150);
+  await click($(w, '.icobtn[aria-label="Cerca nei movimenti"]'), 150);
+  t("D: chiuso e riaperto, Cerca riparte pulito", $(w, ".sheet .cercain input").value === "");
+  await click($$(w, ".ovl").pop(), 100);
+}
 console.log(`rendering: ${ok} ok, ${ko} falliti`);
 process.exit(ko ? 1 : 0);
