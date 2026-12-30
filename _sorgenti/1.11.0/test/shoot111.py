@@ -3,6 +3,7 @@ Serve pkg/dist su http://localhost:8812 e state.json nella cartella da cui si la
 import json, os, sys
 from playwright.sync_api import sync_playwright
 W, H = int(sys.argv[1]), int(sys.argv[2]); tag = f"v111_{W}x{H}"
+if W >= 1100: print(f"{W}x{H}: da 1.100 px c'è la plancia, questo script prova la disposizione del telefono. Usa test/shoot111g.py"); sys.exit(0)
 IMG = sys.argv[3] if len(sys.argv) > 3 else "shots"
 state = open("state.json").read()
 p = sync_playwright().start(); b = p.chromium.launch(); errs = []; n_ok = 0

@@ -751,8 +751,10 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .dchart .hit{cursor:pointer; outline:none}
 .dchart .hit:hover{fill:rgba(233,237,236,.045)}
 .dchart .hit:focus-visible{stroke:var(--ottone); stroke-width:2}
-.dchart .mark{outline:none}
-.dchart .mark:focus-visible .dot{stroke:#fff; stroke-width:2.5}
+.dchart .mark:focus-visible{outline:2px solid var(--ottone); outline-offset:1px}
+.dch{container-type:inline-size}
+@container (max-width:800px){.dleg{gap:10px}}
+@container (max-width:750px){.dleg .lavg{display:none}}
 .fascia{display:flex; align-items:center; gap:18px; height:62px; white-space:nowrap}
 .fascia .lbl{min-height:0; color:rgba(233,237,236,.76); font-size:12.5px; display:inline-flex; align-items:center; gap:7px; flex:none}
 .fascia .lbl .per{max-width:190px; overflow:hidden; text-overflow:ellipsis}
@@ -795,7 +797,8 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .ptrio i{display:block; font-style:normal; font-size:10.5px; color:var(--ink-2); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .ph4{margin:6px 0 0; display:flex; align-items:baseline; gap:8px; font-size:13.5px; font-weight:700; flex-wrap:wrap; row-gap:2px}
 .ph4 small{font-weight:400; font-size:11.5px; color:var(--ink-2)}
-.ph4.pvh{align-items:center; min-height:30px}
+.ph4.pvh{align-items:center; min-height:30px; position:relative; padding-right:36px}
+.ph4.pvh .vsw{position:absolute; right:0; top:0}
 .ph4 .avgsel{display:inline-flex; align-items:center; gap:5px; margin:0; min-height:0; flex-wrap:nowrap}
 .ph4 .avgsel .pills{padding:2px}
 .ph4 .avgsel .pills button{min-width:0; padding:2px 7px; font-size:11px}
@@ -886,6 +889,13 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .app.wide .toasts{bottom:26px; z-index:80}
 .app.wide .hintlayer{z-index:95}
 @keyframes side{from{transform:translateX(34px); opacity:0}to{transform:none; opacity:1}}
+/* primo avvio su schermo largo: la stessa fascia blu in testa alla colonna */
+@media (min-width:1100px){
+  .ob::before{content:"sestante"; flex:none; display:flex; align-items:center; height:104px; padding:0 32px 20px; color:var(--nebbia);
+    font-family:'Poppins',sans-serif; font-weight:600; font-size:19px; letter-spacing:.08em;
+    background:linear-gradient(180deg,#0B1822 0%, #12283A 70%, #16304A 100%); border-radius:0 0 150px 150px / 0 0 40px 40px}
+  .ob .bd{padding-top:24px}
+}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}}
 `;
 
@@ -5873,7 +5883,8 @@ const Deck = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, push, P, V, fo
   const base = ui.widths || [1, 1, 1], wts = drag || base;
   const idx = { past: 0, present: 1, future: 2 };
   const moveGrip = (a, b, wa, wb, dx) => {
-    const tot = wa + wb, na = clamp(wa + dx, Math.min(PANE_MIN, tot / 2), tot - Math.min(PANE_MIN, tot / 2));
+    const tot = wa + wb; if (!(tot > 0)) return;
+    const na = clamp(wa + dx, Math.min(PANE_MIN, tot / 2), tot - Math.min(PANE_MIN, tot / 2));
     const cur0 = dragRef.current || base, sum = cur0[idx[a]] + cur0[idx[b]];
     const next = [...cur0]; next[idx[a]] = Math.round((sum * na / tot) * 1000) / 1000; next[idx[b]] = Math.round((sum - next[idx[a]]) * 1000) / 1000;
     dragRef.current = next; setDrag(next);
@@ -7492,7 +7503,8 @@ export default function Sestante() {
   const topSheet = deck && sheet && sheet.type === "dist" ? null : sheet;
   const toggleMpm = () => { if (mpm) { MPM_MEM = null; setSheet(null); } else push({ type: "dist" }); };
   const escRef = useRef(null);
-  escRef.current = () => {
+  escRef.current = () => {   /* Esc, solo nella plancia: chiude quello che sta sopra, un passo alla volta */
+    if (!deck) return;
     if (help != null) setHelp(null);
     else if (topSheet) { if (topSheet.type === "search") SEARCH_MEM = null; close(); }
     else if (mpm) toggleMpm();

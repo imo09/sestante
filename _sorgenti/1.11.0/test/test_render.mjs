@@ -708,5 +708,145 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
     t("E largo: e si torna alla tabella", !!$(w, ".mpm.full .mt"));
   }
 }
+
+/* ---------- Lotto G: la plancia su schermo largo ---------- */
+{ const d0 = new Date();
+  const ymG = (n) => { const m = d0.getFullYear() * 12 + d0.getMonth() + n; return `${Math.floor(m / 12)}-${String(m % 12 + 1).padStart(2, "0")}`; };
+  const leggiG = (w) => JSON.parse(w.localStorage.getItem("sestante-v15"));
+  /* schermo finto: una larghezza che si puo' cambiare, con gli avvisi a chi ascolta */
+  const schermo = (width) => { const L = []; const mm = (q) => { const m = /min-width:\s*(\d+)px/.exec(q); const o = { get matches() { return m ? mm.width >= +m[1] : false; },
+    addEventListener(_, f) { L.push(f); }, removeEventListener(_, f) { const i = L.indexOf(f); if (i >= 0) L.splice(i, 1); } }; return o; };
+    mm.width = width; mm.set = (x) => { mm.width = x; [...L].forEach((f) => f()); }; return mm; };
+  const avvia = async (width, st) => { const mm = schermo(width); const w = boot(st || state, mm); await wait(300); await click($(w, ".splash"), 600); return [w, mm]; };
+  const st0 = JSON.parse(state);
+  st0.cfg.funds.find((f) => f.id === "f4").plan = { from: null, pauses: [{ from: ymG(2), to: ymG(3) }], over: { [ymG(6)]: 250 } };
+  const stG = JSON.stringify(st0);
+  { const [w] = await avvia(1440, stG);
+    t("G: da 1.100 px la plancia, senza barre del telefono", !!$(w, ".app.wide .sky.deck") && !$(w, ".topbar") && !$(w, ".bnav") && !$(w, ".content") && $(w, ".dbar .wordmark").textContent === "sestante");
+    const tg = $$(w, '.tgs[role="group"] .tg');
+    t("G: tre interruttori con aria-pressed", tg.length === 3 && tg.map((e) => e.textContent).join() === "Passato,Presente,Futuro" && tg.every((e) => e.getAttribute("aria-pressed") === "true") && $(w, ".tgs").getAttribute("aria-label") === "Riquadri visibili");
+    t("G: Mese per mese, impostazioni e + Movimento nella fascia", $(w, ".dbar .dpill").textContent === "Mese per mese" && $(w, ".dbar .dpill").getAttribute("aria-pressed") === "false" && !!$(w, '.dbar .icobtn[aria-label="Impostazioni"]') && /Movimento/.test($(w, ".dbar .cta").textContent) && /^Movimento/.test($(w, ".dbar .cta").getAttribute("aria-label")));
+    t("G: a sinistra Riserva, nei Fondi, in tutto e Fai il Punto", !!$(w, ".dres .big") && /nei Fondi/.test($(w, ".dres .sub").textContent) && /in tutto/.test($(w, ".dres .sub").textContent) && /Fai il Punto/.test($(w, ".dres .pointbtn").textContent));
+    const hits = $$(w, ".dchart .hit");
+    t("G: grafico unico, 12 mesi fino a oggi e 12 previsti", hits.length === 24 && $(w, ".dchart").dataset.now === "11" && hits[11].dataset.ym === ymG(0) && hits[0].dataset.ym === ymG(-11) && hits[23].dataset.ym === ymG(12) && hits[11].classList.contains("now") && hits[12].classList.contains("plan"));
+    t("G: linea piena fino a oggi, tratteggiata dopo", /^M/.test($(w, ".dchart .lpast").getAttribute("d")) && /^M/.test($(w, ".dchart .lfut").getAttribute("d")) && $(w, ".dchart .lfut").getAttribute("stroke-dasharray") === "5 4" && !$(w, ".dchart .lpast").getAttribute("stroke-dasharray"));
+    t("G: barre piene nel passato, tenui nel futuro", $$(w, ".dchart .dcol.past .ba").length > 3 && $$(w, ".dchart .dcol.past .ba").every((e) => e.getAttribute("opacity") === "1") && $$(w, ".dchart .dcol.plan .ba").length === 12 && $$(w, ".dchart .dcol.plan .bb").every((e) => e.getAttribute("opacity") === "0.4"));
+    t("G: media, oggi e le due zone", $$(w, ".dchart .avgl line").length === 2 && !!$(w, ".dchart .today") && $$(w, ".dchart .zone").map((e) => e.textContent).join() === "PASSATO,FUTURO");
+    t("G: segni sui traguardi delle Stelle", $$(w, ".dchart .mark").length >= 1 && $$(w, ".dchart .mark").every((e) => e.getAttribute("role") === "button" && /metti a fuoco$/.test(e.getAttribute("aria-label"))), $$(w, ".dchart .mark").map((e) => e.getAttribute("aria-label")).join("|"));
+    t("G: legenda e comandi del grafico", /Riserva.*prevista.*entra.*esce.*media \d+ mesi/.test($(w, ".dleg").textContent) && $$(w, '.dleg [role="group"]').length === 2 && $$(w, ".dleg .pills button.on").map((e) => e.textContent).join() === "Riserva,12" && $$(w, ".dleg .pills button.on").every((e) => e.getAttribute("aria-pressed") === "true"));
+    t("G: valori sull'asse e mesi", $$(w, ".dchart text.ax").length > 20 && $$(w, ".dchart text.ax.on").length === 1 && $(w, ".dchart text.ax.on").textContent === ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"][d0.getMonth()]);
+    t("G: ogni mese è un comando con il suo nome", hits.every((e) => e.getAttribute("role") === "button" && e.getAttribute("aria-label").length > 12) && hits[11].getAttribute("tabindex") === "0" && hits[3].getAttribute("tabindex") === "-1" && hits[11].getAttribute("aria-pressed") === "true" && /in corso: Riserva /.test(hits[11].getAttribute("aria-label")) && /previsione: Riserva /.test(hits[14].getAttribute("aria-label")));
+    const pan = $$(w, ".desk .pan");
+    t("G: tre riquadri con intestazione e due maniglie", pan.length === 3 && pan.map((e) => e.querySelector(".panh b").textContent).join() === "Passato,Presente,Futuro" && pan.every((e) => !!e.querySelector(".pb") && e.getAttribute("aria-label")) && $$(w, '.desk .hand[role="separator"]').length === 2
+      && $$(w, ".desk .hand").every((e) => e.getAttribute("tabindex") === "0" && /^Larghezza dei riquadri/.test(e.getAttribute("aria-label"))));
+    t("G: Presente e Futuro riusano i pezzi del telefono", !!$(w, ".p-present .plancard") && $$(w, ".p-present .fund").length >= 5 && !!$(w, ".p-future .prev b") && !!$(w, ".p-future .verdict") && $$(w, ".p-future .starrow").length >= 2 && !!$(w, ".p-past .ptrio") && $$(w, ".p-past .pvoci .riga").length >= 3);
+    t("G: Passato con il periodo, il passo e la media", $(w, ".p-past .panh .step small").textContent === new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" }).format(d0) && !!$(w, '.p-past .step .icobtn[aria-label="Periodo precedente"]') && $(w, '.p-past .step .icobtn[aria-label="Periodo successivo"]').disabled
+      && /rispetto alla media di/.test($(w, ".p-past .pvh").textContent) && /sulla media|come la media/.test($(w, ".p-past .pvoci").textContent));
+    /* riquadri accesi e spenti */
+    await click(tg[0], 100); await wait(700);
+    t("G: un interruttore spegne il suo riquadro", $$(w, ".desk .pan").length === 2 && !$(w, ".p-past") && $$(w, ".tgs .tg")[0].getAttribute("aria-pressed") === "false" && $$(w, ".desk .hand").length === 1);
+    t("G: riquadri accesi fra le preferenze del dispositivo", leggiG(w).cfg.ui.picked === true && leggiG(w).cfg.ui.panes.past === false && leggiG(w).cfg.ui.panes.present === true);
+    await click($(w, '.p-future .panh .icobtn[aria-label="Chiudi il riquadro Futuro"]'), 100);
+    t("G: anche la X del riquadro lo spegne", $$(w, ".desk .pan").length === 1 && !!$(w, ".p-present") && $$(w, ".desk .hand").length === 0);
+    await click($$(w, ".tgs .tg")[1], 100);
+    t("G: almeno un riquadro resta acceso", $$(w, ".desk .pan").length === 1 && $(w, ".p-present .panh .icobtn").disabled && /Almeno un riquadro/.test($(w, ".toasts")?.textContent || ""));
+    await click($$(w, ".tgs .tg")[0], 80); await click($$(w, ".tgs .tg")[2], 100);
+    t("G: e si riaccendono", $$(w, ".desk .pan").length === 3);
+    /* grafico richiudibile */
+    await click($(w, '.dcl[aria-label="Chiudi il grafico"]'), 100); await wait(700);
+    t("G: grafico chiuso, tutto su una fascia", !$(w, ".dchart") && !$(w, ".dhero") && !!$(w, ".sky.deck.shut .fascia") && /Riserva.*nei Fondi.*in tutto.*prevista a .*Fai il Punto.*Mostra il grafico/.test($(w, ".fascia").textContent) && leggiG(w).cfg.ui.chart === false, $(w, ".fascia")?.textContent);
+    await click(byText(w, ".fascia .dpill", "Mostra il grafico"), 100); await wait(700);
+    t("G: e si riapre", !!$(w, ".dchart") && !$(w, ".fascia") && leggiG(w).cfg.ui.chart === true);
+    /* un mese scelto sul grafico */
+    await click($(w, `.dchart .hit[data-ym="${ymG(-2)}"]`), 120);
+    const lungo = (n) => new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" }).format(new Date(d0.getFullYear(), d0.getMonth() + n, 15));
+    t("G: un mese passato si sceglie in tutti i riquadri", $(w, ".dchart").dataset.sel === "9" && $(w, ".p-past .step small").textContent === lungo(-2) && /a fine mese la Riserva era/.test($(w, ".p-present .mnote").textContent) && $(w, ".dbar .filtro.mese")?.getAttribute("aria-label") === "Togli il mese scelto: " + lungo(-2));
+    await click($(w, '.p-past .step .icobtn[aria-label="Periodo successivo"]'), 100);
+    t("G: il passo del Passato muove anche il grafico", $(w, ".dchart").dataset.sel === "10" && $(w, ".p-past .step small").textContent === lungo(-1));
+    await click($(w, `.dchart .hit[data-ym="${ymG(2)}"]`), 120);
+    t("G: un mese futuro apre la sua scheda nel Futuro", $(w, ".dchart").dataset.sel === "13" && /nel Piano/.test($(w, ".p-future .mcard .mch").textContent) && /Riserva a fine mese/.test($(w, ".p-future .mcard").textContent) && /Svago e uscite: ricarica in pausa/.test($(w, ".p-future .mcard .mev").textContent)
+      && /la Riserva prevista è/.test($(w, ".p-present .mnote").textContent), $(w, ".p-future .mcard")?.textContent);
+    await click($(w, ".dbar .filtro.mese"), 100);
+    t("G: l'etichetta toglie il mese scelto", !$(w, ".filtro.mese") && !$(w, ".mnote") && !$(w, ".mcard") && $(w, ".dchart").dataset.sel === "11" && $(w, ".p-past .step small").textContent === lungo(0));
+    /* un Fondo a fuoco */
+    const riga = $$(w, ".p-present .fund").find((e) => /Svago e uscite/.test(e.textContent));
+    await click(riga, 150);
+    t("G: toccare un Fondo lo mette a fuoco, senza aprire fogli", !$(w, ".ovl") && $(w, ".dbar .filtro:not(.mese)")?.getAttribute("aria-label") === "Togli il filtro: Svago e uscite" && /Svago e uscite/.test($(w, ".dres .lbl").textContent) && /Spesa da questo Fondo/.test($(w, ".dres .pointbtn").textContent));
+    t("G: il grafico parla del Fondo", /saldo del Fondo.*previsto.*ricarica.*speso/.test($(w, ".dleg").textContent) && $$(w, '.dleg [role="group"]').length === 1 && $$(w, ".dchart .hit").length === 24 && /saldo .*ricarica .*speso /.test($$(w, ".dchart .hit")[10].getAttribute("aria-label"))
+      && $$(w, ".dchart .mark").some((e) => /^pausa/.test(e.getAttribute("aria-label"))) && $$(w, ".dchart .mark").some((e) => /^250,00/.test(e.getAttribute("aria-label"))), $$(w, ".dchart .mark").map((e) => e.getAttribute("aria-label")).join("|"));
+    t("G: il Passato elenca i suoi movimenti con la somma", /Svago e uscite, /.test($(w, ".p-past .step small").textContent) && /moviment[oi] trovat[oi]/.test($(w, ".p-past .cnt-f").textContent) && /somma/.test($(w, ".p-past .ph4").textContent) && /Ricarica.*Speso.*Avanzo/.test($(w, ".p-past .ptrio").textContent)
+      && $$(w, ".p-past .fmov .riga").length === parseInt($(w, ".p-past .cnt-f").textContent, 10) && $(w, ".p-past .cercabtn span").textContent === "Svago e uscite");
+    t("G: il Presente apre la sua scheda", !!$(w, ".p-present .sheet.inl") && /In programma/.test($(w, ".p-present .sheet.inl").textContent) && /Pausa da/.test($(w, ".p-present .sheet.inl .progr").textContent) && $(w, ".p-present .panh small").textContent === "Svago e uscite" && !!$(w, ".p-present .backrow"));
+    await click(byText(w, ".p-present .sheet.inl .btn", "Riempi"), 150);
+    t("G: dalla scheda i fogli si aprono sopra, a pila", !!$(w, ".app.wide > .ovl > .sheet") && /Riempi/.test($(w, ".ovl .sheet h3").textContent));
+    await click($(w, '.ovl .sheet .hd .icobtn[aria-label="Chiudi"]'), 120);
+    await click($(w, ".dbar .filtro:not(.mese)"), 120);
+    t("G: l'etichetta in alto toglie il filtro", !$(w, ".filtro") && !$(w, ".sheet.inl") && /Riserva/.test($(w, ".dleg").textContent) && $$(w, ".p-present .fund").length >= 5 && !!$(w, ".p-past .pvoci"));
+    await click($$(w, ".p-future .starrow").find((e) => !e.classList.contains("cometrow")), 150);
+    t("G: anche una Stella dal Futuro va a fuoco", !!$(w, ".dbar .filtro") && !!$(w, ".p-present .sheet.inl") && /Stella/.test($(w, ".dres .lbl").textContent) && $$(w, ".dchart .mark").some((e) => /^traguardo/.test(e.getAttribute("aria-label"))));
+    w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(100);
+    t("G: Esc toglie il filtro", !$(w, ".filtro") && !$(w, ".sheet.inl"));
+    await click($(w, ".p-past .pvoci .riga"), 150);
+    t("G: anche una voce del Passato", !!$(w, ".dbar .filtro") && !!$(w, ".p-past .fmov, .p-past .empty"));
+    await click($(w, ".p-present .backrow"), 100);
+    /* fogli come pannello laterale, con la pila di sempre */
+    await click($(w, ".dbar .cta"), 150);
+    t("G: + Movimento apre il foglio della spesa", !!$(w, ".app.wide > .ovl > .sheet") && !!$(w, ".ovl .keypad"));
+    await click($(w, ".ovl"), 120);
+    await click($(w, ".p-present .plancard .go"), 150); await click($(w, ".ovl .sheet .rowcmd"), 150);
+    t("G: un foglio sopra l'altro", $$(w, ".ovl").length === 1 && !!$(w, ".ovl .sheet"));
+    await click($(w, '.ovl .sheet .hd .icobtn[aria-label="Chiudi"]'), 120);
+    t("G: chiudendo si torna a quello di prima", /Piano/.test($(w, ".ovl .sheet h3")?.textContent || ""));
+    w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(100);
+    t("G: Esc chiude il foglio", !$(w, ".ovl"));
+    /* Mese per mese a tutta larghezza */
+    await click($(w, ".dbar .dpill"), 200);
+    t("G: Mese per mese al posto dei riquadri", !!$(w, ".desk.mpmdesk .mpm.full .mt") && !!$(w, ".mpm.full .mside") && !$(w, ".desk .pan") && !$(w, ".ovl") && $(w, ".dbar .dpill").getAttribute("aria-pressed") === "true" && !!$(w, ".sky.deck.slim") && !$(w, ".dhero"));
+    await click($(w, ".mt td.plan.tap"), 150);
+    t("G: una cella apre il suo foglio di lato, la tabella resta", !!$(w, ".ovl .sheet") && !!$(w, ".desk.mpmdesk .mt"));
+    await click($(w, ".ovl"), 120);
+    await click($(w, '.mhd .icobtn[aria-label="Chiudi"]'), 150);
+    t("G: la X torna ai riquadri", !$(w, ".mpmdesk") && $$(w, ".desk .pan").length === 3 && $(w, ".dbar .dpill").getAttribute("aria-pressed") === "false");
+    await click(byText(w, ".p-future .distbtn", "Mese per mese"), 200);
+    t("G: si apre anche dal Futuro", !!$(w, ".desk.mpmdesk .mt"));
+    await click($$(w, ".tgs .tg")[1], 150);
+    t("G: un interruttore riporta ai riquadri senza spegnere", !$(w, ".mpmdesk") && $$(w, ".desk .pan").length === 3);
+    t("G: nessun testo con lineetta lunga o punto mediano", !/[\u2014\u00B7]/.test($(w, ".app").textContent));
+  }
+  /* predefinito sugli schermi piu' stretti: due riquadri */
+  { const [w] = await avvia(1180);
+    t("G 1180: senza una scelta, Presente e Futuro", $$(w, ".desk .pan").length === 2 && !$(w, ".p-past") && $$(w, ".tgs .tg").map((e) => e.getAttribute("aria-pressed")).join() === "false,true,true");
+    await click($$(w, ".tgs .tg")[0], 100);
+    t("G 1180: il Passato si accende a richiesta", $$(w, ".desk .pan").length === 3);
+  }
+  /* la scelta fatta resta dopo il ricaricamento */
+  { const s1 = JSON.parse(state); s1.cfg.ui = { chart: false, picked: true, panes: { past: true, present: false, future: true }, widths: [2, 1, 1] };
+    const [w] = await avvia(1440, JSON.stringify(s1));
+    t("G: preferenze rilette all'avvio", !!$(w, ".fascia") && $$(w, ".desk .pan").length === 2 && !$(w, ".p-present") && /2fr/.test($(w, ".desk").style.gridTemplateColumns), $(w, ".desk").style.gridTemplateColumns);
+    await click($$(w, ".p-future .starrow").find((e) => !e.classList.contains("cometrow")), 150);
+    t("G: con il Presente spento la scheda del Fondo si apre di lato", !!$(w, ".dbar .filtro") && !!$(w, ".ovl .sheet") && !$(w, ".sheet.inl"));
+  }
+  /* passaggio fra le due disposizioni senza perdere lo stato */
+  { const [w, mm] = await avvia(390);
+    t("G: sotto 1.100 px tutto com'era", !$(w, ".app.wide") && !!$(w, ".topbar") && !!$(w, ".bnav") && !$(w, ".deck"));
+    await click(byText(w, ".nb", "Futuro"), 150);
+    await click($(w, ".distbtn"), 150);
+    mm.set(1440); await wait(150);
+    t("G: allargando si passa alla plancia", !!$(w, ".app.wide .deck") && !$(w, ".bnav"));
+    t("G: Mese per mese aperto resta aperto", !!$(w, ".desk.mpmdesk .mt") && !$(w, ".ovl"));
+    mm.set(390); await wait(150);
+    t("G: restringendo torna il telefono, sullo stesso tempo e con lo stesso foglio", !$(w, ".app.wide") && byText(w, ".nb.on", "Futuro") && !!$(w, ".ovl.mpmovl .mt"));
+    await click($(w, '.mhd .icobtn[aria-label="Chiudi"]'), 120);
+    await click($(w, ".addb"), 150); await click(byText(w, ".keypad button", "7"), 60);
+    mm.set(1200); await wait(150);
+    t("G: il foglio aperto resta com'è, con quello che si era scritto", !!$(w, ".app.wide > .ovl .keypad") && /7/.test($(w, ".ovl .amount .v").textContent));
+    mm.set(390); await wait(150);
+    t("G: e ritorno", !$(w, ".app.wide") && /7/.test($(w, ".ovl .amount .v").textContent));
+  }
+  /* primo avvio e blocco: nessuna plancia finche' non c'e' l'app */
+  { const mm = schermo(1440); const w = boot(null, mm); await wait(300); await click($(w, ".splash"), 600);
+    t("G: primo avvio a schermo largo senza plancia", !$(w, ".app.wide") && !$(w, ".deck") && /Avvio guidato|Comincia|guidat/i.test($(w, ".app").textContent));
+  }
+}
 console.log(`rendering: ${ok} ok, ${ko} falliti`);
 process.exit(ko ? 1 : 0);

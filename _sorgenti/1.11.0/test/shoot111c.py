@@ -7,6 +7,7 @@ L'unico dato preparato e' un'entrata automatica arrivata oggi con la sua stima (
 import datetime as dt, json, os, re, sys
 from playwright.sync_api import sync_playwright
 W, H = int(sys.argv[1]), int(sys.argv[2]); tag = f"v111c_{W}x{H}"
+if W >= 1100: print(f"{W}x{H}: da 1.100 px c'è la plancia, questo script prova la disposizione del telefono. Usa test/shoot111g.py"); sys.exit(0)
 IMG = sys.argv[3] if len(sys.argv) > 3 else "shots"
 today = dt.date.today()
 def ym(n):

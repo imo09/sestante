@@ -1,6 +1,7 @@
 import json, sys
 from playwright.sync_api import sync_playwright
 W, H = int(sys.argv[1]), int(sys.argv[2]); tag = f"v18_{W}x{H}"
+if W >= 1100: print(f"{W}x{H}: da 1.100 px c'è la plancia, questo script prova la disposizione del telefono. Usa test/shoot111g.py"); sys.exit(0)
 state = open("state.json").read()
 merge = {"cfg": {"funds": [{"id": "f2", "name": "Casa e affitto"}, {"id": "nn", "name": "Palestra", "icon": "sport", "rule": {"kind": "calendar", "value": 0}}],
   "incomes": [{"id": "i1", "name": "Entrate mensili"}]},
