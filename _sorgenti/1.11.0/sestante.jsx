@@ -27,7 +27,7 @@ import {
   Smartphone, Wifi, GraduationCap, Briefcase, PawPrint, Baby, Wrench,
   Landmark, PiggyBank, Umbrella, Wallet, Star, Sparkles, Banknote,
   TrendingUp, HandCoins, Receipt, Building2, Anchor, Scale, MoreHorizontal, Copy, FileText,
-  Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, LogOut, History, CalendarClock, Search,
+  Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, LogOut, History, CalendarClock, Search, GripVertical,
 } from "lucide-react";
 
 const VERSION = "1.11.0";
@@ -690,6 +690,202 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 @container (max-width:345px){.plancard .free .lg{display:none}}
 @container (max-width:312px){.plancard.closed .hintb{display:none}}
 .plancard .free .lg{font-style:normal}
+/* ---------- 1.11 plancia: da 1.100 px (classe .wide su .app) ---------- */
+.deckwrap{flex:1; min-height:0; display:flex; flex-direction:column}
+.sky.deck{flex:none; padding:0 0 30px; border-radius:0 0 150px 150px / 0 0 40px 40px}
+.sky.deck.shut{padding-bottom:26px} .sky.deck.slim{padding-bottom:26px}
+.sky.deck .skybody{max-width:none; padding:0 32px}
+.dbar{display:flex; align-items:center; gap:8px; height:60px; padding-top:env(safe-area-inset-top); box-sizing:content-box}
+.dbar .wordmark{flex:none}
+.dbar .demob{flex:none; white-space:nowrap}
+.tgs{display:flex; gap:4px; margin-left:26px; padding:4px; border-radius:99px; background:rgba(233,237,236,.07); border:1px solid rgba(233,237,236,.1); flex:none}
+.dbar .demob + .tgs{margin-left:10px}
+.tg{display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 13px; border-radius:99px; font-size:13px; font-weight:600; color:rgba(233,237,236,.66);
+  text-decoration:line-through; text-decoration-color:rgba(233,237,236,.35); transition:background .15s ease, color .15s ease}
+.tg.on{background:var(--nebbia); color:var(--inchiostro); text-decoration:none}
+.tg:not(.on):hover{background:rgba(233,237,236,.1)}
+.sky button:focus-visible,.sky [tabindex]:focus-visible{outline-color:var(--ottone)}
+.filtro{display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 10px; border-radius:99px; background:rgba(232,168,103,.18);
+  border:1px solid rgba(232,168,103,.45); color:var(--ottone); font-size:12.5px; font-weight:600; min-width:0; flex:0 1 auto; white-space:nowrap}
+.filtro span{min-width:0; max-width:170px; overflow:hidden; text-overflow:ellipsis}
+.filtro svg{flex:none}
+.filtro:hover{background:rgba(232,168,103,.28)}
+.dpill{display:inline-flex; align-items:center; gap:7px; height:40px; padding:0 14px; border-radius:14px; border:1px solid rgba(233,237,236,.24);
+  color:var(--nebbia); font-size:13px; font-weight:600; flex:none; white-space:nowrap; transition:background .15s ease}
+.dpill:hover{background:rgba(233,237,236,.08)}
+.dpill.on{background:var(--nebbia); color:var(--inchiostro); border-color:transparent}
+.dbar .icobtn{width:40px; height:40px; color:var(--nebbia); opacity:.88; flex:none}
+.dbar .icobtn:hover{background:rgba(233,237,236,.1)}
+.dbar .icobtn.dot::after{border-color:#0B1822}
+.cta{display:inline-flex; align-items:center; gap:7px; height:40px; padding:0 16px 0 12px; border-radius:14px; background:var(--ottone); color:var(--inchiostro);
+  font-weight:700; font-size:14px; margin-left:6px; flex:none; white-space:nowrap; box-shadow:0 8px 24px -12px rgba(232,168,103,.9); transition:transform .12s ease}
+.cta:active{transform:scale(.97)}
+.dhero{display:flex; gap:28px; align-items:stretch; margin-top:4px}
+.dres{display:flex; flex-direction:column; justify-content:center; flex:none; width:300px; min-width:0}
+.sky.deck .big{font-size:42px; margin-top:8px}
+.sky.deck .dres .lbl{min-height:26px}
+.sky.deck .dres .sub{margin-top:11px}
+.sky.deck .pointbtn{height:44px; margin-top:18px; border-radius:14px}
+.pointbtn.ghost{background:rgba(233,237,236,.1); color:var(--nebbia); border:1px solid rgba(233,237,236,.22); box-shadow:none}
+.pointbtn.ghost:hover{background:rgba(233,237,236,.16)}
+.sky .lbl .tile{width:22px; height:22px; border-radius:7px; display:inline-grid; place-items:center; color:#fff; flex:none}
+.sky .lbl .tag{background:rgba(233,237,236,.12); color:rgba(233,237,236,.86)}
+.dch{flex:1; min-width:0; background:rgba(233,237,236,.035); border:1px solid rgba(233,237,236,.09); border-radius:20px; padding:10px 12px 6px}
+.dleg{display:flex; align-items:center; gap:14px; font-size:11.5px; color:rgba(233,237,236,.76); padding:0 6px 2px 44px; min-height:30px; white-space:nowrap}
+.dleg>span{display:inline-flex; align-items:center; gap:6px}
+.dleg i{display:inline-block; flex:none}
+.dleg .l1{width:14px; height:2px; background:#E9EDEC}
+.dleg .l2{width:14px; height:0; border-top:2px dashed var(--ottone)}
+.dleg .b1,.dleg .b2{width:8px; height:8px; border-radius:2px; background:#5DB8A8} .dleg .b2{background:#D97C71}
+.dleg .md{width:14px; height:0; border-top:1.5px dashed #5DB8A8}
+.dleg .pills{padding:2px; flex:none}
+.dleg .pills button{padding:3px 9px; font-size:11px}
+.dcl{width:30px; height:26px; border-radius:9px; border:1px solid rgba(233,237,236,.22); display:grid; place-items:center; color:var(--nebbia); flex:none}
+.dcl:hover{background:rgba(233,237,236,.1)}
+.dchart{width:100%; min-width:0; overflow:hidden}
+.dchart .ax{font-family:'Space Mono',monospace; font-size:10px; fill:rgba(233,237,236,.66)}
+.dchart .ax.on{fill:#E9EDEC; font-weight:700}
+.dchart .ax.mk{font-family:'Space Grotesk',sans-serif; font-size:11px; font-weight:600}
+.dchart .zone{font-family:'Space Grotesk',sans-serif; font-size:10px; font-weight:700; letter-spacing:.12em; fill:rgba(233,237,236,.66)}
+.dchart .zone.ot{fill:var(--ottone)}
+.dchart .hit{cursor:pointer; outline:none}
+.dchart .hit:hover{fill:rgba(233,237,236,.045)}
+.dchart .hit:focus-visible{stroke:var(--ottone); stroke-width:2}
+.dchart .mark{outline:none}
+.dchart .mark:focus-visible .dot{stroke:#fff; stroke-width:2.5}
+.fascia{display:flex; align-items:center; gap:18px; height:62px; white-space:nowrap}
+.fascia .lbl{min-height:0; color:rgba(233,237,236,.76); font-size:12.5px; display:inline-flex; align-items:center; gap:7px; flex:none}
+.fascia .lbl .per{max-width:190px; overflow:hidden; text-overflow:ellipsis}
+.sky.deck .fascia .big{font-size:30px; margin-top:0; flex:none; color:inherit}
+.sky.deck .fascia .big.neg{color:#F0A79C}
+.fascia .sep{width:1px; height:30px; background:rgba(233,237,236,.2); flex:none}
+.fascia .kv2{font-size:12.5px; color:rgba(233,237,236,.76); display:flex; flex-direction:column; gap:2px; flex:none}
+.fascia .kv2 b{font-size:15px; color:#E9EDEC; font-weight:700} .fascia .kv2 b.ot{color:var(--ottone)}
+.sky.deck .fascia .pointbtn{width:auto; margin-top:0; height:40px; padding:0 16px; flex:none}
+.fascia .pointbtn small{margin-left:8px}
+.desk{flex:1; min-height:0; display:grid; padding:18px 24px 22px; align-items:stretch}
+.desk.mpmdesk{display:flex; flex-direction:column}
+.desk.drag{user-select:none; -webkit-user-select:none; cursor:col-resize}
+.hand{display:grid; place-items:center; color:var(--ink-3); cursor:col-resize; touch-action:none; border-radius:8px; margin:22px 0; transition:background .15s ease, color .15s ease}
+.hand:hover,.hand.on,.hand:focus-visible{background:rgba(14,29,42,.07); color:var(--ink)}
+.pan{min-width:0; min-height:0; display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:22px;
+  box-shadow:0 1px 2px rgba(14,29,42,.05), 0 14px 34px -22px rgba(14,29,42,.4); overflow:hidden}
+.panh{display:flex; align-items:center; gap:9px; height:50px; padding:0 6px 0 14px; border-bottom:1px solid var(--line); flex:none; min-width:0}
+.panh>b{font-size:15.5px; letter-spacing:-.01em; flex:none}
+.panh small{font-size:12px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+.panh small::first-letter{text-transform:none}
+.panh .icobtn{width:40px; height:40px; color:var(--ink-3); flex:none}
+.panh .icobtn:disabled{opacity:.3; cursor:default}
+.panh .pi{width:28px; height:28px; border-radius:9px; display:grid; place-items:center; background:var(--inchiostro); color:var(--nebbia); flex:none}
+.p-future .panh .pi{background:var(--ottone); color:var(--inchiostro)} .p-past .panh .pi{background:#DDE4E3; color:var(--inchiostro)}
+.panh .step{display:flex; align-items:center; gap:0; min-width:0; margin-left:-4px}
+.panh .step .icobtn{width:26px; height:30px; border-radius:8px}
+.pb{flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding:12px 14px 40px; display:flex; flex-direction:column; gap:8px; overscroll-behavior:contain; scrollbar-width:thin;
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 40px),transparent); mask-image:linear-gradient(180deg,#000 calc(100% - 40px),transparent)}
+.pb>*{flex-shrink:0}
+.ptools{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.ptools .seg{flex:none}
+.ptools .seg button{flex:none; padding:6px 10px; font-size:12px; white-space:nowrap}
+.ptools .cercabtn{height:36px; font-size:12.5px; flex:1 1 130px; background:#fff}
+.pb .perdates{margin-top:0}
+.ptrio{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:var(--card-2); border-radius:14px; padding:10px 12px}
+.ptrio div{min-width:0}
+.ptrio small{display:block; font-size:11px; color:var(--ink-2)}
+.ptrio b{display:block; font-size:15px; margin-top:2px; white-space:nowrap}
+.ptrio i{display:block; font-style:normal; font-size:10.5px; color:var(--ink-2); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ph4{margin:6px 0 0; display:flex; align-items:baseline; gap:8px; font-size:13.5px; font-weight:700; flex-wrap:wrap; row-gap:2px}
+.ph4 small{font-weight:400; font-size:11.5px; color:var(--ink-2)}
+.ph4.pvh{align-items:center; min-height:30px}
+.ph4 .avgsel{display:inline-flex; align-items:center; gap:5px; margin:0; min-height:0; flex-wrap:nowrap}
+.ph4 .avgsel .pills{padding:2px}
+.ph4 .avgsel .pills button{min-width:0; padding:2px 7px; font-size:11px}
+.ph4 .vsw{width:30px; height:30px; border-radius:9px; color:var(--ink-3)}
+.ph4 .vsw.on{background:var(--act-weak); color:var(--ink); box-shadow:inset 0 0 0 1px var(--act-line)}
+.righe{display:flex; flex-direction:column}
+.riga{display:grid; grid-template-columns:auto 1fr auto; gap:11px; align-items:center; padding:7px 4px; border-bottom:1px solid var(--line); text-align:left; width:100%; border-radius:0}
+.riga:last-child{border-bottom:0}
+.riga:hover{background:rgba(14,29,42,.025)}
+.riga .tile{width:34px; height:34px; border-radius:11px; display:inline-grid; place-items:center; color:#fff; flex:none}
+.riga .mid{min-width:0; display:block}
+.riga .mid b{display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.riga .mid small{display:block; font-size:11.5px; color:var(--ink-2); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.riga .g{display:block; height:4px; border-radius:99px; background:var(--line); margin-top:6px; overflow:hidden}
+.riga .g i{display:block; height:100%; border-radius:99px}
+.riga .v{text-align:right; font-size:14.5px; font-weight:700; white-space:nowrap}
+.riga .v small{display:block; font-family:'Space Grotesk',sans-serif; font-weight:400; font-size:11px; color:var(--ink-2); margin-top:2px; letter-spacing:0}
+.riga .v small.pos{color:var(--pos)} .riga .v small.neg{color:var(--neg)}
+.pmini{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:var(--ink-2)} .pmini b{color:var(--ink); font-weight:700}
+.prev{display:grid; grid-template-columns:1fr auto; align-items:end; gap:2px 10px; background:var(--card-2); border-radius:14px; padding:10px 12px}
+.prev small{grid-column:1 / span 2; font-size:11.5px; color:var(--ink-2)}
+.prev b{font-size:24px; color:#9A6B26; white-space:nowrap} .prev b.neg{color:var(--neg)}
+.prev .pills{background:rgba(14,29,42,.05)}
+.mnote{display:flex; align-items:center; gap:9px; padding:8px 6px 8px 12px; border-radius:12px; background:var(--act-weak); border:1px solid var(--act-line); font-size:12.5px; line-height:1.4}
+.mnote>svg{flex:none; color:var(--act)}
+.mnote span{flex:1; min-width:0}
+.mnote .icobtn{width:28px; height:28px; border-radius:9px; flex:none}
+.mcard{display:flex; flex-direction:column; gap:9px; padding:10px 12px 12px; border-radius:14px; border:1px solid var(--act-line); background:rgba(232,168,103,.1)}
+.mcard .mch{display:flex; align-items:center; gap:8px; font-size:13.5px}
+.mcard .mch>svg{color:var(--act); flex:none}
+.mcard .mch small{font-size:11.5px; color:var(--ink-2)}
+.mcard .mch .icobtn{width:28px; height:28px; border-radius:9px; margin:-4px -6px -4px 0}
+.mcard .trio3 span{font-size:11px; color:var(--ink-2)}
+.mcard .mev{display:flex; flex-direction:column; gap:2px}
+.mcard .mev button{display:flex; align-items:center; text-align:left; font-size:12.5px; padding:4px 0; line-height:1.35}
+.backrow{display:inline-flex; align-items:center; gap:4px; align-self:flex-start; height:30px; padding:0 10px 0 6px; border-radius:9px; border:1px solid var(--line-2); font-size:12px; font-weight:600; color:var(--ink-2)}
+.backrow:hover{background:var(--card-2)}
+.sheet.inl{position:relative; width:auto; max-width:none; max-height:none; height:auto; background:none; border-radius:0; box-shadow:none; animation:none; display:block}
+.sheet.inl .bd{overflow:visible; padding:0; min-height:0}
+.sheet.inl .inlcmd{position:absolute; top:-2px; right:0; z-index:1}
+.sheet.inl .inlcmd .icobtn{margin-top:0 !important}
+/* dentro i riquadri gli elenchi sono piatti, senza margini ai lati */
+.pb .pad,.pb .list{padding-left:0; padding-right:0}
+.pb .sec{padding:12px 0 4px}
+.pb .sec h2{font-size:13.5px}
+.pb .sec .add{width:28px; height:28px; border-radius:9px; background:none; border-width:1px}
+.pb .alert,.pb .verdict{margin-left:0; margin-right:0}
+.pb .alerts:not(:empty){margin-top:0} .pb .alerts:empty{display:none}
+.pb .fbtop{padding-top:0 !important}
+.pb .rail{padding-left:0; padding-right:0}
+.pb .plancard{margin:0; box-shadow:none; background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:2px 0 10px}
+.pb .plancard .go{margin:-6px -4px -6px 0}
+.pb .list{gap:0}
+.pb .fund{background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:8px 4px; column-gap:11px; row-gap:6px; grid-template-columns:34px 1fr auto}
+.pb .list>.fund:last-child{border-bottom:0}
+.pb .fund:hover{background:rgba(14,29,42,.025)}
+.pb .fund:active{transform:none}
+.pb .fund.warn{background:linear-gradient(0deg,var(--neg-weak),var(--neg-weak)); border-radius:10px; border-bottom-color:transparent}
+.pb .fund .ico{width:34px; height:34px; border-radius:11px}
+.pb .fund .ico svg{width:15px; height:15px}
+.pb .fund .ico.quick::after{right:-5px; bottom:-5px}
+.pb .fund .nm{font-size:13.5px}
+.pb .fund .meta{margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pb .fund .val{font-size:14.5px; grid-column:3; grid-row:1}
+.pb .fund .val small{margin-top:2px}
+.pb .fund .gauge{grid-column:2 / span 2; margin:-2px 0 0}
+.pb .verdict{border-radius:14px; border-color:var(--line-2); background:none}
+.pb .verdict .vh{padding:10px 12px}
+.pb .verdict b{font-size:13.5px} .pb .verdict small{font-size:11.5px}
+.pb .distbtn{margin:8px 0 0; width:100%; height:44px; padding:0 14px; border-radius:14px; font-size:13.5px; background:none}
+.pb .starrow{background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:8px 4px; column-gap:11px; grid-template-columns:42px 1fr auto}
+.pb .list>.starrow:last-child{border-bottom:0}
+.pb .starrow:hover{background:rgba(14,29,42,.025)}
+.pb .starrow .nm{font-size:13.5px} .pb .starrow .ph{font-size:11.5px; margin-top:1px}
+.pb .starrow .val{font-size:14.5px; font-weight:700}
+.pb .starrow .val small{font-family:'Space Grotesk',sans-serif; font-weight:400}
+.pb .starrow.focus{box-shadow:none; background:var(--act-weak)}
+.pb .incard{padding:10px 12px}
+.pb .empty{padding:12px}
+/* fogli: su schermo largo sono un pannello laterale a destra */
+.app.wide .ovl{align-items:stretch; justify-content:flex-end; position:fixed; z-index:70}
+.app.wide .ovl>.sheet{width:min(100%, 460px); max-width:460px; height:100%; max-height:none; border-radius:24px 0 0 24px; animation:side .28s cubic-bezier(.2,.9,.25,1) both;
+  box-shadow:-18px 0 50px -18px rgba(6,14,21,.45)}
+.app.wide .ovl>.sheet>.hd{padding-top:6px}
+.app.wide .ovl>.sheet>.hd::before{display:none}
+.app.wide .ovl>.sheet>.bd{flex:1}
+.app.wide .ovl>.sheet.tall .bd{min-height:0}
+.app.wide .toasts{bottom:26px; z-index:80}
+.app.wide .hintlayer{z-index:95}
+@keyframes side{from{transform:translateX(34px); opacity:0}to{transform:none; opacity:1}}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}}
 `;
 
@@ -839,7 +1035,7 @@ const DEFAULT_CFG = {
   accounts: [{ id: "a1", name: "Conto principale" }],
   backup: { last: null, since: null },
   collapsed: { funds: false, stars: false, invest: false, plan: true },   /* del dispositivo; plan: Piano del mese chiuso */
-  ui: { chart: true, panes: { past: true, present: true, future: true }, widths: null, histH: 1 },   /* plancia e grafici: del dispositivo */
+  ui: { chart: true, panes: { past: true, present: true, future: true }, picked: false, widths: null, histH: 1 },   /* plancia e grafici: del dispositivo */
   log: [],                   /* Storia: le modifiche al Piano */
   startMode: "prop",         /* primo riempimento di nuovi Fondi e Stelle */
   hints: true,               /* nuvolette i */
@@ -1427,7 +1623,7 @@ const normUi = (u) => {
   const panes = { ...d.panes, ...(x.panes && typeof x.panes === "object" ? x.panes : {}) };
   ["past", "present", "future"].forEach((k) => { panes[k] = panes[k] !== false; });
   if (!panes.past && !panes.present && !panes.future) panes.present = true;
-  return { ...d, ...x, chart: x.chart !== false, panes,
+  return { ...d, ...x, chart: x.chart !== false, picked: x.picked === true, panes,
     widths: Array.isArray(x.widths) && x.widths.length === 3 && x.widths.every((w) => isFinite(+w) && +w > 0) ? x.widths.map((w) => +w) : null,
     histH: UI_H.includes(x.histH) ? x.histH : d.histH };
 };
@@ -2259,29 +2455,41 @@ function orderFunds(funds, freq) {
 const Seg = ({ value, onChange, items, grid }) => (
   <div className={"seg" + (grid ? " grid2" : "")}>
     {items.map(([k, l]) => (
-      <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>
+      <button key={k} className={value === k ? "on" : ""} aria-pressed={value === k} onClick={() => onChange(k)}>{l}</button>
     ))}
   </div>
 );
 const Pills = ({ value, onChange, items }) => (
   <div className="pills">
     {items.map(([k, l]) => (
-      <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>
+      <button key={k} className={value === k ? "on" : ""} aria-pressed={value === k} onClick={() => onChange(k)}>{l}</button>
     ))}
   </div>
 );
-const Sheet = ({ onClose, children, title, right, tall }) => (
-  <div className="ovl" onClick={onClose}>
-    <div className={"sheet" + (tall ? " tall" : "")} onClick={(e) => e.stopPropagation()} role="dialog">
-      <div className="hd">
-        <h3>{title}</h3>
-        {right}
-        <button className="icobtn" aria-label="Chiudi" onClick={onClose}><X size={18} /></button>
-      </div>
+/* SheetMode "inline": il foglio non si apre sopra, e' disegnato dove si
+   trova (la scheda di un Fondo dentro il riquadro Presente della plancia). */
+const SheetMode = createContext(null);
+const Sheet = ({ onClose, children, title, right, tall }) => {
+  const mode = useContext(SheetMode);
+  if (mode === "inline") return (
+    <div className="sheet inl" role="region" aria-label={title}>
+      {right && <div className="inlcmd">{right}</div>}
       {children}
     </div>
-  </div>
-);
+  );
+  return (
+    <div className="ovl" onClick={onClose}>
+      <div className={"sheet" + (tall ? " tall" : "")} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={typeof title === "string" ? title : undefined}>
+        <div className="hd">
+          <h3>{title}</h3>
+          {right}
+          <button className="icobtn" aria-label="Chiudi" onClick={onClose}><X size={18} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+};
 const Toasts = ({ items, onUndo }) => (
   <div className="toasts">
     {items.map((t) => (
@@ -3573,8 +3781,7 @@ const PastBody = ({ P, cfg, open }) => {
     </>
   );
 };
-const PastView = ({ cfg, txs, act, open }) => {
-  const P = usePast(cfg, txs);
+const PastView = ({ P, cfg, act, open }) => {
   return (
     <>
       <SkyBand cls={"s-past" + (P.gran !== "c" && act ? " grip" : "")}><PastHero P={P} cfg={cfg} act={act} open={open} /></SkyBand>
@@ -3643,7 +3850,7 @@ const FutureBody = ({ V, cfg, E, F, open }) => {
   const starsTot = r2(F.stars.reduce((a, s) => a + (s.have || 0), 0) + (F.comet ? Math.max(0, E.bal[F.comet.f.id] || 0) : 0));
   return (
     <>
-      <div style={{ paddingTop: 16 }}>
+      <div className="fbtop" style={{ paddingTop: 16 }}>
         <div className={"verdict" + (vOpen ? " open" : "")}>
           <button className="vh" aria-expanded={vOpen} onClick={() => setVOpen(!vOpen)}>
             <span className="dotc" style={{ color: vcol }} />
@@ -3683,8 +3890,7 @@ const FutureBody = ({ V, cfg, E, F, open }) => {
     </>
   );
 };
-const FutureView = ({ cfg, E, F, act, open }) => {
-  const V = useFuture(E, F);
+const FutureView = ({ V, cfg, E, F, act, open }) => {
   return (
     <>
       <SkyBand cls="s-future"><FutureHero V={V} cfg={cfg} F={F} act={act} /></SkyBand>
@@ -3831,6 +4037,14 @@ const AgendaList = ({ items, onRemove }) => (
     ))}
   </div>
 );
+/* come si chiama un movimento visto dal Fondo id, e il suo verso */
+const moveLabel = (t, id, cfg) => {
+  const fN = (x) => cfg.funds.find((g) => g.id === x)?.name || "un Fondo chiuso";
+  return t.kind === "out" ? (t.note || "Spesa") : t.dir === "xfer" ? (t.fundId === id ? `Da ${fN(t.fromFundId)}` : `Verso ${fN(t.fundId)}`)
+    : t.tag === "refill" ? "Ricarica" : t.tag === "percent" ? "Quota delle entrate" : t.tag === "dest" ? "Da un'entrata" : t.tag === "start" ? (t.boot ? "Avvio" : "Primo riempimento")
+    : t.tag === "seed" ? "Già da parte" : t.tag === "residual" ? "Residuo in Riserva" : t.dir === "fill" ? "Riempito a mano" : "Svuotato a mano";
+};
+const moveSign = (t, id) => (t.kind === "out" ? -1 : t.dir === "xfer" ? (t.fundId === id ? 1 : -1) : t.dir === "fill" ? 1 : -1);
 const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
   const [shown, setShown] = useState(3);
   const [logN, setLogN] = useState(4);
@@ -3846,10 +4060,7 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
   const agendaOff = (x) => (x.kind === "pause" ? act.removePause(id, x.from) : x.kind === "from" ? act.setPlanFrom(id, null) : act.setOver(id, x.ym, null));
   const allMoves = [...txs].filter((t) => t.fundId === id || t.fromFundId === id).sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   const moves = allMoves.slice(0, shown);
-  const fN = (x) => cfg.funds.find((g) => g.id === x)?.name || "un Fondo chiuso";
-  const lab = (t) => t.kind === "out" ? (t.note || "Spesa") : t.dir === "xfer" ? (t.fundId === id ? `Da ${fN(t.fromFundId)}` : `Verso ${fN(t.fundId)}`)
-    : t.tag === "refill" ? "Ricarica" : t.tag === "percent" ? "Quota delle entrate" : t.tag === "dest" ? "Da un'entrata" : t.tag === "start" ? (t.boot ? "Avvio" : "Primo riempimento")
-    : t.tag === "seed" ? "Già da parte" : t.tag === "residual" ? "Residuo in Riserva" : t.dir === "fill" ? "Riempito a mano" : "Svuotato a mano";
+  const lab = (t) => moveLabel(t, id, cfg);
   return (
     <Sheet onClose={onClose} title={f.name} tall
       right={<button className="icobtn" style={{ marginTop: 12 }} aria-label="Modifica" onClick={() => open({ type: "fundEdit", id })}><Pencil size={17} /></button>}>
@@ -3943,7 +4154,7 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
           {moves.length === 0 ? <div className="empty">Ancora nessun movimento.</div> : (
             <div className="card" style={{ padding: "0 14px" }}>
               {moves.map((t) => {
-                const sign = t.kind === "out" ? -1 : t.dir === "xfer" ? (t.fundId === id ? 1 : -1) : t.dir === "fill" ? 1 : -1;
+                const sign = moveSign(t, id);
                 return (
                   <button key={t.id} className="inline" style={{ width: "100%", textAlign: "left" }} onClick={() => open({ type: "tx", id: t.id })}>
                     <div className="nm">{lab(t)}<small>{dayLabel(t.date)}</small></div>
@@ -4689,12 +4900,12 @@ const AllocSheet = ({ txId, cfg, E, txs, act, onClose }) => {
 /* Cerca: quello che si e' scritto e i filtri restano finche' l'app e'
    aperta, cosi' tornando da un movimento si ritrova l'elenco. */
 let SEARCH_MEM = null;
-const SearchSheet = ({ cfg, txs, test, long, open, onClose }) => {
+const SearchSheet = ({ cfg, txs, test, long, voce: voce0, open, onClose }) => {
   const mem = SEARCH_MEM || {};
   const [q, setQ] = useState(mem.q || "");
   const [per, setPer] = useState(test ? mem.per || "sel" : "all");
   const [type, setType] = useState(mem.type || "all");
-  const [voce, setVoce] = useState(mem.voce || "");
+  const [voce, setVoce] = useState(mem.voce || voce0 || "");
   const [shown, setShown] = useState(mem.shown || 40);
   useEffect(() => { SEARCH_MEM = { q, per, type, voce, shown }; }, [q, per, type, voce, shown]);
   const voci = useMemo(() => searchVoci(cfg), [cfg]);
@@ -4971,7 +5182,7 @@ function buildDeck(cfg, F, E, txs, opt) {
   F.stars.forEach((s) => { if (s.need > 0 && s.arriveM >= 1 && s.arriveM <= F.H) put(iNow + s.arriveM, { id: s.f.id, name: s.f.name, tone: s.ok ? "ok" : "late", kind: "star" }); });
   if (F.comet) F.comet.dues.forEach((d) => { const i = cols.findIndex((c) => c.ym === ymOf(d.date)); put(i, { id: F.comet.f.id, name: d.name, tone: "due", kind: "due", amount: d.amount }); });
   const marks = Object.keys(at).map((k) => { const items = at[k], i = +k, top = items.find((x) => x.kind === "star") || items[0];
-    return { i, ym: cols[i].ym, label: top.name, more: items.length - 1, tone: items.some((x) => x.tone === "late") ? "late" : top.tone, id: top.id, items }; }).sort((x, y) => x.i - y.i);
+    return { i, ym: cols[i].ym, label: top.name, more: items.length - 1, tone: items.some((x) => x.tone === "late") ? "late" : top.tone, kind: top.kind, id: top.id, items }; }).sort((x, y) => x.i - y.i);
   return { kind: "res", cols, now: iNow, H: F.H, avg: a ? { inv: a.inv, outv: a.outv, n: a.n } : null, marks };
 }
 /* Movimenti di un Fondo in un periodo (test sulla data): put e' il ricevuto
@@ -5271,6 +5482,553 @@ const DistSheet = ({ cfg, F, E, txs, act, open, onClose }) => {
         <MonthsPanel cfg={cfg} F={F} E={E} txs={txs} act={act} open={open} onClose={quit} full={wide} />
       </div>
     </div>
+  );
+};
+
+/* ============================ PLANCIA ===================================
+   Da 1.100 px di larghezza (desktop, tablet in orizzontale) l'app non e'
+   piu' una colonna: in alto la fascia blu con i comandi, i numeri del
+   Presente e un solo grafico con passato e previsione sullo stesso asse;
+   sotto, i tre tempi affiancati in riquadri che scorrono ognuno per conto
+   suo, si accendono e si spengono e cambiano larghezza con le maniglie.
+   Toccare un mese del grafico lo sceglie nei riquadri; toccare un Fondo o
+   una Stella lo mette a fuoco (grafico, Passato e Presente parlano di lui).
+   I fogli si aprono come pannello laterale a destra (solo CSS: .app.wide).
+   Sotto 1.100 px resta tutto com'era. */
+const DECK_WIDE = "(min-width:1100px)";
+const DECK_ROOMY = "(min-width:1320px)";
+const PANES = [["past", "Passato", Landmark], ["present", "Presente", Anchor], ["future", "Futuro", Sparkles]];
+const PANE_MIN = 280;
+/* i riquadri accesi: quelli scelti; senza una scelta, tutti e tre dove c'e'
+   spazio (da 1.320 px) e solo Presente e Futuro sugli schermi piu' stretti */
+const deckPanes = (ui, roomy) => (ui.picked ? ui.panes : { past: !!roomy, present: true, future: true });
+/* che cosa succede nel mese ym del Piano: pause, mesi diversi, scadenze, traguardi */
+function deckMonthNotes(cfg, F, ym) {
+  const m = F.months.find((x) => x.ym === ym);
+  if (!m || m.m < 1) return [];
+  const out = [];
+  F.act.forEach((f) => {
+    const st = m.st[f.id];
+    if (st === "pause") out.push({ id: f.id, k: "pause", text: `${f.name}: ricarica in pausa` });
+    else if (st === "skip") out.push({ id: f.id, k: "skip", text: `${f.name}: questo mese salta` });
+    else if (st === "over") out.push({ id: f.id, k: "over", text: `${f.name}: ${eur(m.add[f.id] || 0)} solo questo mese` });
+    (m.due[f.id] || []).forEach((d) => out.push({ id: f.id, k: "due", text: `${d.name}: scadenza da ${eur(d.amount)}` }));
+    if (f.star && F.arrive[f.id] === m.m) out.push({ id: f.id, k: "done", text: `${f.name}: traguardo raggiunto` });
+  });
+  return out;
+}
+const spendWord = (f) => (isComet(f) ? "Spesa dalla Cometa" : f.star ? "Spesa da questa Stella" : "Spesa da questo Fondo");
+const capFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+/* passi dell'asse 1-2-5: il primo che mette fra lo e hi al massimo max linee di riferimento */
+const DECK_STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000, 5000000];
+const deckStep = (lo, hi, max) => DECK_STEPS.find((s) => Math.floor(hi / s + 1e-9) - Math.ceil(lo / s - 1e-9) + 1 <= max) || DECK_STEPS[DECK_STEPS.length - 1];
+/* Il grafico unico. data viene da buildDeck o da buildDeckFund: sopra la
+   linea (piena fino a oggi, tratteggiata in ottone dopo), sotto le barre
+   del mese (piene nel passato, tenui nel futuro) con le righe della media.
+   Ogni mese e' un pulsante: tocco, oppure frecce da tastiera. */
+const DeckChart = ({ data, mode, sel, onSel, onMark, height = 236 }) => {
+  const [box, bw] = useWidth(720);
+  const W = Math.max(320, bw), H = height;
+  const fund = data.kind === "fund";
+  const cols = data.cols, n = cols.length, iNow = data.now;
+  const padL = 46, padR = 12, cw = (W - padL - padR) / n, x = (k) => padL + cw * (k + .5);
+  const lineT = 30, lineB = Math.round(H * .5), base = H - 42, up = base - lineB - 22;
+  const val = (c) => (fund ? c.bal : mode === "net" ? c.net : c.res);
+  const va = (c) => (fund ? Math.max(0, c.put) : c.inv);
+  const vb = (c) => (fund ? c.spent : c.kind === "plan" && mode === "net" ? c.outNet : c.outv);
+  const names = fund ? ["saldo", "ricarica", "speso"] : [mode === "net" ? "in tutto" : "Riserva", "entra", "esce"];
+  const vs = cols.map(val).filter((v) => v != null);
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  /* la linea usa tutta l'altezza: un po' d'aria sopra e sotto i valori; da
+     zero solo per un Fondo o quando il minimo e' gia' vicino a zero */
+  if (hi - lo < 1) hi = lo + 100;
+  const air = (hi - lo) * .1, zero = fund || (lo >= 0 && lo < hi * .25);
+  lo = zero ? Math.min(lo, 0) : lo >= 0 ? Math.max(0, lo - air * 2) : lo - air; hi += air;
+  const step = deckStep(lo, hi, 4);
+  const y = (v) => lineB - ((v - lo) / (hi - lo)) * (lineB - lineT);
+  const ticks = []; for (let g = Math.ceil(lo / step - 1e-9) * step; g <= hi + .001; g += step) ticks.push(g);
+  const av = data.avg ? [fund ? Math.max(0, data.avg.put) : data.avg.inv, fund ? data.avg.spent : data.avg.outv] : null;
+  const bmax = Math.max(1, ...cols.map(va), ...cols.map(vb), ...(av || []));
+  const bstep = deckStep(1, bmax * 1.04, 3), bhi = bmax * 1.04;
+  const yb = (v) => base - (Math.max(0, v) / bhi) * up;
+  const bticks = []; for (let g = bstep; g <= bhi + .001; g += bstep) bticks.push(g);
+  const pts = cols.map((c, k) => (val(c) == null ? null : [x(k), y(val(c))]));
+  const pastPts = pts.slice(0, iNow + 1).filter(Boolean), futPts = pts.slice(iNow).filter(Boolean);
+  const d = (a) => a.map((p, k) => (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const area = (a) => (a.length > 1 ? `${d(a)} L${a[a.length - 1][0].toFixed(1)} ${lineB} L${a[0][0].toFixed(1)} ${lineB} Z` : "");
+  const today = padL + cw * (iNow + 1), R = W - padR;
+  const every = cw >= 27 ? 1 : cw >= 14 ? 2 : 3;
+  const q = n <= 24 ? 3 : 6;
+  const barW = Math.max(2.5, Math.min(9, cw * .26)), gap = cw >= 20 ? 1 : .5;
+  const firstJan = cols.findIndex((c) => c.ym.slice(5) === "01");
+  const uid = useRef("d" + Math.random().toString(36).slice(2, 7)).current;
+  /* etichette dei segni: una accanto all'altra non si coprono */
+  const placed = [];
+  const marks = data.marks.map((m) => {
+    const p = pts[m.i]; if (!p) return null;
+    const text = (m.label.length > 18 ? m.label.slice(0, 17) + "…" : m.label) + (m.more ? ` +${m.more}` : "");
+    const w = text.length * 6.3 + 8, cx = clamp(p[0], padL + w / 2, R - w / 2);
+    let ty = null;
+    for (const t of [p[1] - 14, p[1] - 28]) {
+      if (t < 11) continue;
+      if (!placed.some((b) => Math.abs(b.cx - cx) < (b.w + w) / 2 && Math.abs(b.ty - t) < 12)) { ty = t; break; }
+    }
+    if (ty != null) placed.push({ cx, w, ty });
+    return { ...m, p, text, cx, ty, color: m.tone === "late" ? STAR_LATE : "#E8A867" };
+  }).filter(Boolean);
+  const hits = useRef({}), follow = useRef(false);
+  useEffect(() => { if (follow.current) { follow.current = false; const el = hits.current[sel]; if (el && el.focus) el.focus(); } }, [sel]);
+  const key = (e, k) => {
+    let t = null;
+    if (e.key === "ArrowLeft") t = k - 1; else if (e.key === "ArrowRight") t = k + 1; else if (e.key === "Home") t = 0; else if (e.key === "End") t = n - 1;
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSel(k); return; }
+    if (t == null) return;
+    e.preventDefault(); t = clamp(t, 0, n - 1);
+    if (t !== k) { follow.current = true; onSel(t, true); }
+  };
+  const say = (c) => `${capFirst(c.long)}${c.kind === "plan" ? ", previsione" : c.kind === "now" ? ", in corso" : ""}: ${val(c) == null ? "nessun dato" : `${names[0]} ${eur(val(c))}, ${names[1]} ${eur(va(c))}, ${names[2]} ${eur(vb(c))}`}`;
+  return (
+    <div className="dchart mask" ref={box} data-n={n} data-now={iNow} data-sel={sel} data-hi={hi} data-lo={lo}>
+      <svg className="chart fixed" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group"
+        aria-label={`${fund ? "Saldo, ricariche e spese del Fondo" : "Passato e previsione"}: ${iNow + 1} mesi fino a oggi e ${n - iNow - 1} previsti. Con le frecce si cambia mese.`}>
+        <defs>
+          <linearGradient id={uid + "a"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E9EDEC" stopOpacity=".16" /><stop offset="1" stopColor="#E9EDEC" stopOpacity="0" /></linearGradient>
+          <linearGradient id={uid + "b"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E8A867" stopOpacity=".22" /><stop offset="1" stopColor="#E8A867" stopOpacity="0" /></linearGradient>
+        </defs>
+        <rect x={today} y="6" width={Math.max(0, R - today)} height={H - 12} rx="14" fill="rgba(232,168,103,.045)" />
+        {ticks.map((g) => (
+          <g key={"t" + g}><line x1={padL} x2={R} y1={y(g)} y2={y(g)} stroke="rgba(233,237,236,.13)" strokeDasharray="2 4" />
+            <text className="ax" x={padL - 8} y={y(g) + 3.5} textAnchor="end">{axK(g)}</text></g>
+        ))}
+        {bticks.map((g) => (
+          <g key={"b" + g}><line x1={padL} x2={R} y1={yb(g)} y2={yb(g)} stroke="rgba(233,237,236,.13)" strokeDasharray="2 4" />
+            <text className="ax" x={padL - 8} y={yb(g) + 3.5} textAnchor="end">{axK(g)}</text></g>
+        ))}
+        <text className="ax" x={padL - 8} y={base + 3.5} textAnchor="end">0</text>
+        {cols.map((c, k) => ((k - (iNow + 1)) % q === 0 ? <line key={"v" + k} x1={padL + cw * k} x2={padL + cw * k} y1={lineT - 6} y2={base} stroke="rgba(233,237,236,.06)" /> : null))}
+        {sel >= 0 && sel < n && <rect className="selcol" x={x(sel) - cw / 2 + (cw > 16 ? 2 : .5)} y="12" width={cw - (cw > 16 ? 4 : 1)} height={H - 18} rx={Math.min(10, cw / 3)} fill="rgba(233,237,236,.07)" stroke="rgba(233,237,236,.16)" />}
+        <path d={area(pastPts)} fill={`url(#${uid}a)`} /><path d={area(futPts)} fill={`url(#${uid}b)`} />
+        <path className="lpast" d={d(pastPts)} fill="none" stroke="#E9EDEC" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+        <path className="lfut" d={d(futPts)} fill="none" stroke="#E8A867" strokeWidth="2.2" strokeDasharray="5 4" strokeLinejoin="round" />
+        <line x1={padL} x2={R} y1={base} y2={base} stroke="rgba(233,237,236,.3)" />
+        {cols.map((c, k) => {
+          const a = va(c), b = vb(c), f = c.kind === "plan", on = k === sel;
+          const lab = on || ((k - iNow) % every === 0 && !(every > 1 && sel >= 0 && (sel - iNow) % every !== 0 && Math.abs(k - sel) < every));
+          const yr = c.ym.slice(5) === "01" || (k === 0 && (firstJan < 0 || firstJan * cw > 46));
+          return (
+            <g key={c.ym} className={"dcol " + c.kind}>
+              {a > 0.005 && <rect className="ba" x={x(k) - barW - gap} y={Math.min(yb(a), base - 1.5)} width={barW} height={Math.max(1.5, base - yb(a))} rx={Math.min(2, barW / 2)} fill="#5DB8A8" opacity={f ? .4 : 1} />}
+              {b > 0.005 && <rect className="bb" x={x(k) + gap} y={Math.min(yb(b), base - 1.5)} width={barW} height={Math.max(1.5, base - yb(b))} rx={Math.min(2, barW / 2)} fill="#D97C71" opacity={f ? .4 : 1} />}
+              {lab && <text className={"ax" + (on ? " on" : "")} x={x(k)} y={H - 26} textAnchor="middle">{c.label}</text>}
+              {yr && <text className="ax yr" x={x(k)} y={H - 12} textAnchor="middle">{c.ym.slice(0, 4)}</text>}
+            </g>
+          );
+        })}
+        {av && today > padL && <g className="avgl">
+          <line x1={padL} x2={today} y1={yb(av[0])} y2={yb(av[0])} stroke="#5DB8A8" strokeWidth="1.2" strokeDasharray="6 3" />
+          <line x1={padL} x2={today} y1={yb(av[1])} y2={yb(av[1])} stroke="#D97C71" strokeWidth="1.2" strokeDasharray="6 3" /></g>}
+        <line className="today" x1={today} x2={today} y1="4" y2={base} stroke="#E8A867" strokeWidth="1.5" />
+        {pts[iNow] && <circle cx={today} cy={pts[iNow + 1] ? (pts[iNow][1] + pts[iNow + 1][1]) / 2 : pts[iNow][1]} r="4" fill="#fff" stroke="#0B1822" strokeWidth="1.5" />}
+        <text className="zone" x={today - 10} y="16" textAnchor="end">PASSATO</text><text className="zone ot" x={today + 10} y="16">FUTURO</text>
+        {cols.map((c, k) => (
+          <rect key={"h" + c.ym} ref={(el) => { hits.current[k] = el; }} className={"hit " + c.kind} x={x(k) - cw / 2} y="6" width={cw} height={H - 8} fill="transparent" role="button"
+            tabIndex={k === (sel >= 0 && sel < n ? sel : iNow) ? 0 : -1} aria-pressed={k === sel} aria-label={say(c)} data-ym={c.ym}
+            onClick={() => onSel(k)} onKeyDown={(e) => key(e, k)}><title>{say(c)}</title></rect>
+        ))}
+        {marks.map((m) => (
+          <g key={`${m.i}-${m.kind || "m"}`} className={"mark t-" + m.tone} role={onMark && m.id ? "button" : undefined} tabIndex={onMark && m.id ? 0 : undefined} style={{ cursor: onMark && m.id ? "pointer" : "default" }}
+            aria-label={`${m.label}${m.more ? ` e altri ${m.more}` : ""}, ${ymTag(m.ym)}${onMark && m.id ? ": metti a fuoco" : ""}`}
+            onClick={() => (onMark && m.id ? onMark(m) : onSel(m.i))} onKeyDown={(e) => { if (onMark && m.id && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onMark(m); } }}>
+            <title>{(m.items || [m]).map((z) => z.name || z.label).join(", ")} - {ymTag(m.ym)}</title>
+            <circle cx={m.p[0]} cy={m.p[1]} r="11" fill="transparent" />
+            <circle cx={m.p[0]} cy={m.p[1]} r="9" fill={m.color} opacity=".2" />
+            <circle className="dot" cx={m.p[0]} cy={m.p[1]} r="4.5" fill={m.color} stroke="#0B1822" strokeWidth="1.5" />
+            {m.ty != null && <text className="ax mk" x={m.cx} y={m.ty} textAnchor="middle" style={{ fill: m.color }}>{m.text}</text>}
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+};
+/* Un riquadro della plancia: intestazione e corpo che scorre per conto suo. */
+const Pane = ({ k, title, sub, icon: I, canClose, onClose, children }) => (
+  <section className={"pan p-" + k} aria-label={title} data-pane={k}>
+    <header className="panh">
+      <span className="pi"><I size={15} /></span><b>{title}</b>{sub}
+      <span className="grow" />
+      <button className="icobtn" aria-label={"Chiudi il riquadro " + title} disabled={!canClose} title={canClose ? "" : "Almeno un riquadro resta acceso"} onClick={onClose}><X size={15} /></button>
+    </header>
+    <div className="pb">{children}</div>
+  </section>
+);
+/* La maniglia fra due riquadri: si trascina con mouse o dito, si muove con
+   le frecce; doppio tocco o Invio rimette i due riquadri alla pari. */
+const PaneGrip = ({ a, b, names, onMove, onDone, onEven, pct }) => {
+  const st = useRef(null);
+  const [on, setOn] = useState(false);
+  const down = (e) => {
+    if (e.button != null && e.button > 0) return;
+    const el = e.currentTarget, pa = el.previousElementSibling, pb = el.nextElementSibling;
+    if (!pa || !pb) return;
+    st.current = { x: e.clientX, wa: pa.getBoundingClientRect().width, wb: pb.getBoundingClientRect().width };
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* niente */ }
+    setOn(true); e.preventDefault();
+  };
+  const move = (e) => { const s = st.current; if (!s) return; onMove(a, b, s.wa, s.wb, e.clientX - s.x); };
+  const upk = () => { if (!st.current) return; st.current = null; setOn(false); onDone(); };
+  const key = (e) => {
+    const el = e.currentTarget, pa = el.previousElementSibling, pb = el.nextElementSibling;
+    if (!pa || !pb) return;
+    const wa = pa.getBoundingClientRect().width, wb = pb.getBoundingClientRect().width;
+    let dx = null;
+    if (e.key === "ArrowLeft") dx = e.shiftKey ? -96 : -24; else if (e.key === "ArrowRight") dx = e.shiftKey ? 96 : 24;
+    else if (e.key === "Home") dx = -wa; else if (e.key === "End") dx = wb;
+    else if (e.key === "Enter") { e.preventDefault(); onEven(a, b); return; }
+    if (dx == null) return;
+    e.preventDefault(); onMove(a, b, wa, wb, dx); onDone();
+  };
+  return (
+    <div className={"hand" + (on ? " on" : "")} role="separator" aria-orientation="vertical" tabIndex={0} aria-label={`Larghezza dei riquadri ${names[0]} e ${names[1]}`}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} title="Trascina per cambiare la larghezza; doppio tocco per rimetterli alla pari"
+      onPointerDown={down} onPointerMove={move} onPointerUp={upk} onPointerCancel={upk} onDoubleClick={() => onEven(a, b)} onKeyDown={key}>
+      <GripVertical size={14} />
+    </div>
+  );
+};
+/* una riga piatta dei riquadri: icona, nome e sotto una barra o un testo, valore */
+const Riga = ({ icon, color, name, sub, bar, val, small, tone, onClick, label }) => (
+  <button className="riga" onClick={onClick} aria-label={label}>
+    <span className="tile" style={{ background: color }}><IcoOf k={icon} size={15} /></span>
+    <span className="mid"><b>{name}</b>{sub != null && <small>{sub}</small>}{bar != null && <span className="g"><i style={{ width: clamp(bar, 0, 1) * 100 + "%", background: color }} /></span>}</span>
+    <span className="v num mask">{val}{small != null && <small className={tone || ""}>{small}</small>}</span>
+  </button>
+);
+/* Passato nel riquadro: periodo, Cerca, i tre numeri con la media, poi le
+   voci rispetto alla media (o l'elenco). Con un Fondo a fuoco parla solo
+   di lui: ricevuto, speso, avanzo e i suoi movimenti con la somma. */
+const PastPane = ({ P, cfg, txs, open, ff, DF, onGran }) => {
+  const { gran, cur, avg, isAvg, view, cats } = P;
+  const fOf = (id) => cfg.funds.find((f) => f.id === id), lOf = (id) => cfg.incomes.find((l) => l.id === id);
+  /* la media per voce, sulla stessa finestra della media del periodo */
+  const avgBy = useMemo(() => {
+    if (!avg || !avg.test) return null;
+    const o = {};
+    txs.forEach((t) => { if ((t.kind !== "out" && t.kind !== "in") || !avg.test(t.date)) return;
+      const key = t.kind === "out" ? "o:" + (t.fundId || RES_KEY) : "i:" + (t.incomeId || "_"); o[key] = (o[key] || 0) + t.amount; });
+    Object.keys(o).forEach((k2) => { o[k2] = r2(o[k2] * (avg.k || 1)); });
+    return o;
+  }, [txs, avg]);
+  const saldo = r2(cur.inv - cur.outv);
+  const unit = gran === "c" ? null : AVG_UNIT[gran];
+  const tools = (
+    <>
+      <div className="ptools">
+        <Seg value={gran} onChange={onGran} items={GRANS} />
+        <button className="cercabtn" aria-label="Cerca nei movimenti" onClick={() => open({ type: "search", test: cur.test, long: P.long, voce: ff ? ff.id : undefined })}>
+          <Search size={14} /><span>{ff ? ff.name : "Cerca nota, voce, importo"}</span></button>
+      </div>
+      {gran === "c" && (
+        <div className="row perdates">
+          <div className="field grow"><label htmlFor="ddal">Dal</label><input id="ddal" className="inp sm" type="date" value={P.from} max={todayISO()} onChange={(e) => e.target.value && P.setFrom(e.target.value)} /></div>
+          <div className="field grow"><label htmlFor="dal2">Al</label><input id="dal2" className="inp sm" type="date" value={P.to} max={todayISO()} onChange={(e) => e.target.value && P.setTo(e.target.value)} /></div>
+        </div>
+      )}
+    </>
+  );
+  if (ff && DF) {
+    const fl = fundFlows(txs, ff.id, cur.test);
+    const all = DF.plain ? fl.rows : txs.filter((t) => (t.fundId === ff.id || t.fromFundId === ff.id) && cur.test(t.date) && !(t.kind === "mov" && t.boot))
+      .sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+    const sum = DF.plain ? fl.spent : fl.left;
+    const col = colOf(ff), yr = DF.year;
+    return (
+      <>
+        {tools}
+        <div className="ptrio">
+          <div><small>{DF.plain ? "Ricarica" : "Ricevuto"}</small><b className="num mask">{eur(fl.put)}</b><i>{gran === "m" ? "nel mese" : "nel periodo"}</i></div>
+          <div><small>Speso</small><b className="num mask">{eur(fl.spent)}</b><i className="mask">{DF.avg ? `media ${eur(DF.avg.spent)} al mese` : "nessuna media ancora"}</i></div>
+          <div><small>Avanzo</small><b className={"num mask " + (fl.left < -0.005 ? "neg" : "pos")}>{eur(fl.left)}</b><i>{fl.left < -0.005 ? "dal saldo del Fondo" : "resta nel Fondo"}</i></div>
+        </div>
+        <h4 className="ph4"><span className="cnt-f">{all.length === 1 ? "1 movimento trovato" : `${all.length} movimenti trovati`}</span><small className="mask">somma {sum < -0.005 ? "-" : ""}{eur(Math.abs(sum))}</small></h4>
+        {all.length === 0 ? <div className="empty">Niente in questo periodo per {ff.name}.</div> : (
+          <div className="righe fmov">
+            {all.slice(0, P.shown).map((t) => { const sg = moveSign(t, ff.id); return (
+              <Riga key={t.id} icon={ff.icon} color={col} name={moveLabel(t, ff.id, cfg)} sub={`${dayShort(t.date)} ${t.date.slice(0, 4)} - ${ff.name}`}
+                val={(sg < 0 ? "-" : "+") + eur(t.amount)} onClick={() => open({ type: "tx", id: t.id })} />); })}
+          </div>
+        )}
+        {all.length > P.shown && <button className="btn ghost sm" onClick={() => P.setShown(P.shown + 30)}>Visualizza altri {Math.min(30, all.length - P.shown)}</button>}
+        {yr.n > 0 && yr.tot > 0.005 && (<>
+          <h4 className="ph4">{yr.n >= 12 ? "Negli ultimi 12 mesi" : yr.n === 1 ? "Nell'ultimo mese" : `Negli ultimi ${yr.n} mesi`}<small className="mask">media {eur(yr.avg)} al mese</small></h4>
+          <div className="pmini mask">
+            <span>massimo <b className="num">{eur(yr.max.v)}</b> {ymShort(yr.max.ym)}</span>
+            <span>minimo <b className="num">{eur(yr.min.v)}</b> {ymShort(yr.min.ym)}</span>
+            <span>totale <b className="num">{eur(yr.tot)}</b></span>
+          </div>
+        </>)}
+      </>
+    );
+  }
+  const cmp = (key, v) => {
+    if (isAvg || !avgBy) return null;
+    const m = avgBy[key];
+    if (!m || m < 0.005) return { t: "sopra una media a zero", c: "" };
+    const p = Math.round((v / m - 1) * 100);
+    return p === 0 ? { t: "come la media", c: "" } : { t: `${p > 0 ? "+" : ""}${p}% sulla media`, c: "" + (key[0] === "o" ? (p > 0 ? "neg" : "pos") : (p > 0 ? "pos" : "neg")) };
+  };
+  return (
+    <>
+      {tools}
+      <div className="ptrio">
+        <div><small>Entrate</small><b className="num mask">{eur(cur.inv)}</b>{avg && !isAvg && <i className="mask">{avg.proj ? "proiez." : "media"} {eur(avg.inv)}</i>}</div>
+        <div><small>Uscite</small><b className="num mask">{eur(cur.outv)}</b>{avg && !isAvg && <i className="mask">{avg.proj ? "proiez." : "media"} {eur(avg.outv)}</i>}</div>
+        <div><small>{isAvg ? (cur.proj ? "Saldo annuo" : "Saldo medio") : "Saldo"}</small><b className={"num mask " + (saldo < -0.005 ? "neg" : "pos")}>{saldo < -0.005 ? "-" : ""}{eur(Math.abs(saldo))}</b>
+          {avg && !isAvg && <i className="mask">{avg.proj ? "proiez." : "media"} {r2(avg.inv - avg.outv) < -0.005 ? "-" : ""}{eur(Math.abs(r2(avg.inv - avg.outv)))}</i>}</div>
+      </div>
+      <div className="ph4 pvh">
+        <b>{view === "cat" ? "Uscite per voce" : "Movimenti"}</b>
+        {view === "cat" && gran !== "c" && (
+          <span className="avgsel" role="group" aria-label={`${AVG_LEAD[gran]} quanti ${unit[1]}`}>
+            <small>rispetto alla media di</small>
+            <Pills value={P.avgN} onChange={P.setAvgN} items={AVG_OPTS[gran].map((x) => [x, String(x)])} />
+            <small>{unit[1]}</small>
+            {avg && avg.proj && <span className="tag proj">proiezione annua</span>}
+          </span>
+        )}
+        {view === "time" && <small>{P.chrono.length}</small>}
+        <span className="grow" />
+        <button className={"icobtn vsw" + (view === "time" ? " on" : "")} aria-pressed={view === "time"} aria-label="Elenco dei movimenti" title={view === "time" ? "Torna alle voci" : "Vedi l'elenco dei movimenti"}
+          onClick={() => { P.setView(view === "time" ? "cat" : "time"); P.setShown(30); }}><List size={16} /></button>
+      </div>
+      {view === "time" ? (P.chrono.length === 0 ? <div className="empty">Niente in questo periodo.</div> : (<>
+        <div className="righe">
+          {P.chrono.slice(0, P.shown).map((t) => { const f = t.kind === "out" ? fOf(t.fundId) : null, l = t.kind === "in" ? lOf(t.incomeId) : null; return (
+            <Riga key={t.id} icon={t.kind === "out" ? (f?.icon || "wallet") : (l?.icon || "gift")} color={t.kind === "out" ? colOf(f || { icon: "wallet" }) : colOf(l || { icon: "gift" })}
+              name={t.note || (t.kind === "out" ? "Spesa" : l?.name || "Entrata extra")}
+              sub={`${dayShort(t.date)} - ${t.kind === "out" ? (f?.name || (t.fundId ? "Fondo eliminato" : "Dalla Riserva")) : (l?.name || "Entrata extra")}${estNote(t)}`}
+              val={(t.kind === "in" ? "+" : "-") + eur(t.amount)} onClick={() => open({ type: "tx", id: t.id })} />); })}
+        </div>
+        {P.chrono.length > P.shown && <button className="btn ghost sm" onClick={() => P.setShown(P.shown + 30)}>Visualizza altri {Math.min(30, P.chrono.length - P.shown)}</button>}
+      </>)) : (<>
+        {cats.outs.length === 0 ? <div className="empty">Nessuna uscita in questo periodo.</div> : (
+          <div className="righe pvoci">
+            {cats.outs.map((c) => { const x = cmp("o:" + c.id, c.v); return (
+              <Riga key={c.id} icon={c.f?.icon || "wallet"} color={colOf(c.f || { icon: "wallet" })} name={c.name} bar={cur.outv > 0 ? c.v / cur.outv : 0}
+                val={eur(c.v)} small={x ? x.t : pctFmt(cur.outv > 0 ? c.v / cur.outv * 100 : 0) + " del totale"} tone={x ? x.c : ""}
+                onClick={() => (c.f ? open({ type: "fund", id: c.id }) : open({ type: "cat", kind: "out", id: c.id, name: c.name, test: cur.test, long: P.long }))} />); })}
+          </div>
+        )}
+        <h4 className="ph4">Entrate<small className="mask">{cats.ins.length ? eur(cur.inv) + (isAvg ? (cur.proj ? " in proiezione" : " in media") : "") : ""}</small></h4>
+        {cats.ins.length === 0 ? <div className="empty">Nessuna entrata in questo periodo.</div> : (
+          <div className="righe pins">
+            {cats.ins.map((c) => { const x = cmp("i:" + c.id, c.v); return (
+              <Riga key={c.id} icon={c.l?.icon || "gift"} color={colOf(c.l || { icon: "salary" })} name={c.name} sub={x ? x.t : pctFmt(cur.inv > 0 ? c.v / cur.inv * 100 : 0) + " del totale"}
+                val={eur(c.v)} onClick={() => open({ type: "cat", kind: "in", id: c.id, name: c.name, test: cur.test, long: P.long })} />); })}
+          </div>
+        )}
+      </>)}
+    </>
+  );
+};
+/* La plancia. bar: i comandi che arrivano dal componente principale
+   (sincronizzazione, impostazioni, dati di prova). mpm: Mese per mese a
+   tutta larghezza al posto dei riquadri. */
+const Deck = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, push, P, V, focus, setFocus, pick, setPick, mpm, onMpm, bar, toast }) => {
+  const ui = normUi(cfg.ui);
+  const roomy = useMedia(DECK_ROOMY), tall = useMedia("(min-height:860px)"), low = useMedia("(max-height:719px)");
+  const panes = deckPanes(ui, roomy);
+  const shown = PANES.filter(([k]) => panes[k]);
+  const ff = focus ? cfg.funds.find((f) => f.id === focus) || null : null;
+  const D = useMemo(() => buildDeck(cfg, F, E, txs), [cfg, F, E, txs]);
+  const DF = useMemo(() => (ff ? buildDeckFund(cfg, F, E, txs, ff.id) : null), [cfg, F, E, txs, ff]);
+  useEffect(() => { if (focus && !ff) setFocus(null); }, [focus, ff]); // eslint-disable-line react-hooks/exhaustive-deps
+  const data = DF || D, nowYm = ymAt(0);
+  const selI = pick ? data.cols.findIndex((c) => c.ym === pick) : data.now;
+  const picked = pick ? D.cols.find((c) => c.ym === pick) || null : null;
+  const clearPick = () => { setPick(null); if (P.gran === "m") P.setSel(null); };
+  const selMonth = (k) => {
+    const c = data.cols[k]; if (!c) return;
+    if (c.ym === (pick || nowYm)) { if (pick) clearPick(); return; }
+    setPick(c.ym === nowYm ? null : c.ym);
+    if (c.kind !== "plan") { P.setGran("m"); P.setSel(Math.max(0, 23 + ymDiff(c.ym))); }
+  };
+  /* il Passato: passo avanti e indietro fra i periodi; nei mesi segue il grafico */
+  const pIdx = P.gran === "c" ? -1 : (P.sel == null || P.sel === "avg" || P.sel >= P.cols.length ? P.cols.length - 1 : P.sel);
+  const stepPast = (dx) => { const i = clamp(pIdx + dx, 0, P.cols.length - 1); P.setSel(i); if (P.gran === "m") setPick(P.cols[i].key === nowYm ? null : P.cols[i].key); };
+  const granPast = (g) => { P.setGran(g); P.setSel(null); if (pick && pick <= nowYm) setPick(null); };
+  /* un Fondo toccato va a fuoco; se il Presente e' spento la sua scheda si apre di lato */
+  const open = (sh) => {
+    if (sh && sh.type === "fund") { setFocus(sh.id); if (!panes.present) push(sh); return; }
+    push(sh);
+  };
+  const setPanes = (next) => act.setUi({ picked: true, panes: next });
+  const togglePane = (k) => {
+    if (mpm) { onMpm(); if (!panes[k]) setPanes({ ...panes, [k]: true }); return; }
+    if (panes[k] && shown.length === 1) { toast("Almeno un riquadro resta acceso"); return; }
+    setPanes({ ...panes, [k]: !panes[k] });
+  };
+  /* larghezze: tre pesi (Passato, Presente, Futuro); mentre si trascina valgono quelle provvisorie */
+  const [drag, setDrag] = useState(null);
+  const dragRef = useRef(null);
+  const base = ui.widths || [1, 1, 1], wts = drag || base;
+  const idx = { past: 0, present: 1, future: 2 };
+  const moveGrip = (a, b, wa, wb, dx) => {
+    const tot = wa + wb, na = clamp(wa + dx, Math.min(PANE_MIN, tot / 2), tot - Math.min(PANE_MIN, tot / 2));
+    const cur0 = dragRef.current || base, sum = cur0[idx[a]] + cur0[idx[b]];
+    const next = [...cur0]; next[idx[a]] = Math.round((sum * na / tot) * 1000) / 1000; next[idx[b]] = Math.round((sum - next[idx[a]]) * 1000) / 1000;
+    dragRef.current = next; setDrag(next);
+  };
+  const doneGrip = () => { if (dragRef.current) act.setUi({ widths: dragRef.current }); dragRef.current = null; setDrag(null); };
+  const evenGrip = (a, b) => { const next = [...base], m = (next[idx[a]] + next[idx[b]]) / 2; next[idx[a]] = m; next[idx[b]] = m; act.setUi({ widths: next }); };
+  const chartH = low ? 184 : tall ? 236 : 212;
+  const daysPoint = lastPoint ? daysBetween(lastPoint, todayISO()) : null;
+  const pointDue = daysPoint == null || daysPoint > 30;
+  const pointWord = daysPoint == null ? "mai fatto" : daysPoint === 0 ? "fatto oggi" : daysPoint === 1 ? "ieri" : `${daysPoint} giorni fa`;
+  const endYm = ymTag(ymAt(F.H));
+  const fc = DF ? DF.cols[DF.now] : null;
+  const focusSub = ff && DF ? (
+    <div className="sub">
+      <span>{DF.per > 0 ? <>ricarica <b className="num mask">{eur(DF.per)}</b> al mese</> : "senza ricarica"}</span>
+      {DF.plain ? <span>speso <b className="num mask">{eur(fc.spent)}</b> nel mese</span>
+        : ff.star ? <span>di <b className="num mask">{eur(ff.star.target)}</b></span>
+        : <span>ricevuto <b className="num mask">{eur(fc.put)}</b> nel mese</span>}
+    </div>
+  ) : null;
+  const fTile = ff ? <span className="tile" style={{ background: colOf(ff) }}><IcoOf k={ff.icon} size={12} /></span> : null;
+  const pn = { cfg, E, F, txs, freq, lastPoint, lastRefill, act };
+  const notes = pick && pick > nowYm ? deckMonthNotes(cfg, F, pick) : null;
+  const mF = notes ? F.months.find((x) => x.ym === pick) : null;
+  const paneBody = {
+    past: () => <PastPane P={P} cfg={cfg} txs={txs} open={open} ff={ff} DF={DF} onGran={granPast} />,
+    present: () => (<>
+      {picked && (
+        <div className="mnote" role="status">
+          <CalendarClock size={15} />
+          <span><b>{capFirst(picked.long)}</b>{picked.empty ? ": nessun movimento ancora." : <> - a fine mese la Riserva {picked.kind === "plan" ? "prevista è" : "era"} <b className="num mask">{eur(picked.res)}</b>, in tutto <b className="num mask">{eur(picked.net)}</b>.</>}</span>
+          <button className="icobtn" aria-label="Torna a oggi" onClick={clearPick}><X size={14} /></button>
+        </div>
+      )}
+      {ff ? (<>
+        <button className="backrow" onClick={() => setFocus(null)}><ChevronLeft size={15} /> Tutti i Fondi e le Stelle</button>
+        <SheetMode.Provider value="inline"><FundSheet id={ff.id} cfg={cfg} E={E} F={F} txs={txs} act={act} open={push} onClose={() => setFocus(null)} /></SheetMode.Provider>
+      </>) : <PresentBody {...pn} open={open} />}
+    </>),
+    future: () => (<>
+      <div className="prev">
+        <small>{V.mode === "res" ? "Riserva prevista" : "Patrimonio previsto"} a {endYm}</small>
+        <b className={"num mask" + (V.end < -0.005 ? " neg" : "")}>{eur(V.end)}</b>
+        <div role="group" aria-label="Orizzonte in mesi"><Pills value={F.H} onChange={(h) => act.setHorizon(h)} items={HORIZONS.map((h) => [h, String(h)])} /></div>
+      </div>
+      {mF && (
+        <div className="mcard">
+          <div className="mch"><CalendarClock size={15} /><b>{capFirst(ymLong(pick))}</b><small>nel Piano</small><span className="grow" />
+            <button className="icobtn" aria-label="Togli il mese scelto" onClick={clearPick}><X size={14} /></button></div>
+          <div className="trio3">
+            <div><span>Riserva a fine mese</span><b className="num mask">{eur(mF.res)}</b></div>
+            <div><span>Entrano</span><b className="num mask">{eur(mF.inc)}</b></div>
+            <div><span>Assegnati</span><b className="num mask">{eur(Object.values(mF.add).reduce((s, v) => s + v, 0))}</b></div>
+          </div>
+          {notes.length === 0 ? <div className="t-xs faint">Un mese come gli altri: nessuna pausa, scadenza o traguardo.</div>
+            : <div className="mev">{notes.map((x, i) => <button key={i} onClick={() => open({ type: "fund", id: x.id })}><MonthMark k={x.k} />{x.text}</button>)}</div>}
+        </div>
+      )}
+      <FutureBody V={V} cfg={cfg} E={E} F={F} open={open} />
+    </>),
+  };
+  const paneSub = {
+    past: P.gran === "c" ? <small>{ff ? ff.name + ", " : ""}{P.long}</small> : (
+      <span className="step">
+        <button className="icobtn" aria-label="Periodo precedente" disabled={pIdx <= 0} onClick={() => stepPast(-1)}><ChevronLeft size={15} /></button>
+        <small aria-live="polite">{ff ? ff.name + ", " : ""}{P.long}</small>
+        <button className="icobtn" aria-label="Periodo successivo" disabled={pIdx >= P.cols.length - 1} onClick={() => stepPast(1)}><ChevronRight size={15} /></button>
+      </span>),
+    present: <small>{ff ? ff.name : "oggi, " + new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long" }).format(new Date())}</small>,
+    future: <small>se non cambia niente</small>,
+  };
+  const colsCss = shown.map(([k]) => `minmax(${PANE_MIN}px, ${wts[idx[k]]}fr)`).join(" 14px ");
+  return (
+    <>
+      <SkyBand cls={"deck" + (mpm ? " slim" : ui.chart ? "" : " shut")}>
+        <div className="dbar">
+          <span className="wordmark">sestante</span>
+          {bar.demo}
+          <div className="tgs" role="group" aria-label="Riquadri visibili">
+            {PANES.map(([k, l, I]) => (
+              <button key={k} className={"tg" + (panes[k] ? " on" : "")} aria-pressed={!!panes[k]} onClick={() => togglePane(k)}><I size={14} />{l}</button>
+            ))}
+          </div>
+          <div className="grow" />
+          {ff && !mpm && <button className="filtro" aria-label={`Togli il filtro: ${ff.name}`} title="Togli il filtro" onClick={() => setFocus(null)}><IcoOf k={ff.icon} size={13} /><span>{ff.name}</span><X size={12} /></button>}
+          {pick && !mpm && <button className="filtro mese" aria-label={`Togli il mese scelto: ${ymLong(pick)}`} title="Torna a oggi" onClick={clearPick}><CalendarClock size={13} /><span>{ymTag(pick)}</span><X size={12} /></button>}
+          <button className={"dpill" + (mpm ? " on" : "")} aria-pressed={!!mpm} onClick={onMpm}><Table2 size={16} />Mese per mese</button>
+          {bar.sync}{bar.settings}
+          <button className="cta" aria-label="Movimento: nuova spesa o entrata" onClick={() => push({ type: "add", fundId: ff && !isOut(ff) && !mpm ? ff.id : undefined })}><Plus size={16} />Movimento</button>
+        </div>
+        {mpm ? null : ui.chart ? (
+          <div className="dhero">
+            <div className="dres">
+              {ff && DF ? (<>
+                <div className="lbl">{fTile}<span className="per">{ff.name}</span><span className="tag">{tipoDi(ff)}</span><div className="grow" /><EyeBtn hide={cfg.hide} onToggle={act.toggleHide} dark /></div>
+                <div className={"big num mask" + (fc.bal < -0.005 ? " neg" : "")} aria-label={`${ff.name} ${eur(fc.bal)}`}>{eur(fc.bal)}</div>
+                {focusSub}
+                {!isOut(ff) && <button className="pointbtn ghost" onClick={() => push({ type: "add", fundId: ff.id })}><Plus size={17} /><b>{spendWord(ff)}</b></button>}
+              </>) : <PresentHero cfg={cfg} E={E} lastPoint={lastPoint} act={act} open={push} />}
+            </div>
+            <div className="dch">
+              <div className="dleg">
+                <span><i className="l1" />{ff ? "saldo del Fondo" : V.mode === "net" ? "in tutto" : "Riserva"}</span>
+                <span><i className="l2" />{ff ? "previsto" : V.mode === "net" ? "previsto" : "prevista"}</span>
+                <span title={ff ? "Ricevuto nel mese; nel futuro la ricarica del Piano" : "Entrate registrate; nel futuro quelle stimate"}><i className="b1" />{ff ? "ricarica" : "entra"}</span>
+                <span title={ff ? "Speso nel mese; nel futuro la media dei mesi completi" : "Uscite registrate; nel futuro quello che il Piano assegna"}><i className="b2" />{ff ? "speso" : "esce"}</span>
+                {data.avg && <span className="lavg"><i className="md" />{data.avg.n === 1 ? "media di un mese" : `media ${data.avg.n} mesi`}</span>}
+                <div className="grow" />
+                {!ff && <div role="group" aria-label="Cosa mostrare"><Pills value={V.mode} onChange={V.setMode} items={[["res", "Riserva"], ["net", "In tutto"]]} /></div>}
+                <div role="group" aria-label="Orizzonte in mesi"><Pills value={F.H} onChange={(h) => act.setHorizon(h)} items={HORIZONS.map((h) => [h, String(h)])} /></div>
+                <button className="dcl" aria-label="Chiudi il grafico" aria-expanded="true" onClick={() => act.setUi({ chart: false })}><ChevronDown size={15} style={{ transform: "rotate(180deg)" }} /></button>
+              </div>
+              <DeckChart data={data} mode={V.mode} sel={selI} onSel={selMonth} height={chartH} onMark={(m) => setFocus(m.id)} />
+            </div>
+          </div>
+        ) : (
+          <div className="fascia">
+            {ff && DF ? (<>
+              <span className="lbl">{fTile}<span className="per">{ff.name}</span></span>
+              <b className={"num big mask" + (fc.bal < -0.005 ? " neg" : "")}>{eur(fc.bal)}</b>
+              <span className="sep" />
+              <span className="kv2">ricarica al mese <b className="num mask">{eur(DF.per)}</b></span>
+              <span className="kv2">{DF.plain ? "speso nel mese" : "ricevuto nel mese"} <b className="num mask">{eur(DF.plain ? fc.spent : fc.put)}</b></span>
+              <span className="kv2">{DF.plain ? "previsto" : "previsto"} a {endYm} <b className="num ot mask">{eur(DF.end)}</b></span>
+              <span className="grow" />
+              {!isOut(ff) && <button className="pointbtn ghost" onClick={() => push({ type: "add", fundId: ff.id })}><Plus size={16} /><b>{spendWord(ff)}</b></button>}
+            </>) : (<>
+              <button className="lbl" onClick={() => push({ type: "reserve" })}><Anchor size={13} /> Riserva</button>
+              <button className={"num big mask" + (E.res < -0.005 ? " neg" : "")} aria-label={"Riserva " + eur(E.res)} onClick={() => push({ type: "reserve" })}>{eur(E.res)}</button>
+              <span className="sep" />
+              <span className="kv2">nei Fondi <b className="num mask">{eur(E.inFunds)}</b></span>
+              <span className="kv2">in tutto <b className="num mask">{eur(E.netWorth)}</b></span>
+              <span className="kv2">prevista a {endYm} <b className="num ot mask">{eur(F.months[F.H] ? F.months[F.H].res : E.res)}</b></span>
+              <span className="grow" />
+              <EyeBtn hide={cfg.hide} onToggle={act.toggleHide} dark />
+              <button className={"pointbtn" + (pointDue ? " due" : "")} onClick={() => push({ type: "point" })}><Scale size={16} /><b>Fai il Punto</b><small>{pointWord}</small></button>
+            </>)}
+            <button className="dpill" aria-expanded="false" onClick={() => act.setUi({ chart: true })}><ChevronDown size={15} />Mostra il grafico</button>
+          </div>
+        )}
+      </SkyBand>
+      {mpm ? (
+        <div className="desk mpmdesk"><MonthsPanel full cfg={cfg} F={F} E={E} txs={txs} act={act} open={push} onClose={onMpm} /></div>
+      ) : (
+        <div className={"desk n" + shown.length + (drag ? " drag" : "")} style={{ gridTemplateColumns: colsCss }}>
+          {shown.map(([k, l, I], i) => (
+            <React.Fragment key={k}>
+              {i > 0 && <PaneGrip a={shown[i - 1][0]} b={k} names={[shown[i - 1][1], l]} onMove={moveGrip} onDone={doneGrip} onEven={evenGrip}
+                pct={Math.round(wts[idx[shown[i - 1][0]]] / (wts[idx[shown[i - 1][0]]] + wts[idx[k]]) * 100)} />}
+              <Pane k={k} title={l} icon={I} sub={paneSub[k]} canClose={shown.length > 1} onClose={() => togglePane(k)}>{paneBody[k]()}</Pane>
+            </React.Fragment>
+          ))}
+        </div>
+      )}
+    </>
   );
 };
 
@@ -6262,6 +7020,13 @@ export default function Sestante() {
 
   const E = useMemo(() => runEngine(txs, cfg), [txs, cfg]);
   const F = useMemo(() => buildForecast(cfg, E), [cfg, E]);
+  /* le scelte di Passato e Futuro stanno qui: restano le stesse passando
+     dalla colonna del telefono alla plancia e viceversa */
+  const P = usePast(cfg, txs), V = useFuture(E, F);
+  /* plancia (da 1.100 px): il Fondo a fuoco e il mese scelto sul grafico */
+  const wide = useMedia(DECK_WIDE);
+  const [focus, setFocus] = useState(null);
+  const [pick, setPick] = useState(null);
   const freq = useMemo(() => {
     const o = {}; const lim = iso(new Date(Date.now() - 60 * 86400000));
     txs.forEach((t) => { if (t.kind === "out" && t.date >= lim) o[t.fundId] = (o[t.fundId] || 0) + 1; });
@@ -6629,7 +7394,7 @@ export default function Sestante() {
     },
     /* Azzera scollega questo dispositivo: altrimenti l'azzeramento svuoterebbe anche gli altri */
     reset: () => { clearTimeout(syncTimer.current); if (dbx.conf()) dbx.leave(); setSyncInfo(null); setSyncRun(""); syncRef.current = syncEmpty(); snapRef.current = null;
-      setCfg({ ...DEFAULT_CFG }); setTxs([]); setLastPoint(null); setLastRefill(null); setSheet(null); setTab("present"); },
+      setCfg({ ...DEFAULT_CFG }); setTxs([]); setLastPoint(null); setLastRefill(null); setSheet(null); setTab("present"); setFocus(null); setPick(null); },
   };
 
   const onSaveTx = (tx, to) => {
@@ -6719,6 +7484,30 @@ export default function Sestante() {
     text: "Si cancella tutto e torni alla prima schermata, per cominciare con i tuoi dati.", a: "Esci e azzera", onA: () => act.reset() });
   const cancelImportStart = () => { setCfg({ ...DEFAULT_CFG }); setTxs([]); setLastPoint(null); setLastRefill(null); setImpInfo(null); setStart("choose"); };
   const bkDue = backupDue(cfg.backup);
+  /* plancia: Mese per mese e' il foglio "dist" della pila, disegnato a tutta
+     larghezza al posto dei riquadri (cosi' resta aperto cambiando misura) */
+  const deck = wide && loaded && cfg.onboarded;
+  const hasDist = (sh) => { for (let x = sh; x; x = x.prev) if (x.type === "dist") return true; return false; };
+  const mpm = deck && hasDist(sheet);
+  const topSheet = deck && sheet && sheet.type === "dist" ? null : sheet;
+  const toggleMpm = () => { if (mpm) { MPM_MEM = null; setSheet(null); } else push({ type: "dist" }); };
+  const escRef = useRef(null);
+  escRef.current = () => {
+    if (help != null) setHelp(null);
+    else if (topSheet) { if (topSheet.type === "search") SEARCH_MEM = null; close(); }
+    else if (mpm) toggleMpm();
+    else if (deck && focus) setFocus(null);
+    else if (deck && pick) { setPick(null); if (P.gran === "m") P.setSel(null); }
+  };
+  useEffect(() => {
+    const on = (e) => { if (e.key === "Escape" && !e.defaultPrevented) escRef.current(); };
+    document.addEventListener("keydown", on);
+    return () => document.removeEventListener("keydown", on);
+  }, []);
+  const syncBtn = loaded && dbx.ready() ? <button className="icobtn sincro" aria-label={"Sincronizzazione: " + syncStatus(syncInfo, syncRun)[1]} title={"Sincronizzazione: " + syncStatus(syncInfo, syncRun)[1]}
+    onClick={() => act.syncTap()}><SyncIcon stato={syncStatus(syncInfo, syncRun)[0]} /></button> : null;
+  const setBtn = <button className={"icobtn" + (bkDue ? " dot" : "")} aria-label="Impostazioni" onClick={() => push({ type: "settings" })}><Settings size={19} /></button>;
+  const demoBtn = cfg.demo && loaded ? <button className="demob" onClick={exitDemo}><FlaskConical size={13} /> Dati di prova <X size={13} /></button> : null;
   const sheets = {
     add: () => <AddSheet cfg={cfg} E={E} txs={txs} freq={freq} fundId={sheet.fundId} onSave={onSaveTx} open={push} onClose={close} />,
     fund: () => <FundSheet id={sheet.id} cfg={cfg} E={E} F={F} txs={txs} act={act} open={push} onClose={close} />,
@@ -6730,7 +7519,7 @@ export default function Sestante() {
     incomeEdit: () => <IncomeEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
     fixedEdit: () => <FixedEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
     export: () => <ExportSheet txs={txs} act={act} onClose={close} />,
-    search: () => <SearchSheet cfg={cfg} txs={txs} test={sheet.test} long={sheet.long} open={push} onClose={close} />,
+    search: () => <SearchSheet cfg={cfg} txs={txs} test={sheet.test} long={sheet.long} voce={sheet.voce} open={push} onClose={close} />,
     dist: () => <DistSheet cfg={cfg} F={F} E={E} txs={txs} act={act} open={push} onClose={close} />,
     over: () => <OverSheet id={sheet.id} ym={sheet.ym} cfg={cfg} F={F} act={act} onClose={close} />,
     starNew: () => <StarNewSheet act={act} swap={swap} onClose={close} />,
@@ -6755,7 +7544,7 @@ export default function Sestante() {
     <HelpCtx.Provider value={helpCtx}>
     <div className="shell">
       <style>{CSS}</style>
-      <div className={"app" + (cfg.hide ? " hide" : "")}>
+      <div className={"app" + (cfg.hide ? " hide" : "") + (deck ? " wide" : "")}>
         {splash && <Splash onSkip={() => setSplash(false)} ready={loaded || locked} />}
         {locked && !splash && secHdr && <LockScreen hdr={secHdr} onUnlock={unlock} onReset={resetFromLock} />}
         {first && start === "choose" && <StartScreen onGuided={() => setStart("guided")} onFile={importStart} onDemo={startDemo} syncRun={syncRun}
@@ -6763,28 +7552,37 @@ export default function Sestante() {
         {first && start === "point" && impInfo && <ImportPoint cfg={cfg} E={E} info={impInfo} onDone={finishImportStart} onBack={cancelImportStart} />}
         {showOb && <Onboarding cfg0={null} refillLabel={refillLabel} startMode={cfg.startMode} onDone={finishOnboarding}
           onBack={() => setStart("choose")} />}
-        <header className={"topbar t-" + tab}>
-          <span className="wordmark">sestante</span>
-          {cfg.demo && loaded && <button className="demob" onClick={exitDemo}><FlaskConical size={13} /> Dati di prova <X size={13} /></button>}
-          <div className="grow" />
-          {loaded && dbx.ready() && <button className="icobtn sincro" aria-label={"Sincronizzazione: " + syncStatus(syncInfo, syncRun)[1]} title={"Sincronizzazione: " + syncStatus(syncInfo, syncRun)[1]}
-            onClick={() => act.syncTap()}><SyncIcon stato={syncStatus(syncInfo, syncRun)[0]} /></button>}
-          <button className={"icobtn" + (bkDue ? " dot" : "")} aria-label="Impostazioni" onClick={() => push({ type: "settings" })}><Settings size={19} /></button>
-        </header>
-        <main className="content" ref={mainRef}>
-          {!loaded ? null : tab === "past" ? <PastView cfg={cfg} txs={txs} act={act} open={push} />
-            : tab === "present" ? <PresentView cfg={cfg} E={E} F={F} txs={txs} freq={freq} lastPoint={lastPoint} lastRefill={lastRefill} act={act} open={push} />
-            : <FutureView cfg={cfg} E={E} F={F} act={act} open={push} />}
-        </main>
-        <nav className="bnav">
-          <div className="nbwrap">
-            {[["past", "Passato", Landmark], ["present", "Presente", Anchor], ["future", "Futuro", Sparkles]].map(([k, l, I]) => (
-              <button key={k} className={"nb" + (tab === k ? " on" : "")} onClick={() => setTab(k)}><I size={18} strokeWidth={1.9} /><span>{l}</span></button>
-            ))}
-          </div>
-          <button className="addb" aria-label="Nuova spesa o entrata" onClick={() => push({ type: "add" })}><Plus size={26} /></button>
-        </nav>
-        {sheet && sheets[sheet.type] && sheets[sheet.type]()}
+        {deck ? (
+          <main className="deckwrap" key="plancia">
+            <Deck cfg={cfg} E={E} F={F} txs={txs} freq={freq} lastPoint={lastPoint} lastRefill={lastRefill} act={act} push={push} P={P} V={V}
+              focus={focus} setFocus={setFocus} pick={pick} setPick={setPick} mpm={mpm} onMpm={toggleMpm} toast={toast}
+              bar={{ sync: syncBtn, settings: setBtn, demo: demoBtn }} />
+          </main>
+        ) : (
+          <React.Fragment key="colonna">
+            <header className={"topbar t-" + tab}>
+              <span className="wordmark">sestante</span>
+              {demoBtn}
+              <div className="grow" />
+              {syncBtn}
+              {setBtn}
+            </header>
+            <main className="content" ref={mainRef}>
+              {!loaded ? null : tab === "past" ? <PastView P={P} cfg={cfg} act={act} open={push} />
+                : tab === "present" ? <PresentView cfg={cfg} E={E} F={F} txs={txs} freq={freq} lastPoint={lastPoint} lastRefill={lastRefill} act={act} open={push} />
+                : <FutureView V={V} cfg={cfg} E={E} F={F} act={act} open={push} />}
+            </main>
+            <nav className="bnav">
+              <div className="nbwrap">
+                {PANES.map(([k, l, I]) => (
+                  <button key={k} className={"nb" + (tab === k ? " on" : "")} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}><I size={18} strokeWidth={1.9} /><span>{l}</span></button>
+                ))}
+              </div>
+              <button className="addb" aria-label="Nuova spesa o entrata" onClick={() => push({ type: "add" })}><Plus size={26} /></button>
+            </nav>
+          </React.Fragment>
+        )}
+        {topSheet && sheets[topSheet.type] && sheets[topSheet.type]()}
         {help != null && <HelpSheet focus={help || "riserva"} onClose={() => setHelp(null)} />}
         {recap ? <Recap data={recap} /> : <Toasts items={toasts} onUndo={runUndo} />}
         <div className="hintlayer" ref={hintHost} />

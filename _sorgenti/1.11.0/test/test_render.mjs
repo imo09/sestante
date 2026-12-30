@@ -691,8 +691,8 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   }
   /* schermo largo: riquadro a fianco con "In programma" e la Storia */
   { const w = boot(JSON.stringify(mk()), (q) => ({ matches: /min-width:\s*1100px/.test(q), addEventListener() {}, removeEventListener() {} })); await wait(300); await click($(w, ".splash"), 600);
-    await click(byText(w, ".nb", "Futuro"), 200); await click($(w, ".distbtn"), 250);
-    t("E largo: tutta la larghezza, con il riquadro a fianco", !!$(w, ".ovl.mpmovl.wide") && !!$(w, ".mpm.full > .mpan .mt") && !!$(w, ".mpm.full > .mside") && $(w, ".mside h3").textContent === "In programma");
+    await click($(w, ".dbar .dpill"), 250);
+    t("E largo: tutta la larghezza, con il riquadro a fianco", !!$(w, ".app.wide .desk.mpmdesk") && !$(w, ".ovl") && !!$(w, ".mpm.full > .mpan .mt") && !!$(w, ".mpm.full > .mside") && $(w, ".mside h3").textContent === "In programma");
     const ev = $$(w, ".mside .ev:not(.st)");
     t("E largo: In programma di tutti i Fondi", ev.length >= 3 && ev[0].querySelector(".evn").textContent === "Svago e uscite" && /^Pausa da /.test(ev[0].querySelector(".ag").textContent) && ev[1].querySelector(".evn").textContent === "Auto" && ev[1].querySelectorAll(".ag").length === 2
       && /400,00 solo a/.test(ev[1].textContent) && /Salta /.test(ev[1].textContent), ev.map((e) => e.textContent).join(" | "));
