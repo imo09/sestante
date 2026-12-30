@@ -4924,6 +4924,143 @@ function buildMonths(cfg, F, E, txs, opt) {
   return { cols, now: past.length, groups, free, res, net, legend: Object.keys(MONTH_MARKS).filter((k) => legend.has(k)).map((k) => ({ k, label: MONTH_MARKS[k] })),
     agenda: planAgendaAll(cfg) };
 }
+/* ============ PLANCIA: i dati del grafico unico (1.11, sezione 9) ========
+   Un solo asse del tempo: a sinistra i mesi passati fino a quello in corso
+   (tanti quanti l'orizzonte), a destra i mesi del Piano. Funzioni pure.
+   deckPast: i mesi a sinistra di oggi, senza quello in corso. */
+const deckPast = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => ymAt(i - (n - 1)));
+const deckLabel = (ym) => ({ ym, label: MESI[+ym.slice(5, 7) - 1], long: ymLong(ym) });
+/* saldi di fine mese ricostruiti dai movimenti: per ogni mese il motore
+   gira sui soli movimenti fino all'ultimo giorno */
+function monthEnds(txs, cfg, yms) {
+  const o = {};
+  yms.forEach((ym) => { const lim = monthEnd(ym); const R = runEngine(txs.filter((t) => t.date <= lim), cfg); o[ym] = { res: R.res, net: R.netWorth, bal: R.bal }; });
+  return o;
+}
+/* buildDeck: Riserva e "in tutto" a fine mese, entrate e uscite per mese.
+   Ogni colonna: { ym, kind ("past", "now", "plan"), label, long, inv, outv,
+   outNet, res, net, empty }. Passato: entrate e uscite registrate e saldi
+   veri di fine mese (empty: prima del primo movimento, res e net null).
+   Mese in corso: registrato fin qui e saldi di oggi. Piano: entrate
+   stimate; outv e' quanto esce dalla Riserva (assegnazioni a Fondi, Stelle
+   e Investimenti, piu' le coperture), outNet quanto esce dai conti (per la
+   vista "in tutto"). now: indice del mese in corso. avg: media di entrate e
+   uscite dei mesi completi (al massimo 12), o null. marks: traguardi delle
+   Stelle e scadenze della Cometa nei mesi del Piano, uno per mese:
+   { i, ym, label, more, tone ("ok", "late", "due"), id, items }. */
+function buildDeck(cfg, F, E, txs, opt) {
+  const nPast = Math.max(1, (opt && opt.past) || F.H);
+  const now = ymAt(0);
+  const first = txs.reduce((m, t) => (!m || t.date < m ? t.date : m), null);
+  const firstYm = first ? ymOf(first) : now;
+  const past = deckPast(nPast);
+  const flows = txs.filter((t) => t.kind === "in" || t.kind === "out");
+  const by = {};
+  flows.forEach((t) => { const ym = ymOf(t.date); const h = by[ym] || (by[ym] = { inv: 0, outv: 0 }); if (t.kind === "in") h.inv = r2(h.inv + t.amount); else h.outv = r2(h.outv + t.amount); });
+  const ends = monthEnds(txs, cfg, past.filter((ym) => ym >= firstYm));
+  const cols = past.map((ym) => { const e = ends[ym], h = by[ym] || { inv: 0, outv: 0 };
+    return { ...deckLabel(ym), kind: "past", inv: h.inv, outv: h.outv, outNet: h.outv, res: e ? e.res : null, net: e ? e.net : null, empty: !e }; });
+  const hn = by[now] || { inv: 0, outv: 0 };
+  cols.push({ ...deckLabel(now), kind: "now", inv: hn.inv, outv: hn.outv, outNet: hn.outv, res: E.res, net: E.netWorth, empty: false });
+  const iNow = cols.length - 1;
+  F.months.slice(1).forEach((m, k) => { const p = F.months[k];
+    cols.push({ ...deckLabel(m.ym), kind: "plan", inv: m.inc, outv: Math.max(0, r2(m.inc - (m.res - p.res))), outNet: Math.max(0, r2(m.inc - (m.net - p.net))), res: m.res, net: m.net, empty: false }); });
+  const a = avgPast(flows, "m", 12);
+  const at = {};
+  const put = (i, x) => { if (i <= iNow || i >= cols.length) return; (at[i] || (at[i] = [])).push(x); };
+  F.stars.forEach((s) => { if (s.need > 0 && s.arriveM >= 1 && s.arriveM <= F.H) put(iNow + s.arriveM, { id: s.f.id, name: s.f.name, tone: s.ok ? "ok" : "late", kind: "star" }); });
+  if (F.comet) F.comet.dues.forEach((d) => { const i = cols.findIndex((c) => c.ym === ymOf(d.date)); put(i, { id: F.comet.f.id, name: d.name, tone: "due", kind: "due", amount: d.amount }); });
+  const marks = Object.keys(at).map((k) => { const items = at[k], i = +k, top = items.find((x) => x.kind === "star") || items[0];
+    return { i, ym: cols[i].ym, label: top.name, more: items.length - 1, tone: items.some((x) => x.tone === "late") ? "late" : top.tone, id: top.id, items }; }).sort((x, y) => x.i - y.i);
+  return { kind: "res", cols, now: iNow, H: F.H, avg: a ? { inv: a.inv, outv: a.outv, n: a.n } : null, marks };
+}
+/* Movimenti di un Fondo in un periodo (test sulla data): put e' il ricevuto
+   netto (ricariche, riempimenti e spostamenti in entrata, meno svuotamenti
+   e spostamenti in uscita; l'avvio non conta), spent lo speso, rows le
+   spese dalla piu' recente. */
+function fundFlows(txs, id, test) {
+  let put = 0, spent = 0; const rows = [];
+  txs.forEach((t) => {
+    if (test && !test(t.date)) return;
+    if (t.kind === "out") { if (t.fundId === id) { spent += t.amount; rows.push(t); } }
+    else if (t.kind === "mov") {
+      if (t.dir === "fill") { if (t.fundId === id && !t.boot) put += t.amount; }
+      else if (t.dir === "empty") { if (t.fundId === id) put -= t.amount; }
+      else if (t.dir === "xfer") { if (t.fundId === id) put += t.amount; if (t.fromFundId === id) put -= t.amount; }
+    }
+  });
+  rows.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+  return { put: r2(put), spent: r2(spent), left: r2(put - spent), rows, n: rows.length };
+}
+/* buildDeckFund: lo stesso asse per un solo Fondo (o Stella, Cometa,
+   Investimento) messo a fuoco. Colonne: { ym, kind, label, long, put
+   (ricevuto nel mese), spent (speso), bal (saldo a fine mese), st (stato
+   del calendario nei mesi del Piano: "pause", "skip", "over", "before"),
+   empty }. Passato: dai movimenti. Piano: put e' la ricarica prevista con
+   inizio, pause ed eccezioni (quella della previsione); per un Fondo di
+   spesa lo speso previsto e' la media dei mesi completi (al massimo 12) e
+   il saldo ne segue, senza scendere sotto zero; per Stelle, Cometa e
+   Investimenti il saldo e' quello della previsione (la Cometa spende alle
+   scadenze). avg: { put, spent, n } sui mesi completi. marks: pause,
+   eccezioni, traguardo, scadenze. year: totale, media, massimo e minimo
+   dello speso negli ultimi 12 mesi con quello in corso. */
+function buildDeckFund(cfg, F, E, txs, id, opt) {
+  const f = cfg.funds.find((x) => x.id === id);
+  if (!f) return null;
+  const nPast = Math.max(1, (opt && opt.past) || F.H);
+  const now = ymAt(0);
+  const mine = txs.filter((t) => t.fundId === id || t.fromFundId === id);
+  const first = mine.reduce((m, t) => (!m || t.date < m ? t.date : m), null);
+  const firstYm = first ? ymOf(first) : now;
+  const past = deckPast(nPast);
+  const ends = monthEnds(txs, cfg, past.filter((ym) => ym >= firstYm));
+  const inYm = (ym) => (d) => ymOf(d) === ym;
+  const cols = past.map((ym) => { const e = ends[ym], h = e ? fundFlows(mine, id, inYm(ym)) : { put: 0, spent: 0 };
+    return { ...deckLabel(ym), kind: "past", put: h.put, spent: h.spent, bal: e ? e.bal[id] || 0 : null, st: null, empty: !e }; });
+  const hn = fundFlows(mine, id, inYm(now));
+  cols.push({ ...deckLabel(now), kind: "now", put: hn.put, spent: hn.spent, bal: E.bal[id] || 0, st: null, empty: false });
+  const iNow = cols.length - 1;
+  /* media dei mesi completi da quando il Fondo ha movimenti */
+  const full = []; for (let i = 1; i <= 12; i++) { const ym = ymAt(-i); if (ym < firstYm || (ym === firstYm && first > `${ym}-01`)) break; full.push(ym); }
+  let avg = null;
+  if (full.length) { const h = fundFlows(mine, id, (d) => d >= `${full[full.length - 1]}-01` && d <= monthEnd(full[0]));
+    avg = { put: r2(h.put / full.length), spent: r2(h.spent / full.length), n: full.length }; }
+  const live = F.act.some((x) => x.id === id);
+  const plain = !f.star && !isComet(f) && !isOut(f);
+  const pace = avg ? avg.spent : 0;
+  let b = E.bal[id] || 0;
+  const marks = [];
+  let wasPause = false;
+  F.months.slice(1).forEach((m) => {
+    const i = cols.length, st = live ? m.st[id] || null : null;
+    let add = live ? m.add[id] || 0 : 0, spent = 0, bal;
+    if (!live) bal = b;
+    else if (plain) {
+      if (f.cap === "top" && f.rule.kind !== "percent") add = st === "over" || add <= 0 ? add : r2(Math.max(0, add - Math.max(b, 0)));
+      b = r2(b + add); spent = r2(Math.min(pace, Math.max(b, 0))); b = r2(b - spent); bal = b;
+    } else {
+      bal = m.perFund[id] != null ? m.perFund[id] : b;
+      spent = isComet(f) ? r2((m.due[id] || []).reduce((s, d) => s + d.amount, 0)) : 0;
+      b = bal;
+    }
+    cols.push({ ...deckLabel(m.ym), kind: "plan", put: add, spent, bal, st, empty: false });
+    if (st === "pause" && !wasPause) marks.push({ i, ym: m.ym, label: "pausa", tone: "due", kind: "pause" });
+    else if (st === "skip") marks.push({ i, ym: m.ym, label: "salta", tone: "due", kind: "skip" });
+    else if (st === "over") marks.push({ i, ym: m.ym, label: eur(add), tone: "ok", kind: "over" });
+    wasPause = st === "pause";
+    if (f.star && F.arrive[id] === m.m) marks.push({ i, ym: m.ym, label: "traguardo", tone: "ok", kind: "star" });
+    const due = isComet(f) ? m.due[id] || [] : [];
+    if (due.length) marks.push({ i, ym: m.ym, label: due[0].name, more: due.length - 1, tone: "due", kind: "due", items: due });
+  });
+  /* gli ultimi 12 mesi con quello in corso, da quando ci sono movimenti */
+  const last = []; for (let i = 0; i < 12; i++) { const ym = ymAt(-i); if (ym < firstYm) break; last.push({ ym, v: fundFlows(mine, id, inYm(ym)).spent }); }
+  const tot = r2(last.reduce((s, x) => s + x.v, 0));
+  const year = { n: last.length, tot, avg: last.length ? r2(tot / last.length) : 0,
+    max: last.reduce((p, x) => (!p || x.v > p.v ? x : p), null), min: last.reduce((p, x) => (!p || x.v < p.v ? x : p), null) };
+  const end = cols[cols.length - 1];
+  return { kind: "fund", f, live, plain, cols, now: iNow, H: F.H, avg, marks, year, per: F.monthly(f), end: end.bal,
+    planned: r2(cols.slice(iNow + 1).reduce((s, c) => s + c.put, 0)) };
+}
 const DASH = "-";
 /* ============ MESE PER MESE: la tabella (1.11, sezione 7) ===============
    Disegna i dati di buildMonths. La tabella scorre in orizzontale con la

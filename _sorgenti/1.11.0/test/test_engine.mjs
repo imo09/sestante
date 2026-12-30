@@ -1,5 +1,5 @@
 // Export per i test, da aggiungere in fondo a test_src.jsx:
-// export { runEngine, applyRefills, applyAutomatic, buildForecast, recDates, recCountIn, incomeOf, migrate, pastCols, percentMoves, refillDates, ymDash, todayISO, isoAt, startPlan, startMoves, refillWindow, importPlan, fileInfo, reassignFund, normState, destMoves, destOf, isSpike, mergeSync, syncStamp, syncSnap, syncEmpty, demoState, eur, eurK, exportPick, noteBook, noteHints, monthlyIncome, fundPlan, planState, planAmount, planAgenda, planAgendaAll, pauseNow, pauseLabel, planFrom, planAddPause, planDelPause, planSetOver, logDiff, withLog, logAdd, logLine, logFor, monthGot, refillNeeds, cometOf, cometDues, cometQuota, cometItems, cometInfo, cometItem, cometFund, investSummary, incomeMoves, incomeBox, incomeNow, fixIncome, avgPast, AVG_OPTS, buildMonths, MONTH_MARKS, normFund, normUi, cfgShared, ymAdd, addDays, INCOME_DAYS, LOG_MAX, isComet, isOut, incAuto, refillOn, refillCount, searchPast, SEARCH_TYPES, RES_KEY };
+// export { runEngine, applyRefills, applyAutomatic, buildForecast, recDates, recCountIn, incomeOf, migrate, pastCols, percentMoves, refillDates, ymDash, todayISO, isoAt, startPlan, startMoves, refillWindow, importPlan, fileInfo, reassignFund, normState, destMoves, destOf, isSpike, mergeSync, syncStamp, syncSnap, syncEmpty, demoState, eur, eurK, exportPick, noteBook, noteHints, monthlyIncome, fundPlan, planState, planAmount, planAgenda, planAgendaAll, pauseNow, pauseLabel, planFrom, planAddPause, planDelPause, planSetOver, logDiff, withLog, logAdd, logLine, logFor, monthGot, refillNeeds, cometOf, cometDues, cometQuota, cometItems, cometInfo, cometItem, cometFund, investSummary, incomeMoves, incomeBox, incomeNow, fixIncome, avgPast, AVG_OPTS, buildMonths, MONTH_MARKS, normFund, normUi, cfgShared, ymAdd, addDays, INCOME_DAYS, LOG_MAX, isComet, isOut, incAuto, refillOn, refillCount, searchPast, SEARCH_TYPES, RES_KEY, buildDeck, buildDeckFund, fundFlows, monthEnds, deckPast };
 import * as S from "./test_bundle.mjs";
 let ok = 0, ko = 0;
 const t = (n, c, info) => { if (c) ok++; else { ko++; console.log("  FALLITO:", n, info ?? ""); } };
@@ -736,6 +736,103 @@ const adj = (v, d) => ({ id: "p" + d, kind: "adj", amount: v, date: d || S.isoAt
   const gone = S.searchPast(cfg, txs, { q: "vecchia" }).rows[0];
   t("cerca: nomi pronti per l'elenco", gone.sub === "Fondo eliminato" && S.searchPast(cfg, txs, { q: "regalo" }).rows[0].sub === "Dalla Riserva" && S.searchPast(cfg, txs, { voce: "_" }).rows[0].sub === "Entrata extra" && S.searchPast(cfg, txs, { voce: "i1" }).rows[0].name === "Stipendio");
   t("cerca: niente dati, niente errori", S.searchPast({ funds: [], incomes: [] }, [], { q: "x" }).rows.length === 0 && S.SEARCH_TYPES.length === 4);
+}
+
+/* 30. plancia: i dati del grafico unico (Lotto G, punto 51) */
+{ const ym = (n) => S.isoAt(n, 15).slice(0, 7);
+  const cfg = mk({ incomes: [{ id: "i1", name: "Stipendio", icon: "salary", amount: 2000, unit: "month", every: 1, months: null, start: S.isoAt(-8, 27), active: true, lastApplied: today }] });
+  const txs = [{ id: "p", kind: "adj", amount: 5000, date: S.isoAt(-3, 1), seq: 0 }];
+  for (let k = -3; k <= 0; k++) {
+    txs.push({ id: "in" + k, kind: "in", amount: 2000, date: S.isoAt(k, 1), incomeId: "i1", seq: 1 });
+    txs.push({ id: "r1" + k, kind: "mov", dir: "fill", fundId: "f1", amount: 300, date: S.isoAt(k, 1), seq: 10, tag: "refill" });
+    txs.push({ id: "r2" + k, kind: "mov", dir: "fill", fundId: "s1", amount: 100, date: S.isoAt(k, 1), seq: 10, tag: "refill" });
+    txs.push({ id: "o" + k, kind: "out", amount: 200 + 10 * (k + 3), date: S.isoAt(k, 1), fundId: "f1", seq: 100 });
+  }
+  const E = S.runEngine(txs, cfg), F = S.buildForecast(cfg, E, 12);
+  const D = S.buildDeck(cfg, F, E, txs);
+  t("plancia: tanti mesi passati quanti l'orizzonte, poi il Piano", D.cols.length === 24 && D.now === 11 && D.cols[11].kind === "now" && D.cols[11].ym === ym(0) && D.cols[10].kind === "past" && D.cols[12].kind === "plan" && D.cols[23].ym === ym(12), [D.cols.length, D.now]);
+  t("plancia: asse unico, un mese dopo l'altro", D.cols.every((c, i) => c.ym === ym(i - 11)) && S.deckPast(12).length === 11 && S.deckPast(12)[10] === ym(-1));
+  t("plancia: prima del primo movimento niente saldo", D.cols[7].empty && D.cols[7].res === null && !D.cols[8].empty);
+  const e3 = S.runEngine(txs.filter((x) => x.date <= S.isoAt(-3, 28)), cfg), e1 = S.runEngine(txs.filter((x) => x.date <= S.isoAt(-1, 28)), cfg);
+  t("plancia: Riserva di fine mese ricostruita dai movimenti", near(D.cols[8].res, 5000 + 2000 - 400) && near(D.cols[8].res, e3.res) && near(D.cols[10].res, e1.res) && near(D.cols[10].res, 5000 + 3 * 1600), [D.cols[8].res, D.cols[10].res]);
+  t("plancia: 'in tutto' di fine mese", near(D.cols[8].net, 5000 + 2000 - 200) && near(D.cols[10].net, e1.netWorth), D.cols[8].net);
+  t("plancia: il mese in corso porta i saldi di oggi", near(D.cols[11].res, E.res) && near(D.cols[11].net, E.netWorth));
+  t("plancia: entrate e uscite registrate per mese", near(D.cols[8].inv, 2000) && near(D.cols[8].outv, 200) && near(D.cols[10].outv, 220) && near(D.cols[11].outv, 230) && D.cols[7].inv === 0);
+  t("plancia: nel Piano la Riserva della previsione", D.cols.slice(12).every((c, k) => near(c.res, F.months[k + 1].res) && near(c.net, F.months[k + 1].net)));
+  t("plancia: nel Piano entra la stima, esce l'assegnato", near(D.cols[12].inv, 2000) && near(D.cols[12].outv, F.totalRefill) && near(D.cols[12].outv, 900), D.cols[12].outv);
+  t("plancia: per 'in tutto' esce solo ciò che lascia i conti", near(D.cols[12].outNet, 800), D.cols[12].outNet);
+  t("plancia: la linea prevista parte da oggi senza salti", near(D.cols[12].res - D.cols[11].res, D.cols[12].inv - D.cols[12].outv));
+  t("plancia: media dei mesi completi, senza quello in corso", D.avg && D.avg.n === 3 && near(D.avg.inv, 2000) && near(D.avg.outv, 210), D.avg);
+  const star = F.stars[0];
+  t("plancia: segno sul traguardo della Stella", D.marks.length === 1 && D.marks[0].i === 11 + star.arriveM && D.marks[0].label === "Viaggio" && D.marks[0].tone === "ok" && D.marks[0].id === "s1", D.marks);
+  const D6 = S.buildDeck(cfg, S.buildForecast(cfg, E, 6), E, txs), D24 = S.buildDeck(cfg, S.buildForecast(cfg, E, 24), E, txs);
+  t("plancia: 6 e 24 mesi per parte", D6.cols.length === 12 && D6.now === 5 && D24.cols.length === 48 && D24.now === 23 && D6.marks.length === 1 && D6.marks[0].i === 5 + star.arriveM && D24.marks.length === 1 && D24.marks[0].i === 23 + star.arriveM);
+  const late = S.buildDeck({ ...cfg, funds: cfg.funds.map((f) => (f.id === "s1" ? { ...f, star: { ...f.star, date: S.isoAt(3, 28) } } : f)) },
+    S.buildForecast({ ...cfg, funds: cfg.funds.map((f) => (f.id === "s1" ? { ...f, star: { ...f.star, date: S.isoAt(3, 28) } } : f)) }, E, 12), E, txs);
+  t("plancia: Stella in ritardo, segno rosso", late.marks[0].tone === "late");
+  const vuoto = S.buildDeck(mk(), S.buildForecast(mk(), S.runEngine([], mk()), 12), S.runEngine([], mk()), []);
+  t("plancia: senza movimenti nessun errore", vuoto.cols.length === 24 && vuoto.avg === null && vuoto.cols[0].empty && vuoto.cols[11].res === 0);
+  const me = S.monthEnds(txs, cfg, [ym(-2)]);
+  t("plancia: saldi dei Fondi a fine mese", near(me[ym(-2)].bal.f1, 600 - 410) && near(me[ym(-2)].bal.s1, 200));
+  /* Cometa: le scadenze sono segni sul grafico */
+  const cm = S.cometFund({ name: "Ricorrenze" });
+  const it = { ...S.cometItem(cm.id, { name: "Bollo", amount: 240, every: 12, next: S.isoAt(4, 10), auto: true }) };
+  const cfgC = { ...cfg, funds: [...cfg.funds, cm], fixed: [it] };
+  const EC = S.runEngine(txs, cfgC), FC = S.buildForecast(cfgC, EC, 12), DC = S.buildDeck(cfgC, FC, EC, txs);
+  const due = DC.marks.find((x) => x.tone === "due");
+  t("plancia: scadenza della Cometa segnata nel suo mese", due && due.i === 15 && due.label === "Bollo" && due.id === cm.id, DC.marks.map((x) => [x.i, x.label]));
+}
+/* 31. plancia: un Fondo a fuoco (Lotto G, punto 54) */
+{ const ym = (n) => S.isoAt(n, 15).slice(0, 7);
+  const cfg0 = mk();
+  const txs = [{ id: "p", kind: "adj", amount: 9000, date: S.isoAt(-4, 1), seq: 0 }];
+  const sp = [120, 180, 150, 90];
+  for (let k = -3; k <= 0; k++) {
+    txs.push({ id: "r1" + k, kind: "mov", dir: "fill", fundId: "f1", amount: 300, date: S.isoAt(k, 1), seq: 10, tag: "refill" });
+    txs.push({ id: "o" + k, kind: "out", amount: sp[k + 3], date: S.isoAt(k, 1), fundId: "f1", note: "spesa " + k, seq: 100 });
+  }
+  txs.push({ id: "x1", kind: "mov", dir: "xfer", fromFundId: "f1", fundId: "f2", amount: 50, date: S.isoAt(-1, 1), seq: 100 });
+  txs.push({ id: "e1", kind: "mov", dir: "empty", fundId: "f1", amount: 30, date: S.isoAt(-2, 1), seq: 100 });
+  txs.push({ id: "b1", kind: "mov", dir: "fill", fundId: "f1", amount: 500, date: S.isoAt(-3, 1), seq: 5, tag: "start", boot: true });
+  txs.push({ id: "oz", kind: "out", amount: 77, date: S.isoAt(-1, 1), fundId: "f2", seq: 100 });
+  const inM = (n) => (d) => d.slice(0, 7) === ym(n);
+  const ff = S.fundFlows(txs, "f1", inM(-1));
+  t("fuoco: ricevuto netto e speso del mese", near(ff.put, 250) && near(ff.spent, 150) && near(ff.left, 100) && ff.n === 1 && ff.rows[0].id === "o-1", ff);
+  t("fuoco: lo svuotamento toglie, l'avvio non conta", near(S.fundFlows(txs, "f1", inM(-2)).put, 270) && near(S.fundFlows(txs, "f1", inM(-3)).put, 300));
+  t("fuoco: chi riceve lo spostamento", near(S.fundFlows(txs, "f2", inM(-1)).put, 50) && near(S.fundFlows(txs, "f2", inM(-1)).spent, 77));
+  t("fuoco: senza periodo tutto lo storico, dalla più recente", S.fundFlows(txs, "f1").n === 4 && S.fundFlows(txs, "f1").rows[0].id === "o0" && near(S.fundFlows(txs, "f1").spent, 540));
+  /* pausa di due mesi e un mese con importo diverso */
+  let f1 = S.planAddPause(cfg0.funds[0], ym(2), ym(3));
+  f1 = S.planSetOver({ ...cfg0.funds[0], plan: f1 }, ym(6), 450);
+  const cfg = { ...cfg0, funds: cfg0.funds.map((f) => (f.id === "f1" ? { ...f, plan: f1 } : f)) };
+  const E = S.runEngine(txs, cfg), F = S.buildForecast(cfg, E, 12);
+  const D = S.buildDeckFund(cfg, F, E, txs, "f1");
+  t("fuoco: stesso asse del grafico unico", D.kind === "fund" && D.cols.length === 24 && D.now === 11 && D.cols[11].kind === "now" && D.cols.every((c, i) => c.ym === ym(i - 11)));
+  t("fuoco: passato dai movimenti del Fondo", D.cols[7].empty && D.cols[7].bal === null && near(D.cols[8].put, 300) && near(D.cols[8].spent, 120) && near(D.cols[8].bal, 680) && near(D.cols[9].put, 270) && near(D.cols[10].put, 250) && near(D.cols[10].bal, 680 + 90 + 100), [D.cols[8].bal, D.cols[10].bal]);
+  t("fuoco: mese in corso con il saldo di oggi", near(D.cols[11].bal, E.bal.f1) && near(D.cols[11].spent, 90) && near(D.cols[11].put, 300));
+  t("fuoco: media sui mesi completi", D.avg && D.avg.n === 3 && near(D.avg.spent, 150) && near(D.avg.put, (300 + 270 + 250) / 3), D.avg);
+  t("fuoco: ricarica prevista con la pausa", near(D.cols[12].put, 300) && D.cols[13].put === 0 && D.cols[13].st === "pause" && D.cols[14].put === 0 && near(D.cols[15].put, 300) && D.cols[15].st === null, D.cols.slice(12, 16).map((c) => c.put));
+  t("fuoco: ricarica prevista con l'importo diverso", near(D.cols[17].put, 450) && D.cols[17].st === "over");
+  t("fuoco: speso previsto alla media, saldo che ne segue", near(D.cols[12].spent, 150) && near(D.cols[12].bal, E.bal.f1 + 150) && near(D.cols[13].bal, E.bal.f1) && near(D.cols[14].bal, E.bal.f1 - 150), D.cols.slice(12, 15).map((c) => c.bal));
+  t("fuoco: il saldo previsto non scende sotto zero", D.cols.every((c) => c.bal === null || c.bal >= -0.005));
+  t("fuoco: segni su pausa (una volta) ed eccezione", D.marks.length === 2 && D.marks[0].i === 13 && D.marks[0].label === "pausa" && D.marks[1].i === 17 && D.marks[1].label === "450,00", D.marks);
+  t("fuoco: ricariche previste e saldo a fine orizzonte", near(D.planned, 300 * 9 + 450) && near(D.end, D.cols[23].bal) && near(D.per, 300));
+  t("fuoco: ultimi mesi, totale, media, massimo e minimo", D.year.n === 4 && near(D.year.tot, 540) && near(D.year.avg, 135) && near(D.year.max.v, 180) && D.year.max.ym === ym(-2) && near(D.year.min.v, 90) && D.year.min.ym === ym(0), D.year);
+  /* la Stella segue la previsione e segna il traguardo */
+  const txS = [...txs, { id: "rs", kind: "mov", dir: "fill", fundId: "s1", amount: 400, date: S.isoAt(-1, 1), seq: 10, tag: "refill" }];
+  const ES = S.runEngine(txS, cfg), FS = S.buildForecast(cfg, ES, 12), DS = S.buildDeckFund(cfg, FS, ES, txS, "s1");
+  t("fuoco: Stella, saldo della previsione e traguardo", !DS.plain && near(DS.cols[12].bal, 500) && near(DS.cols[12].put, 100) && DS.cols[12].spent === 0 && DS.marks.some((x) => x.kind === "star" && x.i === 11 + FS.arrive.s1) && near(DS.end, 1000), [DS.cols[12].bal, DS.marks]);
+  /* Fondo "riporta all'importo": riceve solo quello che manca */
+  const DT = S.buildDeckFund(cfg, F, E, [...txs, { id: "rt", kind: "mov", dir: "fill", fundId: "f2", amount: 500, date: S.isoAt(-1, 2), seq: 10, tag: "refill" }], "f2");
+  const ET = S.runEngine([...txs, { id: "rt", kind: "mov", dir: "fill", fundId: "f2", amount: 500, date: S.isoAt(-1, 2), seq: 10, tag: "refill" }], cfg);
+  const DT2 = S.buildDeckFund(cfg, S.buildForecast(cfg, ET, 12), ET, [...txs, { id: "rt", kind: "mov", dir: "fill", fundId: "f2", amount: 500, date: S.isoAt(-1, 2), seq: 10, tag: "refill" }], "f2");
+  t("fuoco: Fondo che riporta all'importo", DT && near(DT2.cols[11].bal, 500) && DT2.cols[12].put === 0 && near(DT2.avg.spent, 77) && near(DT2.cols[12].bal, 423) && near(DT2.cols[13].put, 77) && near(DT2.cols[13].bal, 423), [DT2.cols[11].bal, DT2.cols[12].put, DT2.cols[12].bal, DT2.cols[13].put]);
+  t("fuoco: Fondo che non esiste", S.buildDeckFund(cfg, F, E, txs, "zz") === null);
+  /* Cometa: spende alle scadenze */
+  const cm = S.cometFund({ name: "Ricorrenze" });
+  const cfgC = { ...cfg, funds: [...cfg.funds, cm], fixed: [S.cometItem(cm.id, { name: "Bollo", amount: 240, every: 12, next: S.isoAt(4, 10), auto: true })] };
+  const EC = S.runEngine(txs, cfgC), FC = S.buildForecast(cfgC, EC, 12), DC = S.buildDeckFund(cfgC, FC, EC, txs, cm.id);
+  t("fuoco: Cometa, scadenza come spesa prevista e segno", near(DC.cols[15].spent, 240) && DC.marks.some((x) => x.kind === "due" && x.i === 15 && x.label === "Bollo") && near(DC.cols[15].bal, FC.months[4].perFund[cm.id]), [DC.cols[15].spent, DC.marks]);
 }
 console.log(`motore: ${ok} ok, ${ko} falliti`);
 process.exit(ko ? 1 : 0);
