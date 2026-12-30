@@ -1,8 +1,10 @@
-"""Prova della sincronizzazione di sestante con un Dropbox finto e più dispositivi. Uso: python3 _sorgenti/prova-sync.py [cartella immagini]"""
+"""Prova della sincronizzazione di sestante con un Dropbox finto e più dispositivi. Uso: python3 _sorgenti/prova-sync.py [cartella immagini]
+Di suo prova il compilato nella radice della repo; SESTANTE_DIR=cartella prova un'altra build (per esempio _sorgenti/1.11.0/pkg/dist)."""
 import functools, http.server, json, os, sys, threading
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
-QUI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+QUI = os.environ.get("SESTANTE_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+CHROME = "/usr/bin/google-chrome"
 IMG = sys.argv[1] if len(sys.argv) > 1 else None
 CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Expose-Headers": "Dropbox-API-Result"}
 
@@ -44,7 +46,7 @@ def main():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quieto, directory=QUI)); threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = "http://localhost:%d/" % srv.server_address[1]
     with sync_playwright() as pw:
-        b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
+        b = pw.chromium.launch(args=["--no-proxy-server"], **({"executable_path": CHROME} if os.path.exists(CHROME) else {}))
         db = Dropbox(); logs = []
         def dispositivo(iniziale=None, w=390, h=844):
             c = b.new_context(viewport={"width": w, "height": h}, service_workers="block", accept_downloads=True, locale="it-IT")
