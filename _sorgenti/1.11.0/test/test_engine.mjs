@@ -300,6 +300,9 @@ const mk = (o = {}) => ({ onboarded: true, horizon: 12, refill: { day: 1 }, inco
     const B = S.incomeBox(d.cfg, d.txs), man = B.manual[0];
     t("dati di prova: entrata La registro io con un incasso parziale nel mese", B.manual.length === 1 && man.income.id === "i-lezioni" && man.got > 0 && man.got < man.est && !man.done && man.txs.every((x) => x.date <= today && x.date.slice(0, 7) === ym0), man && man.text);
     t("dati di prova: nessun movimento nel futuro né prima dell'inizio", d.txs.every((x) => x.date <= today));
+    const rf = (id) => d.txs.filter((x) => x.tag === "refill" && x.fundId === id), mesi = (l) => new Set(l.map((x) => x.date.slice(0, 7))).size;
+    t("dati di prova: una ricarica intera ogni mese per Fondi, Stelle, Cometa e investimento", ["f-spesa", "s-vacanze", "c-ricorrenze", "v-accumulo"].every((id) => rf(id).length >= 13 && mesi(rf(id)) === rf(id).length)
+      && rf("f-spesa").every((x) => x.amount === 300) && rf("s-vacanze").every((x) => x.amount === 80), [rf("f-spesa").length, rf("s-vacanze").length]);
     const lg = d.cfg.log;
     t("dati di prova: Storia in ordine di tempo, con pausa, eccezione, valore e ricorrenza", lg.length >= 6 && lg.every((x, i) => !i || lg[i - 1].at <= x.at) && lg.every((x) => x.at.slice(0, 10) <= today) && new Set(lg.map((x) => x.id)).size === lg.length
       && ["note", "amount", "worth", "fixed", "plan"].every((k) => lg.some((x) => x.kind === k)) && S.logFor(d.cfg, "f-svago").length === 2 && S.logFor(d.cfg, "c-ricorrenze").length === 1, lg.map((x) => x.kind).join());
@@ -533,7 +536,7 @@ const adj = (v, d) => ({ id: "p" + d, kind: "adj", amount: v, date: d || S.isoAt
   t("cometa: 'esce da sola' registra la spesa", n1 >= 1 && a1.txs.find((x) => x.fixedId === "x1").fundId === "co", n1);
   t("cometa: 'spendo a mano' non registra niente ma la data passa", a2.txs.filter((x) => x.kind === "out").length === 0 && a2.fixed[0].lastApplied >= S.isoAt(-1, 10) && a2.changed === true, a2.fixed[0].lastApplied);
   t("cometa: 'spendo a mano' resta fra le scadenze", S.cometDues(past(false), tom, S.isoAt(3, 28)).length >= 2 && S.cometDues(past(false), tom, S.isoAt(3, 28))[0].auto === false);
-  t("storia: ricorrenza aggiunta", S.logDiff(mk({ funds: [comet] }), cfg)[0].text === "Ricorrenza aggiunta: Bollo, 240,00 ogni 12 mesi" && S.logDiff(mk({ funds: [comet] }), cfg)[0].ref === "co"
+  t("storia: ricorrenza aggiunta", S.logDiff(mk({ funds: [comet] }), cfg)[0].text === "Ricorrenza aggiunta: Bollo, 240,00 ogni anno" && S.logDiff(mk({ funds: [comet] }), cfg)[0].ref === "co"
     && S.logDiff(mk(), mk({ funds: [...mk().funds, comet] }))[0].text === "Cometa creata: Ricorrenze, quota calcolata da sola");
   t("migrazione: la Cometa passa da normState senza cambiare", JSON.stringify(S.normState({ cfg, txs: [] }).cfg.funds[0]) === JSON.stringify(comet) && S.normState({ cfg, txs: [] }).cfg.fixed[0].every === 12);
 }
@@ -883,8 +886,8 @@ const adj = (v, d) => ({ id: "p" + d, kind: "adj", amount: v, date: d || S.isoAt
   t("file da un'altra app: l'entrata a mano non si registra da sola", !a0.txs.some((x) => x.kind === "in" && x.incomeId === "i-lezioni" && /^in-/.test(x.id)));
   /* b. backup della 1.10: nessun campo nuovo, niente cambia */
   const old = { cfg: { ...mk(), accounts: [{ id: "a1", name: "Conto" }], hide: false, hints: true,
-      incomes: [{ id: "i1", name: "Stipendio", icon: "salary", color: "#4FA69C", amount: 2000, unit: "month", every: 1, months: null, start: S.isoAt(-6, 27), startYm: null, endYm: null, active: true, lastApplied: S.isoAt(-1, 27) }],
-      fixed: [{ id: "x1", name: "Affitto", amount: 500, fundId: "f2", unit: "month", every: 1, months: null, start: S.isoAt(-6, 3), until: null, active: true, lastApplied: S.isoAt(-1, 3) }] },
+      incomes: [{ id: "i1", name: "Stipendio", icon: "salary", color: "#4FA69C", amount: 2000, unit: "month", every: 1, months: null, start: S.isoAt(-6, 27), startYm: null, endYm: null, active: true, lastApplied: S.isoAt(-2, 27) }],
+      fixed: [{ id: "x1", name: "Affitto", amount: 500, fundId: "f2", unit: "month", every: 1, months: null, start: S.isoAt(-6, 3), until: null, active: true, lastApplied: S.isoAt(-2, 3) }] },
     txs: [{ id: "p0", kind: "adj", amount: 3000, date: S.isoAt(-3, 1), seq: 0 }, { id: "e1", kind: "in", amount: 2000, date: S.isoAt(-2, 27), incomeId: "i1", note: "Stipendio", seq: 1 },
       { id: "r1", kind: "mov", dir: "fill", fundId: "f1", amount: 300, date: S.isoAt(-1, 1), seq: 10, tag: "refill" }, { id: "r2", kind: "mov", dir: "fill", fundId: "s1", amount: 100, date: S.isoAt(-1, 1), seq: 10, tag: "refill" },
       { id: "u1", kind: "out", amount: 42.5, date: S.isoAt(-1, 9), fundId: "f1", note: "Coop", seq: 100 }],
