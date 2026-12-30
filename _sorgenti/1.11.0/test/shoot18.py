@@ -16,7 +16,7 @@ def ctx(pre=True):
     pg.goto("http://localhost:8812/"); pg.wait_for_timeout(1300); pg.click(".splash"); pg.wait_for_timeout(700); return pg
 def shot(pg, n): pg.screenshot(path=f"shots/{tag}_{n}.png")
 pg = ctx()
-pg.click(".plancard"); pg.wait_for_timeout(500); shot(pg, "piano")
+pg.click(".plancard .go"); pg.wait_for_timeout(500); shot(pg, "piano")
 pg.evaluate("document.querySelector('.sheet .bd').scrollTop = 9999"); pg.wait_for_timeout(200); shot(pg, "piano_fondo")
 pg.click(".sheet .rowcmd >> nth=0"); pg.wait_for_timeout(400); shot(pg, "entrata_ferma")
 pg.click(".sheet .btn >> text=Ferma"); pg.wait_for_timeout(400)

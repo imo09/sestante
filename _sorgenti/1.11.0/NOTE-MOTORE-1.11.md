@@ -116,3 +116,18 @@ Altri dati nuovi in `F`: `F.arrive` (`{ fundId: mese di arrivo }`), `F.months[m]
 4. `FundEditSheet` e l'avvio scrivono ancora `star.start: null`: innocuo.
 5. La previsione parte dal mese prossimo e non conta ricariche ed entrate ancora attese nel mese in corso: era già così, non è cambiato.
 6. Importazione da file, `sestante-converti.md`, dati di prova e Guida non conoscono ancora i campi nuovi (Lotto H). Un backup li conserva e li rilegge.
+
+## 13. Interfaccia del Lotto C (Presente, Fondi, Stelle, entrate)
+
+Componenti e fogli nuovi (tutti al livello del modulo; i fogli si aprono con `open({ type, ... })`):
+1. **`OverSheet`** = `{ type: "over", id, ym }`: eccezione di un mese (salta, importo diverso, togli l'eccezione). Senza `ym` il mese si sceglie nel foglio. È il foglio da riusare nella nuova tabella Mese per mese (Lotto E): basta `open({ type: "over", id: fondo, ym })` dal tocco di una cella.
+2. **`AgendaList`** `{ items, onRemove? }`: il riquadro "In programma" (voci di `planAgenda`). Si riusa per il riquadro a fianco della tabella (punto 40).
+3. **`IncomeBox`**: riquadro "Entrate del mese" nel Presente (`.incsec`, `.incbox`, `.incard.auto`, `.incard.man`). **`IncomeFixSheet`** = `{ type: "incomeFix", txId }`; **`IncassoSheet`** = `{ type: "incasso", id: entrata }`.
+4. **`StarNewSheet`** = `{ type: "starNew" }` (Stella o Cometa; si apre solo se la Cometa non c'è). **`CometItemSheet`** = `{ type: "cometItem", id? }` (voce nuova o in modifica).
+5. `FundSheet` fa anche da scheda della Cometa (`.cometsum`, `.cvoci`) e dell'investimento (`.invcard`), con "In programma" (`.progr`) e "Storia" (`.storiabox`). `FundEditSheet` ha il calendario (`.calendario`: `aria-label` "Ricarica dal mese", "Pausa da", "Pausa a") e "Fuori conto" (`.outcard`); `draft.out` apre un investimento nuovo.
+6. `FundRow` ha le varianti `comet` (dati di `cometInfo`, classe `.fund.cmt`, etichetta `.tag.comet`) e `invest` (riga di `investSummary`, classe `.fund.inv`, senza barra e senza + rapido); la pausa è `.fund .pz`.
+7. Piano del mese: `.plancard.closed` / `.plancard.open`; il tocco chiama `act.toggleSection("plan")`, la freccia `.plancard .go` apre il Piano.
+8. `swap(sh)` nel componente principale: sostituisce il foglio aperto senza allungare la pila (chiudendo si torna a quello di prima).
+9. Aiuti: `meseLungo(ym)` ("dicembre"), `estNote(t)` (" - stimati X, arrivati Y" per un'entrata corretta), `COMET_EVERY`.
+10. Altre classi nuove: `.note111` (riquadro di nota, anche `.ok` e `.bad`), `.trio3`, `.pillrow`, `.calrow`, `.agenda .ag`, `.storia .st`, `.inline .rt`, `.btn.txt`, `.inp.ro`, `.dt td.tap` / `.ex` / `.due`.
+11. Dove stanno i tre tipi: Fondi = non Stella, non Cometa, non fuori conto; Stelle = Stella o Cometa, non fuori conto; Investimenti = `isOut`. Vale in `PresentView` e `PlanSheet`. Nella tabella attuale di Mese per mese (`buildDistribution`) la Cometa è fra le Stelle, mentre un fuori conto resta nel suo gruppo di prima: il blocco "Investimenti" lo fa il Lotto E con `buildMonths`.

@@ -43,7 +43,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   await click($(w, ".ovl"));
   t("nuvolette sul Presente", $$(w, ".hintb").length >= 4, $$(w, ".hintb").length);
   /* Piano: giorno della ricarica */
-  await click($(w, ".plancard"), 120);
+  await click($(w, ".plancard .go"), 120);
   const sel = $(w, 'select[aria-label="Giorno della ricarica"]');
   t("giorno della ricarica nel Piano", !!sel);
   t("Piano: Entrate stimate", !!byText(w, ".sheet h2", "Entrate stimate"));
@@ -175,7 +175,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
 { const w = boot(state); await wait(300); await click($(w, ".splash"), 600);
   const st0 = JSON.parse(w.localStorage.getItem("sestante-v15"));
   /* Piano: un comando in ogni riga */
-  await click($(w, ".plancard"), 150);
+  await click($(w, ".plancard .go"), 150);
   const nRows = st0.cfg.incomes.length + st0.cfg.funds.filter((f) => f.state !== "closed").length + st0.cfg.fixed.length;
   t("Piano: comando in ogni riga", $$(w, ".sheet .rowcmd").length === nRows, [$$(w, ".sheet .rowcmd").length, nRows]);
   await click($$(w, ".sheet .rowcmd")[0], 120);
@@ -271,7 +271,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   t("Fondo: Visualizza altri, 10 alla volta", mv() === 13, mv());
   await click($(w, ".ovl"));
   /* Piano: cifre in riga e destinazione delle entrate */
-  await click($(w, ".plancard"), 120);
+  await click($(w, ".plancard .go"), 120);
   t("Piano: tre cifre allineate", $$(w, ".sheet .trio b").length === 3 && $$(w, ".sheet .trio span").length === 3);
   await click(byText(w, ".sheet .inline .nm", "Entrate mensili"), 120);
   await click(byText(w, ".sheet .btn", "Aggiungi una destinazione"), 60);
@@ -354,10 +354,185 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   const nuova = st.cfg.funds.find((f) => f.name === "Prova traguardo");
   t("Traguardo: nasce una Stella, non un Fondo", !!nuova && !!nuova.star && nuova.star.target === 1500.5, JSON.stringify(nuova));
   /* il Piano salva subito: li' l'importo si conferma ancora uscendo dal campo */
-  await click($(w, ".plancard"), 150);
+  await click($(w, ".plancard .go"), 150);
   const riga = $$(w, ".sheet .amt input")[0], prima = JSON.stringify(st.cfg);
   if (riga) { await scrivi(riga, "7"); t("Piano: mentre si scrive non si salva", JSON.stringify(JSON.parse(w.localStorage.getItem("sestante-v15")).cfg) === prima); }
   else t("Piano: campo importo presente", false);
+}
+/* ---------- 1.11.0, Lotto C: Presente, Fondi, Stelle, entrate ---------- */
+{ const p2 = (n) => String(n).padStart(2, "0"), d0 = new Date();
+  const oggi = `${d0.getFullYear()}-${p2(d0.getMonth() + 1)}-${p2(d0.getDate())}`;
+  const ym = (n) => { const m = d0.getFullYear() * 12 + d0.getMonth() + n; return `${Math.floor(m / 12)}-${p2(m % 12 + 1)}`; };
+  const num = (x) => parseFloat(x.replace(/\./g, "").replace(",", "."));
+  const leggi = (w) => JSON.parse(w.localStorage.getItem("sestante-v15"));
+  const st = JSON.parse(state);
+  /* senza Cometa: dal + delle Stelle si sceglie */
+  { const w = boot(state); await wait(1300); await click($(w, ".splash"), 700);
+    t("C: Piano del mese parte chiuso", !!$(w, ".plancard.closed") && !$(w, ".plancard .cols") && /liberi/.test($(w, ".plancard").textContent) && /entrano/.test($(w, ".plancard .mini").textContent));
+    await click($(w, ".plancard"), 120);
+    t("C: il tocco apre il dettaglio, non il Piano", !!$(w, ".plancard.open .cols") && /assegnato \d+% delle entrate/.test($(w, ".plancard .barl").textContent) && !$(w, ".sheet"));
+    await wait(700);
+    t("C: Piano aperto salvato come preferenza", leggi(w).cfg.collapsed.plan === false);
+    await click($(w, ".plancard"), 120);
+    t("C: secondo tocco richiude", !!$(w, ".plancard.closed"));
+    t("C: nessun riquadro delle entrate se non serve", !$(w, ".incard"));
+    t("C: nessuna sezione Investimenti se non ce ne sono", !byText(w, ".sec h2", "Investimenti"));
+    t("C: speso dalla ricarica", $$(w, ".fund .meta").some((e) => /dalla ricarica/.test(e.textContent)) && !$$(w, ".fund .meta").some((e) => /questo mese/.test(e.textContent)));
+    await click($(w, "button[aria-label='Aggiungi Stelle']"), 150);
+    t("C: + delle Stelle, scelta fra Stella e Cometa", $(w, ".sheet h3").textContent === "Cosa aggiungi?" && $$(w, ".sheet .opt").length === 2);
+    await click(byText(w, ".sheet .opt", "Cometa"), 250);
+    t("C: nasce la Cometa e si apre la sua scheda", $(w, ".sheet h3")?.textContent === "Ricorrenze" && !!$(w, ".sheet .cometsum"), $(w, ".sheet h3")?.textContent);
+    await wait(700);
+    const c = leggi(w).cfg.funds.filter((f) => f.kind === "comet");
+    t("C: Cometa salvata, una sola", c.length === 1 && c[0].star === null && c[0].rule.value === 0);
+    t("C: la creazione e' nella Storia", leggi(w).cfg.log.some((x) => /Cometa creata/.test(x.text)), JSON.stringify(leggi(w).cfg.log));
+    await click($(w, ".sheet button[aria-label='Nuova ricorrenza']"), 150);
+    t("C: Nuova ricorrenza con periodicita' e modo", $(w, ".sheet h3").textContent === "Nuova ricorrenza" && $$(w, ".sheet .pillrow .chip").map((e) => e.textContent).join("|") === "Ogni 6 mesi|Ogni anno|Ogni 2 anni|Altro"
+      && $$(w, ".sheet .cometit .seg button").map((e) => e.textContent).join("|") === "Esce da sola|Spendo a mano" && $(w, ".sheet .ft .btn").disabled);
+    await click(byText(w, ".sheet .pillrow .chip", "Altro"), 60);
+    t("C: Altro, ogni N mesi", !!$(w, ".sheet input[aria-label='Ogni quanti mesi']") && /poi:/.test($(w, ".sheet .cometit").textContent));
+  }
+  /* dati con tutto dentro */
+  const cid = "cometa1";
+  st.cfg.funds.push({ id: cid, name: "Ricorrenze", icon: "star", color: "#9A8FC4", kind: "comet", rule: { kind: "calendar", value: 0 }, cap: "accumulate", state: "active", star: null });
+  st.cfg.funds.push({ id: "inv1", name: "Piano di accumulo", icon: "gain", color: "#7CBBA0", rule: { kind: "calendar", value: 200 }, cap: "accumulate", state: "active", star: null, out: true, worth: { v: 5400, at: oggi } });
+  st.cfg.funds.find((f) => f.id === "f5").plan = { from: null, pauses: [{ from: ym(0), to: ym(2) }], over: { [ym(4)]: 0, [ym(5)]: 90 } };
+  st.cfg.fixed.push({ id: "v1", name: "Bollo auto", amount: 240, fundId: cid, unit: "month", every: 12, months: null, start: ym(6) + "-15", until: null, active: true, lastApplied: oggi },
+    { id: "v2", name: "Revisione", amount: 90, fundId: cid, unit: "month", every: 24, months: null, start: ym(9) + "-10", until: null, auto: false, active: true, lastApplied: oggi });
+  st.cfg.incomes.push({ id: "i3", name: "Fatture", icon: "invoice", color: "#6E9DC4", amount: 3000, unit: "month", every: 1, months: null, start: "2025-01-10", startYm: null, endYm: null, active: true, auto: false, lastApplied: oggi });
+  st.cfg.incomes[0].lastApplied = oggi;
+  st.txs = st.txs.filter((x) => !(x.incomeId === "i1" && x.date.slice(0, 7) === ym(0)));
+  st.txs.push({ id: "in-oggi", kind: "in", amount: 2150, est: 2150, date: oggi, incomeId: "i1", note: "Entrate mensili", seq: 1 },
+    { id: "inc-1", kind: "in", amount: 1200, date: oggi, incomeId: "i3", note: "Fatture", seq: 1 },
+    { id: "ver-1", kind: "mov", dir: "fill", fundId: "inv1", amount: 5000, date: oggi, seq: 100 });
+  st.cfg.log = [{ id: "l1", at: new Date().toISOString(), kind: "plan", ref: "f5", text: "Auto: pausa di prova" }];
+  { const w = boot(JSON.stringify(st)); await wait(1300); await click($(w, ".splash"), 700);
+    /* "Va bene cosi'" su una copia a parte */
+    { const w2 = boot(JSON.stringify(st)); await wait(1300); await click($(w2, ".splash"), 700);
+      await click(byText(w2, ".incard.auto button", "Va bene così"), 150); await wait(700);
+      const x = leggi(w2).txs.find((y) => y.id === "in-oggi");
+      t("C: Va bene cosi' conferma e toglie dal riquadro", x.ok === true && x.amount === 2150 && $$(w2, ".incard.auto").length === 0 && $$(w2, ".incard.man").length === 1, JSON.stringify(x)); }
+    /* entrate del mese */
+    t("C: riquadro Entrate del mese", /^Entrate di /.test($(w, ".incsec h2").textContent) && $$(w, ".incard.auto").length === 1 && $$(w, ".incard.man").length === 1);
+    t("C: entrata automatica con Correggi e Va bene cosi'", /come da stima/.test($(w, ".incard.auto").textContent) && $$(w, ".incard.auto .cmd button").map((e) => e.textContent).join("|") === "Correggi l'importo|Va bene così");
+    t("C: entrata a mano, arrivati X di Y stimati e barra", /arrivati 1\.200,00 di 3\.000,00 stimati/.test($(w, ".incard.man").textContent) && /1 incasso/.test($(w, ".incard.man").textContent) && $(w, ".incard.man .bar i").style.width === "40%");
+    await click(byText(w, ".incard.auto button", "Correggi"), 150);
+    t("C: foglio di correzione", /Entrate mensili di /.test($(w, ".sheet h3").textContent) && $(w, ".sheet input[aria-label='Stimato']").value === "2.150,00" && /Aggiorna la stima/.test($(w, ".sheet").textContent) && /Nel Passato resta scritto/.test($(w, ".sheet").textContent));
+    const set = Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value").set;
+    const scrivi = async (inp, v) => { inp.focus(); await wait(20); set.call(inp, v); inp.dispatchEvent(new w.Event("input", { bubbles: true })); await wait(40); };
+    await scrivi($(w, ".sheet input.arr"), "2100");
+    t("C: correzione, differenza in meno", /50,00 in meno della stima/.test($(w, ".sheet .note111").textContent), $(w, ".sheet .note111")?.textContent);
+    await click($(w, ".sheet .ft .btn"), 200); await wait(700);
+    const tx = leggi(w).txs.find((x) => x.id === "in-oggi");
+    t("C: correzione salvata con la stima", tx.amount === 2100 && tx.est === 2150 && tx.ok === true && leggi(w).cfg.incomes[0].amount === 2150, JSON.stringify(tx));
+    t("C: corretta, esce dal riquadro", $$(w, ".incard.auto").length === 0 && $$(w, ".incard.man").length === 1);
+    await click(byText(w, ".incard.man button", "Aggiungi incasso"), 150);
+    t("C: foglio Aggiungi incasso", /^Incasso - Fatture/.test($(w, ".sheet h3").textContent) && $(w, ".sheet .ft .btn").disabled);
+    await scrivi($(w, ".sheet .incasso input.num"), "300");
+    t("C: incasso, il pulsante si accende mentre si scrive", !$(w, ".sheet .ft .btn").disabled);
+    await click($(w, ".sheet .ft .btn"), 200);
+    t("C: incasso sommato", /arrivati 1\.500,00 di 3\.000,00 stimati/.test($(w, ".incard.man").textContent) && /2 incassi/.test($(w, ".incard.man").textContent), $(w, ".incard.man").textContent);
+    /* sezioni: Fondi, Stelle con la Cometa, Investimenti */
+    const sez = (n) => $$(w, ".sec").find((e) => e.querySelector("h2").textContent === n);
+    const fondi = sez("Fondi").nextElementSibling, stelle = sez("Stelle").nextElementSibling, inv = sez("Investimenti")?.nextElementSibling;
+    t("C: Cometa fra le Stelle con l'etichetta", !!stelle.querySelector(".fund.cmt .tag.comet") && stelle.querySelector(".fund.cmt .tag.comet").textContent === "Cometa" && !fondi.querySelector(".cmt") && !/Ricorrenze/.test(fondi.textContent));
+    t("C: riga della Cometa, prossima scadenza e quota", /prossima: Bollo auto, 240,00/.test($(w, ".fund.cmt .meta").textContent) && /al mese/.test($(w, ".fund.cmt .val small").textContent), $(w, ".fund.cmt").textContent);
+    t("C: Investimenti sotto le Stelle, fuori dai Fondi", !!inv && /Piano di accumulo/.test(inv.textContent) && !/Piano di accumulo/.test(fondi.textContent + stelle.textContent)
+      && $$(w, ".sec h2").map((e) => e.textContent).indexOf("Investimenti") > $$(w, ".sec h2").map((e) => e.textContent).indexOf("Stelle"));
+    t("C: versato X - vale Y", /versato 5\.000,00 - vale 5\.400,00/.test(inv.textContent) && !inv.querySelector(".quick") && !inv.querySelector(".gauge"), inv.textContent);
+    const somma = [...fondi.querySelectorAll(".fund .val"), ...stelle.querySelectorAll(".fund .val")].reduce((a, e) => a + num(e.firstChild.textContent), 0);
+    await wait(1000);   /* la cifra grande sale con un'animazione */
+    const sky = $$(w, ".sky .sub b").map((e) => num(e.textContent)), res = num($(w, ".sky .big").textContent);
+    t("C: nei Fondi e in tutto non contano il fuori conto", Math.abs(sky[0] - somma) < 0.011 && Math.abs(sky[1] - res - somma) < 0.011, [sky, res, somma].join(" "));
+    await click(sez("Investimenti").querySelector(".tgl"), 80);
+    t("C: Investimenti richiudibile", !$(w, ".list.invest"));
+    await click(sez("Investimenti").querySelector(".tgl"), 80);
+    /* pausa sulla riga */
+    const riga = $$(w, ".fund").find((e) => e.querySelector(".nm span").textContent === "Auto");
+    t("C: icona di pausa con fino a", !!riga.querySelector(".pz svg") && /^fino ad? [a-z]{3}-\d\d$/.test(riga.querySelector(".pz").textContent), riga.querySelector(".pz")?.textContent);
+    /* scheda del Fondo: In programma e Storia */
+    await click(riga, 150);
+    t("C: scheda, In programma con pausa ed eccezioni", $$(w, ".sheet .progr .ag").length === 3 && /In pausa fino/.test($(w, ".sheet .progr").textContent) && /Salta/.test($(w, ".sheet .progr").textContent) && /90,00 solo/.test($(w, ".sheet .progr").textContent), $(w, ".sheet .progr").textContent);
+    t("C: scheda, Storia", /Auto: pausa di prova/.test($(w, ".sheet .storiabox")?.textContent || ""));
+    await click($$(w, ".sheet .progr .ag").find((e) => /Salta/.test(e.textContent)).querySelector("button"), 150); await wait(700);
+    const f5 = leggi(w).cfg.funds.find((f) => f.id === "f5");
+    t("C: una voce in programma si toglie", $$(w, ".sheet .progr .ag").length === 2 && f5.plan.over[ym(4)] == null && f5.plan.over[ym(5)] === 90, JSON.stringify(f5.plan));
+    t("C: togliere lascia una riga nella Storia", /tolta l'eccezione/.test($(w, ".sheet .storiabox").textContent));
+    await click(byText(w, ".sheet .progr button", "Un mese diverso"), 150);
+    t("C: Un mese diverso apre il foglio con il mese da scegliere", /un mese diverso/.test($$(w, ".sheet h3").pop().textContent) && !!$(w, ".sheet input[aria-label=\"Mese dell'eccezione\"]") && $$(w, ".sheet .oversh .opt").length === 2);
+    await click($$(w, ".ovl").pop(), 100);
+    await click($(w, ".sheet button[aria-label='Modifica']"), 150);
+    t("C: modifica, Ricarica dal mese e Pausa da... a...", !!$(w, ".sheet input[aria-label='Ricarica dal mese']") && !!$(w, ".sheet input[aria-label='Pausa da']") && !!$(w, ".sheet input[aria-label='Pausa a']") && $$(w, ".sheet .calendario .ag").length === 2);
+    t("C: modifica, interruttore Fuori conto", !!byText(w, ".sheet .outcard", "Fuori conto") && !$(w, ".sheet .outcard input"));
+    const da = $(w, ".sheet input[aria-label='Pausa da']"); set.call(da, ym(7)); da.dispatchEvent(new w.Event("input", { bubbles: true })); da.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(60);
+    await click(byText(w, ".sheet .calendario button", "Aggiungi"), 80);
+    t("C: modifica, la pausa nuova entra in programma", $$(w, ".sheet .calendario .ag").length === 3 && /senza una fine/.test($(w, ".sheet .calendario").textContent), $(w, ".sheet .calendario").textContent);
+    await click($$(w, ".sheet .ft .btn").pop(), 200); await wait(700);
+    t("C: modifica, pausa salvata con il pulsante", leggi(w).cfg.funds.find((f) => f.id === "f5").plan.pauses.length === 2);
+    await click($(w, ".ovl"));
+    /* scheda della Cometa */
+    await click($(w, ".fund.cmt"), 150);
+    t("C: scheda della Cometa, voci e quote a regime", $$(w, ".sheet .cvoci .inline").length === 2 && /20,00 al mese/.test($(w, ".sheet .cvoci").textContent) && /3,75 al mese/.test($(w, ".sheet .cvoci").textContent) && /a mano/.test($(w, ".sheet .cvoci").textContent), $(w, ".sheet .cvoci").textContent);
+    t("C: scheda della Cometa, da parte, al mese, prossima", $$(w, ".sheet .cometsum span").map((e) => e.textContent).join("|") === "Da parte|Al mese|Prossima" && num($$(w, ".sheet .cometsum b")[1].textContent) > 0);
+    t("C: scheda della Cometa, niente traguardo", !byText(w, ".sheet button", "Dagli un traguardo"));
+    await click($(w, ".sheet .cvoci .inline"), 150);
+    t("C: voce della Cometa in modifica", $$(w, ".sheet h3").pop().textContent === "Ricorrenza" && $(w, ".sheet .cometit input.inp").value === "Bollo auto" && $(w, ".sheet .pillrow .chip.on").textContent === "Ogni anno");
+    await click($$(w, ".ovl").pop(), 100); await click($(w, ".ovl"), 100);
+    await click($(w, "button[aria-label='Aggiungi Stelle']"), 150);
+    t("C: con la Cometa gia' fatta il + crea una Stella", $(w, ".sheet h3").textContent === "Nuova Stella");
+    await click($(w, ".ovl"));
+    /* Piano */
+    await click($(w, ".plancard .go"), 150);
+    const piano = $(w, ".sheet").textContent;
+    t("C: Piano, Cometa fra le Stelle e Investimenti a parte", /Cometa - quota calcolata da sola/.test(piano) && !!byText(w, ".sheet h2", "Agli Investimenti") && /la registro io/.test(piano));
+    t("C: Piano, le voci della Cometa non sono fra le spese fisse", !/Bollo auto/.test(piano) && /Netflix/.test(piano));
+    t("C: Piano, la ricarica spiegata", /il giorno in cui la Riserva riempie i Fondi/.test(piano));
+    await click($$(w, ".sheet .sec").find((e) => e.querySelector("h2").textContent === "Entrate stimate").querySelector(".add"), 150);
+    t("C: entrata stimata, Si registra da sola o La registro io", $$(w, ".sheet .incmodo .seg button").map((e) => e.textContent).join("|") === "Si registra da sola|La registro io" && $(w, ".sheet .incmodo .seg .on").textContent === "Si registra da sola");
+    t("C: periodicita' ogni N mesi nel selettore", $$(w, ".sheet .seg.grid2 button").map((e) => e.textContent).join("|") === "Ogni mese|Ogni N mesi|Mesi scelti|A settimane");
+    await click(byText(w, ".sheet .seg.grid2 button", "Ogni N mesi"), 60);
+    t("C: ogni N mesi, campo dei mesi", $(w, ".sheet input[aria-label='Ogni quanti mesi']")?.value === "12");
+    await click($$(w, ".ovl").pop(), 100); await click($(w, ".ovl"), 100);
+    /* + : niente spese da un fuori conto, incasso collegato */
+    await click($(w, ".addb"), 150);
+    const nomi = $$(w, ".sheet .dest .nm").map((e) => e.textContent);
+    t("C: spesa, non da un fuori conto ma dalla Cometa si'", !nomi.some((n) => /accumulo/.test(n)) && nomi.some((n) => /Ricorrenze/.test(n)), nomi.join());
+    await click(byText(w, ".sheet .seg button", "Entrata"), 60);
+    t("C: entrata dal +, voce La registro io", /Fatture/.test($(w, ".sheet .dest button.man").textContent) && /incasso del mese/.test($(w, ".sheet .dest button.man").textContent));
+    await click($(w, ".ovl"));
+    /* Punto */
+    await click($(w, ".pointbtn"), 150);
+    t("C: Punto, senza gli Investimenti", /senza gli Investimenti/.test($(w, ".sheet").textContent) && !/Piano di accumulo/.test($(w, ".sheet").textContent));
+    await click($(w, ".ovl"));
+    /* Passato: stimato e arrivato */
+    await click(byText(w, ".nb", "Passato"), 150); await click(byText(w, ".content button", "Cronologico"), 150);
+    t("C: Passato, stimato e arrivato", /stimati 2\.150,00, arrivati 2\.100,00/.test($(w, ".content").textContent));
+    await click($$(w, ".content .inline").find((e) => /stimati 2\.150,00/.test(e.textContent)), 150);
+    t("C: movimento, stimato e arrivato e correzione", /Stimato 2\.150,00, arrivato 2\.100,00/.test($(w, ".sheet .estline")?.textContent || "") && !!byText(w, ".sheet button", "Correggi l'importo"));
+    await click($(w, ".ovl"));
+    /* Futuro e Mese per mese */
+    await click(byText(w, ".nb", "Futuro"), 200);
+    t("C: Futuro, la Cometa nell'elenco delle Stelle", !!$(w, ".starrow.cometrow .tag.comet") && /prossima: Bollo auto/.test($(w, ".starrow.cometrow").textContent));
+    await click($(w, ".distbtn"), 250);
+    const rigaDi = (n) => $$(w, ".dt tr.it").find((e) => e.firstChild.textContent === n);
+    t("C: Mese per mese, celle future toccabili per Fondi e Stelle, non per le entrate", rigaDi("Spesa alimentare").querySelectorAll("td.tap").length >= 6 && rigaDi("Fondo emergenze").querySelectorAll("td.tap").length >= 6 && rigaDi("Entrate mensili").querySelectorAll("td.tap").length === 0);
+    t("C: Mese per mese, pausa ed eccezione segnate", rigaDi("Auto").querySelectorAll("td.ex").length >= 3, rigaDi("Auto").querySelectorAll("td.ex").length);
+    t("C: Mese per mese, scadenze della Cometa segnate", rigaDi("Ricorrenze").querySelectorAll("td.due").length >= 1 && /Bollo auto/.test(rigaDi("Ricorrenze").querySelector("td.due").title));
+    const sub = $$(w, ".dt tr.sg").map((e) => e.textContent), righe = $$(w, ".dt tbody tr").map((e) => e.firstChild.textContent);
+    t("C: Mese per mese, la Cometa sta fra le Stelle", righe.indexOf("Ricorrenze") > righe.indexOf("Stelle") && sub.includes("Stelle"), righe.join("|"));
+    await click(rigaDi("Spesa alimentare").querySelectorAll("td.tap")[2], 150);
+    t("C: foglio dell'eccezione dal tocco", /^Spesa alimentare - [a-z]{3}-\d\d$/.test($$(w, ".sheet h3").pop().textContent) && $$(w, ".sheet .oversh .opt").map((e) => e.querySelector("b").textContent).join("|") === "Salta questo mese|Importo diverso" && $$(w, ".sheet .ft .btn").pop().disabled);
+    await click(byText(w, ".sheet .oversh .opt", "Salta questo mese"), 60);
+    await click($$(w, ".sheet .ft .btn").pop(), 200); await wait(700);
+    const f1 = leggi(w).cfg.funds.find((f) => f.id === "f1");
+    t("C: salta questo mese salvato", f1.plan && f1.plan.over[ym(3)] === 0, JSON.stringify(f1.plan));
+    t("C: la cella saltata e' segnata", rigaDi("Spesa alimentare").querySelectorAll("td.tap")[2].classList.contains("ex"));
+    await click(rigaDi("Spesa alimentare").querySelectorAll("td.tap")[2], 150);
+    t("C: sull'eccezione c'e' Togli l'eccezione", !!byText(w, ".sheet .oversh button", "Togli l'eccezione"));
+    await click(byText(w, ".sheet .oversh button", "Togli l'eccezione"), 200); await wait(700);
+    t("C: eccezione tolta", leggi(w).cfg.funds.find((f) => f.id === "f1").plan.over[ym(3)] == null);
+    t("C: la Storia ha preso tutto", ["salta", "tolta l'eccezione"].every((k) => leggi(w).cfg.log.some((x) => x.ref === "f1" && x.text.includes(k))), leggi(w).cfg.log.map((x) => x.text).join(" | "));
+  }
 }
 console.log(`rendering: ${ok} ok, ${ko} falliti`);
 process.exit(ko ? 1 : 0);

@@ -27,7 +27,7 @@ import {
   Smartphone, Wifi, GraduationCap, Briefcase, PawPrint, Baby, Wrench,
   Landmark, PiggyBank, Umbrella, Wallet, Star, Sparkles, Banknote,
   TrendingUp, HandCoins, Receipt, Building2, Anchor, Scale, MoreHorizontal, Copy, FileText,
-  Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, LogOut,
+  Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, LogOut, History, CalendarClock,
 } from "lucide-react";
 
 const VERSION = "1.11.0";
@@ -530,6 +530,67 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 @keyframes spBeat{0%{opacity:.34; transform:scale(1)}16%{opacity:.8; transform:scale(1.035)}34%{opacity:.7; transform:scale(1.012)}
   62%{opacity:.36; transform:scale(1)}100%{opacity:.34; transform:scale(1)}}
 @keyframes splashOut{to{opacity:0; visibility:hidden}}
+/* ---------- 1.11: Piano richiudibile, Entrate del mese, calendario, Cometa, Investimenti ---------- */
+.plancard .go{display:grid; place-items:center; width:30px; height:30px; margin:-6px -6px -6px 0; border-radius:10px; color:var(--ink-3); flex:none}
+.plancard .go:hover{background:var(--card-2)}
+.plancard .free{display:flex; align-items:baseline; gap:6px; white-space:nowrap; font-size:11.5px; color:var(--ink-3)}
+.plancard .free em{font-style:normal; font-size:15px; font-weight:700}
+.plancard.closed .top{margin-bottom:5px}
+.plancard .mini{display:flex; flex-wrap:wrap; gap:2px 12px; font-size:11.5px; color:var(--ink-3)}
+.plancard .mini b{font-weight:400; color:var(--ink-2)}
+.plancard .barl{font-size:11px; color:var(--ink-3); margin-top:6px}
+.fund .pz{display:inline-flex; align-items:center; gap:3px; flex:none; font-size:11px; font-weight:500; color:var(--ink-3); white-space:nowrap}
+.tag.comet{background:rgba(154,143,196,.18); color:#6F63A6}
+.night .tag.comet{color:#B9AEE6}
+.incard{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:12px 14px; display:flex; flex-direction:column; gap:10px}
+.incard .hd{display:grid; grid-template-columns:40px 1fr auto; gap:12px; align-items:center}
+.incard .ico{width:40px; height:40px; border-radius:13px; display:grid; place-items:center; color:#fff}
+.incard .nm{font-weight:600; font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.incard .meta{font-size:11.5px; color:var(--ink-3); margin-top:3px}
+.incard .val{font-size:16px; font-weight:700; text-align:right}
+.incard .val small{display:block; font-size:11px; color:var(--ink-3); font-weight:400; margin-top:3px; font-family:'Space Grotesk',sans-serif}
+.incard .bar{margin-top:6px; height:4px}
+.incard .cmd{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.incard .cmd .btn{width:100%; padding:9px 8px; white-space:nowrap}
+.btn.txt{background:transparent; color:var(--ink-2); border:1px solid transparent}
+.agenda{display:flex; flex-direction:column}
+.agenda .ag{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px}
+.agenda .ag:last-child{border-bottom:0}
+.agenda .ag svg{flex:none; color:var(--ink-3)}
+.agenda .ag.on>svg{color:var(--act)}
+.agenda .ag span{flex:1; min-width:0; line-height:1.35}
+.agenda .ag .icobtn{width:28px; height:28px; border-radius:9px}
+.storia .st{padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; line-height:1.35}
+.storia .st:last-child{border-bottom:0}
+.storia .st small{display:block; font-size:11px; color:var(--ink-3); margin-top:2px}
+.note111{display:flex; gap:9px; align-items:flex-start; padding:11px 13px; border-radius:var(--r-s); background:var(--act-weak); font-size:13px; line-height:1.4; color:var(--ink)}
+.note111 svg{flex:none; color:var(--act); margin-top:2px}
+.note111.ok{background:rgba(47,145,132,.13)} .note111.ok svg{color:var(--pos)}
+.note111.bad{background:var(--neg-weak)} .note111.bad svg{color:var(--neg)}
+.note111 b{display:block}
+.trio3{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.trio3 div{display:flex; flex-direction:column; gap:3px; min-width:0}
+.trio3 span{font-size:11.5px; color:var(--ink-3)}
+.trio3 b{font-size:15px; white-space:nowrap}
+.inline .rt{text-align:right; font-size:14px; font-weight:700; flex:none}
+.inline .rt small{display:block; font-size:11px; font-weight:400; color:var(--ink-3); margin-top:2px; font-family:'Space Grotesk',sans-serif}
+.calrow{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.calrow .inp{width:auto; flex:1 1 118px; min-width:0}
+.calrow>span{font-size:13px; color:var(--ink-2); white-space:nowrap}
+.pillrow{display:flex; flex-wrap:wrap; gap:8px}
+.inp.ro{background:var(--card-2); border-color:transparent; color:var(--ink-2)}
+.inp.num.arr{text-align:left; font-weight:700; font-size:17px; border-color:var(--act-line)}
+.plancard{container-type:inline-size}
+.alerts:not(:empty){margin-top:12px}
+.sec.incsec{padding-top:18px}
+.sec.incsec h2,.sec.incsec .cnt{white-space:nowrap}
+@container (max-width:345px){.plancard .free .lg{display:none}}
+@container (max-width:312px){.plancard.closed .hintb{display:none}}
+.plancard .free .lg{font-style:normal}
+.dt td.tap{cursor:pointer}
+.dt td.tap:hover{box-shadow:inset 0 0 0 1px var(--act-line)}
+.dt td.ex{color:var(--act); font-weight:700}
+.dt td.due::after{content:""; display:inline-block; width:5px; height:5px; border-radius:50%; background:#9A8FC4; margin-left:4px; vertical-align:middle}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}}
 `;
 
@@ -2323,10 +2384,11 @@ const sumRows = (rows) => r2(rows.reduce((s, r) => s + (r.v || 0), 0));
 
 /* ---- cadenza: una grammatica sola per Entrate e Spese fisse ---- */
 const RepPicker = ({ value, onChange, withDay = true }) => {
-  const mode = recMonths(value) ? "months" : recUnit(value) === "week" ? "week" : "month";
+  const mode = recMonths(value) ? "months" : recUnit(value) === "week" ? "week" : recUnit(value) === "month" && recEvery(value) > 1 ? "nmonths" : "month";
   const day = +(value.start || todayISO()).slice(8, 10);
   const setMode = (m) => {
-    if (m === "months") onChange({ ...value, unit: "month", every: 1, months: value.months && value.months.length ? value.months : [12] });
+    if (m === "nmonths") onChange({ ...value, unit: "month", every: value.unit !== "week" && value.every > 1 ? value.every : 12, months: null });
+    else if (m === "months") onChange({ ...value, unit: "month", every: 1, months: value.months && value.months.length ? value.months : [12] });
     else if (m === "week") onChange({ ...value, unit: "week", every: value.unit === "week" ? value.every : 1, months: null });
     else onChange({ ...value, unit: "month", every: 1, months: null });
   };
@@ -2342,8 +2404,18 @@ const RepPicker = ({ value, onChange, withDay = true }) => {
   return (
     <div className="field">
       <label>Quando</label>
-      <Seg value={mode} onChange={setMode}
-        items={[["month", "Ogni mese"], ["months", "Mesi scelti"], ["week", "A settimane"]]} />
+      <Seg value={mode} onChange={setMode} grid
+        items={[["month", "Ogni mese"], ["nmonths", "Ogni N mesi"], ["months", "Mesi scelti"], ["week", "A settimane"]]} />
+      {mode === "nmonths" && (
+        <div className="row" style={{ marginTop: 4, flexWrap: "wrap" }}>
+          <span className="t-s dim">Ogni</span>
+          <input className="inp sm num" style={{ width: 64 }} inputMode="numeric" value={value.every || 2} aria-label="Ogni quanti mesi"
+            onChange={(e) => onChange({ ...value, every: clamp(+e.target.value.replace(/\D/g, "") || 2, 2, 120) })} />
+          <span className="t-s dim">mesi, a partire dal</span>
+          <input className="inp sm" type="date" style={{ width: 150 }} value={value.start || todayISO()} aria-label="Prima volta"
+            onChange={(e) => e.target.value && onChange({ ...value, start: e.target.value })} />
+        </div>
+      )}
       {mode === "months" && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(6,1fr)", gap: 6, marginTop: 4 }}>
           {MESI.map((n, i) => (
@@ -2362,7 +2434,7 @@ const RepPicker = ({ value, onChange, withDay = true }) => {
             onChange={(e) => e.target.value && onChange({ ...value, start: e.target.value })} />
         </div>
       )}
-      {withDay && mode !== "week" && (
+      {withDay && mode !== "week" && mode !== "nmonths" && (
         <div className="row" style={{ marginTop: 4 }}>
           <span className="t-s dim">Il giorno</span>
           <input className="inp sm num" style={{ width: 64 }} inputMode="numeric" value={day}
@@ -2373,8 +2445,8 @@ const RepPicker = ({ value, onChange, withDay = true }) => {
     </div>
   );
 };
-const MonthField = ({ value, onChange, placeholder }) => (
-  <input className="inp sm" type="month" value={value || ""} placeholder={placeholder}
+const MonthField = ({ value, onChange, placeholder, label, min }) => (
+  <input className="inp sm" type="month" value={value || ""} placeholder={placeholder} aria-label={label} min={min}
     onChange={(e) => onChange(e.target.value || null)} />
 );
 
@@ -2706,35 +2778,99 @@ const useCountUp = (value, ms = 650) => {
 /* La barra si riempie da sinistra verso destra, con una punta che ne dice
    il verso. Fondo: quanto hai speso nel mese. Stella: quanto hai messo da
    parte verso il traguardo. Il tocco sull'icona apre una spesa da qui. */
-const FundRow = ({ f, bal, spent, per, star, fixedOver, onOpen, onQuick }) => {
+const meseLungo = (ym) => new Intl.DateTimeFormat("it-IT", { month: "long" }).format(ymDate(ym));
+const estNote = (t) => (t && t.kind === "in" && t.est != null && Math.abs(t.est - t.amount) > 0.005 ? ` - stimati ${eur(t.est)}, arrivati ${eur(t.amount)}` : "");
+/* spent e' lo speso nel ciclo di ricarica (E.spentC). comet: i dati della
+   Cometa (cometInfo); invest: la riga di investSummary per un Fondo fuori conto. */
+const FundRow = ({ f, bal, spent, per, star, comet, invest, fixedOver, onOpen, onQuick }) => {
   const c = colOf(f);
-  let p, meta, small, warn = false;
-  if (star) {
+  const pz = f.state === "paused" ? "in pausa" : pauseLabel(f);
+  let p = 0, meta, small, warn = false, tip = "Speso dalla ricarica", shown = bal, bar = true;
+  if (invest) {
+    bar = false; shown = invest.worth != null ? invest.worth : invest.paid;
+    meta = invest.text;
+    small = per > 0 ? (f.rule.kind === "percent" ? `${f.rule.value}% delle entrate` : `${eurK(per)} al mese`) : "fuori conto";
+  } else if (comet) {
+    const nx = comet.next;
+    p = nx && nx.amount > 0 ? clamp(Math.max(bal, 0) / nx.amount, 0, 1) : 0;
+    meta = nx ? `prossima: ${nx.name}, ${eur(nx.amount)} ${aMese(ymOf(nx.date))}` : comet.items.length ? "nessuna scadenza nei prossimi 12 mesi" : "nessuna voce ancora";
+    small = comet.quota > 0 ? `${eurK(comet.quota)} al mese` : "quota a zero";
+    tip = "Pronto per la prossima scadenza"; warn = bal < -0.005;
+  } else if (star) {
     p = star.p;
     meta = star.need <= 0 ? "traguardo raggiunto" : starPhrase(star);
     small = `di ${eur(f.star.target)}`;
-    warn = !star.ok && star.need > 0;
+    warn = !star.ok && star.need > 0; tip = "Messo da parte verso il traguardo";
   } else {
     const base = Math.max(per || 0, (bal || 0) + (spent || 0), 0.01);
     p = clamp((spent || 0) / base, 0, 1);
-    meta = spent > 0 ? `speso ${eur(spent)} questo mese` : f.state === "paused" ? "in pausa" : "niente speso questo mese";
+    meta = spent > 0 ? `speso ${eur(spent)} dalla ricarica` : "niente speso dalla ricarica";
     small = per > 0 ? (f.rule.kind === "percent" ? `${f.rule.value}% delle entrate` : `${eurK(per)} al mese`) : "senza ricarica";
     warn = bal < -0.005 || !!fixedOver;
   }
+  const g = star ? (star.ok ? STAR_OK : STAR_LATE) : warn && bal < -0.005 ? "var(--neg)" : c;
   return (
-    <div className={"fund" + (warn ? " warn" : "")} role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter") onOpen(); }}>
-      <button className="ico quick" style={{ background: c }} aria-label={`Spesa da ${f.name}`} onClick={(e) => { e.stopPropagation(); onQuick(); }}><IcoOf k={f.icon} size={18} /></button>
+    <div className={"fund" + (warn ? " warn" : "") + (invest ? " inv" : "") + (comet ? " cmt" : "")} role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter") onOpen(); }}>
+      {invest ? <div className="ico" style={{ background: c }}><IcoOf k={f.icon} size={18} /></div>
+        : <button className="ico quick" style={{ background: c }} aria-label={`Spesa da ${f.name}`} onClick={(e) => { e.stopPropagation(); onQuick(); }}><IcoOf k={f.icon} size={18} /></button>}
       <div style={{ minWidth: 0 }}>
         <div className="nm"><span>{f.name}</span>
-          {f.state === "paused" && <Pause size={12} style={{ color: "var(--ink-3)", flex: "none" }} />}
+          {comet && <span className="tag comet">Cometa</span>}
+          {pz && <span className="pz" title="Ricarica in pausa"><Pause size={12} />{pz === "in pausa" ? "" : pz}</span>}
           {fixedOver > 0 && <span className="tag warn">fisse {eurK(fixedOver)}</span>}
         </div>
         <div className="meta">{meta}</div>
       </div>
-      <div className={"val num" + (bal < -0.005 ? " neg" : "")}>{eur(bal)}<small>{small}</small></div>
-      {(() => { const g = star ? (star.ok ? STAR_OK : STAR_LATE) : warn && bal < -0.005 ? "var(--neg)" : c;
-        return <div className="gauge" title={star ? "Messo da parte verso il traguardo" : "Speso nel mese"}><i style={{ width: (p * 100) + "%", background: g }} /><b style={{ left: (p * 100) + "%", color: g }} /></div>; })()}
+      <div className={"val num" + (bal < -0.005 ? " neg" : "")}>{eur(shown)}<small>{small}</small></div>
+      {bar && <div className="gauge" title={tip}><i style={{ width: (p * 100) + "%", background: g }} /><b style={{ left: (p * 100) + "%", color: g }} /></div>}
     </div>
+  );
+};
+/* Entrate del mese: compare nel Presente solo quando serve. Un'entrata
+   automatica appena arrivata si puo' correggere o confermare (dopo qualche
+   giorno sparisce da sola); una "La registro io" mostra l'arrivato sulla stima. */
+const IncomeBox = ({ cfg, txs, act, open }) => {
+  const B = useMemo(() => incomeBox(cfg, txs), [cfg, txs]);
+  if (!B.show) return null;
+  const ym = ymOf(todayISO());
+  const left = B.auto.reduce((m, a) => Math.max(m, a.left), 0);   /* giorni che restano all'entrata arrivata per ultima */
+  return (
+    <>
+      <div className="sec incsec"><h2>Entrate di {meseLungo(ym)}</h2>
+        <Hint to="piano">Le entrate automatiche appena arrivate, da confermare o correggere, e quelle che registri tu, con l'arrivato sulla stima.</Hint>
+        {B.auto.length > 0 && <span className="cnt">{left <= 0 ? "sparisce domani" : `sparisce fra ${left + 1} giorni`}</span>}</div>
+      <div className="list incbox">
+        {B.auto.map((a) => (
+          <div key={a.tx.id} className="incard auto">
+            <div className="hd">
+              <div className="ico" style={{ background: colOf(a.income || { icon: "salary" }) }}><IcoOf k={a.income?.icon || "salary"} size={18} /></div>
+              <div style={{ minWidth: 0 }}><div className="nm">{a.name}</div>
+                <div className="meta">entrato il {+a.date.slice(8, 10)}, come da stima</div></div>
+              <div className="val num mask">{eur(a.amount)}</div>
+            </div>
+            <div className="cmd">
+              <button className="btn ghost sm" onClick={() => open({ type: "incomeFix", txId: a.tx.id })}>Correggi l'importo</button>
+              <button className="btn txt sm" onClick={() => act.incomeOk(a.tx.id)}>Va bene così</button>
+            </div>
+          </div>
+        ))}
+        {B.manual.map((m) => (
+          <div key={m.income.id} className="incard man">
+            <div className="hd">
+              <div className="ico" style={{ background: colOf(m.income) }}><IcoOf k={m.income.icon} size={18} /></div>
+              <div style={{ minWidth: 0 }}><div className="nm">{m.name}</div>
+                <div className="meta mask">{m.text}</div>
+                <div className="bar"><i style={{ width: (m.p * 100) + "%", background: m.done ? "var(--pos)" : colOf(m.income) }} /></div></div>
+              <div className="val num mask">{eur(m.got)}<small>{m.txs.length === 1 ? "1 incasso" : `${m.txs.length} incassi`}</small></div>
+            </div>
+            <div className="cmd">
+              <button className="btn ghost sm" onClick={() => open({ type: "incasso", id: m.income.id })}><Plus size={15} /> Aggiungi incasso</button>
+              <button className="btn txt sm" disabled={m.txs.length === 0} onClick={() => open({ type: "cat", kind: "in", id: m.income.id, name: m.name, test: (d) => ymOf(d) === ym, long: ymLong(ym) })}>Vedi gli incassi</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 };
 const SuggestRail = ({ list, taken, onPick }) => {
@@ -2751,11 +2887,16 @@ const SuggestRail = ({ list, taken, onPick }) => {
     </div>
   );
 };
-const PresentView = ({ cfg, E, F, freq, lastPoint, lastRefill, act, open }) => {
+const PresentView = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, open }) => {
   const all = orderFunds(cfg.funds, freq);
-  const funds = all.filter((f) => !f.star);
-  const stars = all.filter((f) => f.star);
-  const cl = cfg.collapsed || DEFAULT_CFG.collapsed;
+  /* tre sezioni: Fondi, Stelle (con la Cometa), Investimenti (i fuori conto) */
+  const funds = all.filter((f) => !f.star && !isComet(f) && !isOut(f));
+  const stars = all.filter((f) => (f.star || isComet(f)) && !isOut(f));
+  const inv = investSummary(cfg, E);
+  const comet = cometInfo(cfg, E);
+  const cl = { ...DEFAULT_CFG.collapsed, ...(cfg.collapsed || {}) };
+  const planOpen = !cl.plan;
+  const pct = F.income > 0 ? Math.round((F.totalRefill / F.income) * 100) : null;
   const resAnim = useCountUp(E.res);
   const daysPoint = lastPoint ? daysBetween(lastPoint, todayISO()) : null;
   const pointDue = daysPoint == null || daysPoint > 30;
@@ -2793,22 +2934,33 @@ const PresentView = ({ cfg, E, F, freq, lastPoint, lastRefill, act, open }) => {
         </div>
       </div>
 
-      <div className="plancard" role="button" tabIndex={0} onClick={() => open({ type: "plan" })}
-        onKeyDown={(e) => { if (e.key === "Enter") open({ type: "plan" }); }}>
-        <div className="top"><Compass size={15} style={{ color: "var(--act)" }} /><b>Piano del mese</b>
-          <Hint to="piano">Il bilancio del mese: entrate stimate, assegnazioni, margine libero. Tocca per aprire il Piano.</Hint>
+      {/* Piano del mese: il tocco apre e chiude il dettaglio, la freccia apre il Piano */}
+      <div className={"plancard" + (planOpen ? " open" : " closed")} role="button" tabIndex={0} aria-expanded={planOpen} onClick={() => act.toggleSection("plan")}
+        onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) act.toggleSection("plan"); }}>
+        <div className="top"><Compass size={15} style={{ color: "var(--act)", flex: "none" }} /><b>Piano del mese</b>
+          <Hint to="piano">Il bilancio del mese: entrate stimate, assegnazioni, margine libero. Tocca per vedere il dettaglio; la freccia apre il Piano.</Hint>
           <div className="grow" />
-          <span className="t-xs faint">{nextRefill ? `ricarica il ${dayShort(nextRefill)}` : ""}</span>
-          <ChevronRight size={15} style={{ color: "var(--ink-3)" }} /></div>
-        <div className="cols">
-          <div><span>Entrano</span><em className="num mask">{eur(F.income)}</em></div>
-          <div><span>Assegnati</span><em className="num mask">{eur(F.totalRefill)}</em></div>
-          <div><span>Restano liberi</span><em className="num mask" style={{ color: tone }}>{eur(left)}</em></div>
-        </div>
-        <div className="bar"><i style={{ width: (ratio * 100) + "%", background: tone }} /></div>
+          {planOpen ? <span className="t-xs faint">{nextRefill ? `ricarica il ${dayShort(nextRefill)}` : ""}</span>
+            : <span className="free"><span><i className="lg">restano </i>liberi</span><em className="num mask" style={{ color: tone }}>{eur(left)}</em></span>}
+          <button className="go" aria-label="Apri il Piano" onClick={(e) => { e.stopPropagation(); open({ type: "plan" }); }}><ChevronRight size={17} /></button></div>
+        {planOpen ? (<>
+          <div className="cols">
+            <div><span>Entrano</span><em className="num mask">{eur(F.income)}</em></div>
+            <div><span>Assegnati</span><em className="num mask">{eur(F.totalRefill)}</em></div>
+            <div><span>Restano liberi</span><em className="num mask" style={{ color: tone }}>{eur(left)}</em></div>
+          </div>
+          <div className="bar"><i style={{ width: (ratio * 100) + "%", background: tone }} /></div>
+          <div className="barl">{pct == null ? "nessuna entrata stimata" : `assegnato ${pct}% delle entrate`}</div>
+        </>) : (
+          <div className="mini">
+            <span>entrano <b className="num mask">{eur(F.income)}</b></span>
+            <span>assegnati <b className="num mask">{eur(F.totalRefill)}</b></span>
+            {nextRefill && <span>ricarica il {dayShort(nextRefill)}</span>}
+          </div>
+        )}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+      <div className="alerts" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {E.res < -0.005 && (
           <div className="alert"><AlertTriangle size={16} />
             <div><b>Riserva sotto zero.</b> Mancano {eur(Math.abs(E.res))}: riduci le assegnazioni nel Piano o registra un'entrata.</div></div>
@@ -2819,8 +2971,10 @@ const PresentView = ({ cfg, E, F, freq, lastPoint, lastRefill, act, open }) => {
         )}
       </div>
 
+      <IncomeBox cfg={cfg} txs={txs} act={act} open={open} />
+
       <SectionHead title="Fondi" open={!cl.funds} cnt={`${funds.length} - ${eurK(fundsTot)}`}
-        hint={<Hint to="fondo">Buste da cui escono le spese. La barra si riempie con lo speso del mese; tocca l'icona per una spesa.</Hint>}
+        hint={<Hint to="fondo">Buste da cui escono le spese. La barra si riempie con lo speso dall'ultima ricarica; tocca l'icona per una spesa.</Hint>}
         warn={negFunds.length > 0} onToggle={() => act.toggleSection("funds")} onAdd={() => open({ type: "fundEdit" })} />
       {!cl.funds && (funds.length === 0 ? (
         <>
@@ -2831,7 +2985,7 @@ const PresentView = ({ cfg, E, F, freq, lastPoint, lastRefill, act, open }) => {
       ) : (
         <div className="list">
           {funds.map((f) => (
-            <FundRow key={f.id} f={f} bal={E.bal[f.id] || 0} spent={E.spentM[f.id] || 0} per={F.monthly(f)}
+            <FundRow key={f.id} f={f} bal={E.bal[f.id] || 0} spent={(E.spentC || E.spentM)[f.id] || 0} per={F.monthly(f)}
               fixedOver={(F.fixedBy[f.id] || 0) > F.monthly(f) + 0.005 ? F.fixedBy[f.id] : 0}
               onOpen={() => open({ type: "fund", id: f.id })} onQuick={() => open({ type: "add", fundId: f.id })} />
           ))}
@@ -2839,9 +2993,9 @@ const PresentView = ({ cfg, E, F, freq, lastPoint, lastRefill, act, open }) => {
       ))}
 
       <SectionHead title="Stelle" open={!cl.stars}
-        hint={<Hint to="stella">Fondi con un traguardo e una data. La barra si riempie verso il traguardo.</Hint>}
+        hint={<Hint to="stella">Fondi con un traguardo e una data. La barra si riempie verso il traguardo. La Cometa raccoglie le spese che tornano.</Hint>}
         cnt={`${stars.length}${starsTot > 0 ? ` - ${eurK(starsTot)}` : ""}${badStars.length ? ` - ${badStars.length} in ritardo` : ""}`}
-        warn={badStars.length > 0} onToggle={() => act.toggleSection("stars")} onAdd={() => open({ type: "fundEdit", star: true })} />
+        warn={badStars.length > 0} onToggle={() => act.toggleSection("stars")} onAdd={() => open(comet ? { type: "fundEdit", star: true } : { type: "starNew" })} />
       {!cl.stars && (stars.length === 0 ? (
         <>
           <div className="pad"><div className="empty">Nessuna Stella. Una Stella è un Fondo con un traguardo e una data: l'app ti dice ogni giorno se ci arrivi.</div></div>
@@ -2851,11 +3005,26 @@ const PresentView = ({ cfg, E, F, freq, lastPoint, lastRefill, act, open }) => {
       ) : (
         <div className="list">
           {stars.map((f) => (
-            <FundRow key={f.id} f={f} bal={E.bal[f.id] || 0} star={F.stars.find((s) => s.f.id === f.id)}
+            <FundRow key={f.id} f={f} bal={E.bal[f.id] || 0} star={F.stars.find((s) => s.f.id === f.id)} comet={isComet(f) ? comet : null}
               onOpen={() => open({ type: "fund", id: f.id })} onQuick={() => open({ type: "add", fundId: f.id })} />
           ))}
         </div>
       ))}
+
+      {inv.any && (<>
+        <SectionHead title="Investimenti" open={!cl.invest}
+          hint={<Hint to="fondo">Fondi fuori conto: soldi versati altrove. Non entrano in "in tutto" né nel Punto. Il valore di oggi lo scrivi tu.</Hint>}
+          cnt={inv.valued ? `${inv.rows.length} - vale ${eurK(inv.worth)}` : `${inv.rows.length} - versato ${eurK(inv.paid)}`}
+          onToggle={() => act.toggleSection("invest")} onAdd={() => open({ type: "fundEdit", draft: { out: true, icon: "gain" } })} />
+        {!cl.invest && (
+          <div className="list invest">
+            {inv.rows.map((x) => (
+              <FundRow key={x.f.id} f={x.f} bal={x.paid} invest={x} per={F.monthly(x.f)}
+                onOpen={() => open({ type: "fund", id: x.f.id })} onQuick={() => {}} />
+            ))}
+          </div>
+        )}
+      </>)}
     </>
   );
 };
@@ -3038,7 +3207,7 @@ const PastView = ({ cfg, txs, open }) => {
                       <div className="ico" style={{ background: t.kind === "out" ? colOf(f || { icon: "wallet" }) : colOf(l || { icon: "gift" }) }}>
                         <IcoOf k={t.kind === "out" ? (f?.icon || "wallet") : (l?.icon || "gift")} size={15} /></div>
                       <div className="nm">{t.note || (t.kind === "out" ? "Spesa" : l?.name || "Entrata extra")}
-                        <small>{t.kind === "out" ? (f?.name || (t.fundId ? "Fondo eliminato" : "Dalla Riserva")) : (l?.name || "Entrata extra")}{t.fixedId || t.incomeId ? " - dal Piano" : ""}</small></div>
+                        <small>{t.kind === "out" ? (f?.name || (t.fundId ? "Fondo eliminato" : "Dalla Riserva")) : (l?.name || "Entrata extra")}{t.fixedId || t.incomeId ? " - dal Piano" : ""}{estNote(t)}</small></div>
                       <span className={"num t-s " + (t.kind === "in" ? "pos" : "")}>{t.kind === "in" ? "+" : "-"}{eur(t.amount)}</span>
                     </button>
                   </React.Fragment>
@@ -3138,10 +3307,17 @@ const FutureView = ({ cfg, E, F, act, open }) => {
       </div>
       <div className="sec"><h2>Stelle</h2>
         <Hint to="stella">I tuoi traguardi. Ognuno dice quando arriva con il Piano di adesso.</Hint>
-        <span className="cnt">{F.stars.length ? `${F.stars.length}` : ""}</span><div className="grow" />
-        <button className="add" onClick={() => open({ type: "fundEdit", star: true })} aria-label="Nuova Stella"><Plus size={17} /></button></div>
+        <span className="cnt">{F.stars.length + (F.comet ? 1 : 0) ? `${F.stars.length + (F.comet ? 1 : 0)}` : ""}</span><div className="grow" />
+        <button className="add" onClick={() => open(cometOf(cfg) ? { type: "fundEdit", star: true } : { type: "starNew" })} aria-label="Nuova Stella"><Plus size={17} /></button></div>
       <div className="list">
-        {F.stars.length === 0 ? <div className="empty">Nessuna Stella sulla rotta. Aggiungine una dal +: un traguardo, una data, e vedi quando arrivi.</div>
+        {F.comet && (() => { const cm = F.comet, nx = cm.dues[0], bal = E.bal[cm.f.id] || 0; return (
+          <button className="starrow cometrow" onClick={() => open({ type: "fund", id: cm.f.id })}>
+            <Ring p={nx && nx.amount > 0 ? clamp(Math.max(bal, 0) / nx.amount, 0, 1) : 0} color="#9A8FC4" icon={cm.f.icon} />
+            <div style={{ minWidth: 0 }}><div className="nm">{cm.f.name} <span className="tag comet">Cometa</span></div>
+              <div className="ph">{nx ? `prossima: ${nx.name}, ${eur(nx.amount)} ${aMese(ymOf(nx.date))}` : "nessuna scadenza in vista"}</div></div>
+            <div className="val num">{eurK(cm.quota)}<small>al mese</small></div>
+          </button>); })()}
+        {F.stars.length === 0 ? F.comet ? null : <div className="empty">Nessuna Stella sulla rotta. Aggiungine una dal +: un traguardo, una data, e vedi quando arrivi.</div>
           : F.stars.map((s) => (
             <button key={s.f.id} className="starrow" style={{ outline: sel === s.f.id ? "1px solid var(--act-line)" : "none" }}
               onClick={() => open({ type: "fund", id: s.f.id })}>
@@ -3212,7 +3388,10 @@ const AddSheet = ({ cfg, E, txs, freq, fundId: pre, onSave, open, onClose }) => 
   const v = r2(parseAmt(amt));
   const ordered = orderFunds(cfg.funds, freq);
   const preF = pre ? ordered.find((f) => f.id === pre) : null;
-  const funds = preF ? [preF, ...ordered.filter((f) => f.id !== pre)] : ordered;
+  /* da un Fondo fuori conto non si spende: i soldi non sono piu' sui conti */
+  const spendable = ordered.filter((f) => !isOut(f) || f.id === pre);
+  const funds = preF ? [preF, ...spendable.filter((f) => f.id !== pre)] : spendable;
+  const incs = [...cfg.incomes.filter((l) => !incAuto(l) && l.active !== false), ...cfg.incomes.filter((l) => incAuto(l) || l.active === false)];
   const book = useMemo(() => noteBook(txs || [], kind), [txs, kind]);
   const d = dateMode === "today" ? todayISO() : dateMode === "yest" ? yestISO() : date;
   const save = (dest) => {
@@ -3223,7 +3402,7 @@ const AddSheet = ({ cfg, E, txs, freq, fundId: pre, onSave, open, onClose }) => 
   return (
     <Sheet onClose={onClose} title={kind === "out" ? (preF ? `Spesa da ${preF.name}` : "Nuova spesa") : "Entrata extra"}
       right={<div className="row" style={{ gap: 2, marginTop: 12 }}>
-        <Hint to="piano">{kind === "out" ? "Una spesa già fatta, una volta sola. Per quelle che si ripetono usa l'icona accanto." : "Un'entrata fuori dal Piano, come un rimborso. Scegli dove va: in Riserva o subito in una busta."}</Hint>
+        <Hint to="piano">{kind === "out" ? "Una spesa già fatta, una volta sola. Per quelle che si ripetono usa l'icona accanto." : "Un rimborso o un regalo, oppure un incasso di un'entrata che registri tu: tocca la sua voce. Scegli dove va: in Riserva o subito in una busta."}</Hint>
         {kind === "out" && <button className="icobtn recb" aria-label="Nuova spesa fissa, che si ripete" title="Spesa fissa, che si ripete" onClick={() => open({ type: "fixedEdit" })}><Repeat size={17} /></button>}
       </div>}>
       <div className="bd add" style={{ gap: 10 }}>
@@ -3245,7 +3424,7 @@ const AddSheet = ({ cfg, E, txs, freq, fundId: pre, onSave, open, onClose }) => 
                 return (
                   <button key={f.id} className={(over ? "over" : "") + (f.id === pre ? " pre" : "")} disabled={v <= 0} onClick={() => save(f.id)} style={{ opacity: v <= 0 ? .5 : 1 }}>
                     <div className="ico" style={{ background: colOf(f) }}><IcoOf k={f.icon} size={15} /></div>
-                    <div className="nm">{f.name}{f.star ? " ★" : ""}</div>
+                    <div className="nm">{f.name}{f.star ? " ★" : isComet(f) ? " ☄" : ""}</div>
                     {over ? <div className="bl num neg miss">{eur(Math.max(bal, 0) - v)}<small>dalla Riserva</small></div>
                       : <div className={"bl num" + (bal < 0 ? " neg" : "")}>{eur(bal)}</div>}
                   </button>
@@ -3266,10 +3445,10 @@ const AddSheet = ({ cfg, E, txs, freq, fundId: pre, onSave, open, onClose }) => 
             <button disabled={v <= 0} onClick={() => save(null)} style={{ opacity: v <= 0 ? .5 : 1 }}>
               <div className="ico" style={{ background: ICONS.gift.color }}><Gift size={15} /></div>
               <div className="nm">Extra</div><div className="bl">rimborso, regalo</div></button>
-            {cfg.incomes.map((l) => (
-              <button key={l.id} disabled={v <= 0} onClick={() => save(l.id)} style={{ opacity: v <= 0 ? .5 : 1 }}>
+            {incs.map((l) => (
+              <button key={l.id} className={incAuto(l) ? "" : "man"} disabled={v <= 0} onClick={() => save(l.id)} style={{ opacity: v <= 0 ? .5 : 1 }}>
                 <div className="ico" style={{ background: colOf(l) }}><IcoOf k={l.icon} size={15} /></div>
-                <div className="nm">{l.name}</div><div className="bl">fuori dal Piano</div></button>
+                <div className="nm">{l.name}</div><div className="bl">{incAuto(l) || l.active === false ? "fuori dal Piano" : "incasso del mese"}</div></button>
             ))}
           </div>
         </>)}
@@ -3279,14 +3458,31 @@ const AddSheet = ({ cfg, E, txs, freq, fundId: pre, onSave, open, onClose }) => 
 };
 
 /* ====================== FOGLIO - DETTAGLIO FONDO / STELLA =============== */
+/* "In programma": inizio, pause ed eccezioni di un Fondo, dal suo calendario (planAgenda) */
+const AgendaList = ({ items, onRemove }) => (
+  <div className="card agenda" style={{ padding: "2px 14px" }}>
+    {items.map((x, i) => (
+      <div key={x.kind + x.ym + i} className={"ag" + (x.active ? " on" : "")}>
+        {x.kind === "pause" ? <Pause size={14} /> : <CalendarClock size={14} />}
+        <span>{x.text}</span>
+        {onRemove && <button className="icobtn" aria-label={"Togli: " + x.text} onClick={() => onRemove(x)}><X size={14} /></button>}
+      </div>
+    ))}
+  </div>
+);
 const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
   const [shown, setShown] = useState(3);
+  const [logN, setLogN] = useState(4);
   const f = cfg.funds.find((x) => x.id === id);
   if (!f) return null;
   const bal = E.bal[id] || 0, c = colOf(f);
+  const com = isComet(f) ? cometInfo(cfg, E) : null;
+  const inv = isOut(f) ? investSummary(cfg, E).rows.find((x) => x.f.id === id) : null;
   const star = F.stars.find((s) => s.f.id === id);
   const per = F.monthly(f);
-  const fixed = (cfg.fixed || []).filter((r) => r.fundId === id && r.active !== false);
+  const fixed = com ? [] : (cfg.fixed || []).filter((r) => r.fundId === id && r.active !== false);
+  const agenda = planAgenda(f), storia = logFor(cfg, id), pz = pauseLabel(f);
+  const agendaOff = (x) => (x.kind === "pause" ? act.removePause(id, x.from) : x.kind === "from" ? act.setPlanFrom(id, null) : act.setOver(id, x.ym, null));
   const allMoves = [...txs].filter((t) => t.fundId === id || t.fromFundId === id).sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   const moves = allMoves.slice(0, shown);
   const fN = (x) => cfg.funds.find((g) => g.id === x)?.name || "un Fondo chiuso";
@@ -3301,12 +3497,44 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
           {star ? <Ring p={star.p} color={star.ok ? STAR_OK : STAR_LATE} icon={f.icon} size={56} />
             : <div className="ico" style={{ width: 56, height: 56, borderRadius: 18, background: c, display: "grid", placeItems: "center", color: "#fff" }}><IcoOf k={f.icon} size={26} /></div>}
           <div className="grow">
-            <div className="t-xs dim">{star ? "Stella" : "Fondo"}{f.state === "paused" ? " - in pausa" : ""}</div>
+            <div className="t-xs dim">{tipoDi(f)}{isOut(f) ? " - fuori conto" : ""}{f.state === "paused" || pz === "in pausa" ? " - in pausa" : pz ? ` - in pausa ${pz}` : ""}</div>
             <div className={"num t-l" + (bal < -0.005 ? " neg" : "")} style={{ marginTop: 2 }}>{eur(bal)}</div>
-            <div className="t-xs faint" style={{ marginTop: 3 }}>{star ? `di ${eur(f.star.target)} entro ${ymLong(ymOf(f.star.date))}` :
+            <div className="t-xs faint" style={{ marginTop: 3 }}>{com ? `quota calcolata da sola: ${eur(com.quota)} al mese` : star ? `di ${eur(f.star.target)} entro ${ymLong(ymOf(f.star.date))}` :
               per > 0 ? (f.rule.kind === "percent" ? `${f.rule.value}% di ogni entrata` : `${eur(per)} il ${refillDay(cfg, 28) === 28 ? "fine mese" : refillDay(cfg, 28)}${f.cap === "top" ? ", riporta all'importo" : ", accumula"}`) : "senza ricarica"}</div>
           </div>
         </div>
+        {com && (<>
+          <div className="card trio3 cometsum">
+            <div><span>Da parte</span><b className="num">{eur(com.bal)}</b></div>
+            <div><span>Al mese</span><b className="num">{eur(com.quota)}</b></div>
+            <div><span>Prossima</span><b className="num">{com.next ? ymTag(ymOf(com.next.date)) : "-"}</b></div>
+          </div>
+          <div className="sub">Una sola Cometa per tutte le spese che tornano. La quota al mese si calcola da sola: è il minimo che fa arrivare pronta ogni voce alla sua scadenza, e si ricalcola a ogni ricarica.{com.rate > 0 ? ` A regime le voci valgono ${eur(com.rate)} al mese.` : ""}</div>
+          <div>
+            <div className="sec" style={{ padding: "0 0 8px" }}><h2>Voci</h2><span className="cnt">{com.items.length || ""}</span><div className="grow" />
+              <button className="add" aria-label="Nuova ricorrenza" onClick={() => open({ type: "cometItem" })}><Plus size={17} /></button></div>
+            {com.items.length === 0 ? <div className="empty">Nessuna voce ancora. Aggiungi dal + le spese che tornano: assicurazione, bollo, palestra, vacanze.</div> : (
+              <div className="card cvoci" style={{ padding: "0 14px" }}>
+                {com.items.map((x) => (
+                  <button key={x.id} className="inline" style={{ width: "100%", textAlign: "left", opacity: x.active ? 1 : .55 }} onClick={() => open({ type: "cometItem", id: x.id })}>
+                    <div className="ico" style={{ background: c }}><Repeat size={15} /></div>
+                    <div className="nm">{x.name}<small>{x.cadenza}{x.auto ? "" : ", a mano"} - {x.active ? (x.next ? ymTag(ymOf(x.next)) : "finita") : "ferma"}</small></div>
+                    <div className="rt num">{eur(x.amount)}<small>{eur(x.rate)} al mese</small></div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </>)}
+        {inv && (
+          <div className="card invcard">
+            <div className="kv"><span className="k">Versato</span><span className="num b">{eur(inv.paid)}</span></div>
+            <div className="kv" style={{ alignItems: "center" }}><span className="k">Valore di oggi<small>{inv.at ? `scritto il ${dayShort(inv.at)}` : "lo scrivi tu, quando vuoi"}</small></span>
+              <span style={{ width: 128 }}><AmountField value={inv.worth || 0} onCommit={(v) => act.setWorth(id, v > 0 ? v : null)} className="inp sm num" /></span></div>
+            {inv.gain != null && <div className="kv"><span className="k">Differenza</span><span className={"num b " + (inv.gain > 0.005 ? "pos" : inv.gain < -0.005 ? "neg" : "")}>{inv.gain > 0 ? "+" : ""}{eur(inv.gain)}</span></div>}
+            <div className="t-xs faint" style={{ marginTop: 8 }}>{inv.text}. Fuori conto: non entra in "in tutto" né nel Punto, così le oscillazioni non creano scarti. Per versare usa Riempi, o la ricarica mensile.</div>
+          </div>
+        )}
         {star && (
           <div className="card" style={{ borderLeft: `3px solid ${star.ok ? STAR_OK : STAR_LATE}` }}>
             <div className="t-m b">{starPhrase(star)}</div>
@@ -3321,6 +3549,13 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
           <button className="btn ghost sm" onClick={() => open({ type: "move", id, dir: "fill" })}>Riempi</button>
           <button className="btn ghost sm" disabled={bal <= 0} onClick={() => open({ type: "move", id, dir: "empty" })}>Svuota</button>
           <button className="btn ghost sm" onClick={() => act.togglePause(id)}>{f.state === "paused" ? <><Play size={14} /> Riattiva</> : <><Pause size={14} /> Pausa</>}</button>
+        </div>
+        <div className="progr">
+          <div className="row" style={{ gap: 6, marginBottom: 6 }}><span className="t-s b">In programma</span>
+            <Hint to="fondo">Pause, mese di inizio e mesi diversi dagli altri. Una voce passata sparisce da sola.</Hint><div className="grow" />
+            <button className="btn ghost xs" onClick={() => open({ type: "over", id })}><CalendarClock size={13} /> Un mese diverso</button></div>
+          {agenda.length === 0 ? <div className="t-xs faint">Niente in programma. Inizio e pause si impostano dalla matita; un solo mese diverso da qui o da Mese per mese.</div>
+            : <AgendaList items={agenda} onRemove={agendaOff} />}
         </div>
         {fixed.length > 0 && (
           <div>
@@ -3337,8 +3572,8 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
           </div>
         )}
         <div className="row" style={{ gap: 8, marginTop: 0 }}>
-          <button className="btn line sm" onClick={() => open({ type: "fundEdit", id, star: !f.star, convert: true })}>
-            {f.star ? "Torna Fondo" : <><Star size={14} /> Dagli un traguardo</>}</button>
+          {!com && <button className="btn line sm" onClick={() => open({ type: "fundEdit", id, star: !f.star, convert: true })}>
+            {f.star ? "Torna Fondo" : <><Star size={14} /> Dagli un traguardo</>}</button>}
           <div className="grow" />
           <button className="btn danger sm" onClick={() => open({ type: "fundEnd", id })}>Chiudi o elimina</button>
         </div>
@@ -3360,7 +3595,201 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
           {allMoves.length > shown && <button className="btn ghost sm" style={{ marginTop: 8, width: "100%" }} onClick={() => setShown(shown + 10)}>
             Visualizza altri {Math.min(10, allMoves.length - shown)} <span className="faint" style={{ fontWeight: 400 }}>di {allMoves.length - shown}</span></button>}
         </div>
+        {storia.length > 0 && (
+          <div className="storiabox">
+            <div className="row t-s b" style={{ gap: 6, marginBottom: 6 }}><History size={14} /> Storia<span className="faint" style={{ fontWeight: 400 }}>- {storia.length}</span></div>
+            <div className="card storia" style={{ padding: "2px 14px" }}>
+              {storia.slice(0, logN).map((x) => <div key={x.id} className="st">{x.text}<small>{dayLabel(iso(new Date(x.at)))}</small></div>)}
+            </div>
+            {storia.length > logN && <button className="btn ghost sm" style={{ marginTop: 8, width: "100%" }} onClick={() => setLogN(logN + 10)}>
+              Visualizza altre {Math.min(10, storia.length - logN)} <span className="faint" style={{ fontWeight: 400 }}>di {storia.length - logN}</span></button>}
+          </div>
+        )}
       </div>
+    </Sheet>
+  );
+};
+/* Un mese diverso dagli altri per un Fondo o una Stella: salta, importo
+   diverso, togli l'eccezione. Si apre con { type: "over", id, ym } da una
+   cella di Mese per mese; senza ym il mese si sceglie qui. */
+const OverSheet = ({ id, ym: ym0, cfg, F, act, onClose }) => {
+  const f = cfg.funds.find((x) => x.id === id);
+  const nowYm = ymOf(todayISO());
+  const overAt = (m) => (f ? fundPlan(f).over[m] : null);
+  const modeOf = (m) => { const x = overAt(m); return x == null ? "" : x <= 0.005 ? "skip" : "amt"; };
+  const [ym, setYm] = useState(ym0 || ymAdd(nowYm, 1));
+  const [mode, setMode] = useState(modeOf(ym0 || ymAdd(nowYm, 1)));
+  const [v, setV] = useState(overAt(ym0 || ymAdd(nowYm, 1)) > 0.005 ? overAt(ym0 || ymAdd(nowYm, 1)) : 0);
+  if (!f) return null;
+  const cur = overAt(ym), st = planState(f, ym), base = F.monthly(f);
+  const pick = (m) => { if (!m || m < nowYm) return; setYm(m); setMode(modeOf(m)); setV(overAt(m) > 0.005 ? overAt(m) : 0); };
+  const canSave = mode === "skip" ? !(cur != null && cur <= 0.005) : mode === "amt" ? v > 0.005 && v !== cur : false;
+  return (
+    <Sheet onClose={onClose} title={ym0 ? `${f.name} - ${ymDash(ym)}` : `${f.name}: un mese diverso`}>
+      <div className="bd oversh">
+        {!ym0 && <div className="field"><label>Quale mese</label><MonthField value={ym} onChange={pick} label="Mese dell'eccezione" min={nowYm} /></div>}
+        <div className="sub">Vale solo per {meseLungo(ym)} {ym.slice(0, 4)}: gli altri mesi restano come sono. Di norma {isComet(f) ? "la quota è di" : "riceve"} {eur(base)} al mese.
+          {st.k === "pause" ? " Quel mese è in pausa: un'eccezione vince sulla pausa." : st.k === "before" ? " Quel mese la ricarica non è ancora iniziata: un'eccezione vince." : ""}</div>
+        <div className="card" style={{ padding: "0 14px" }}>
+          <button className="opt" aria-pressed={mode === "skip"} onClick={() => setMode("skip")}><span className={"ck" + (mode === "skip" ? " on" : "")}><Check size={14} strokeWidth={3} /></span>
+            <span className="tx"><b>Salta questo mese</b><small>Niente ricarica a {ymDash(ym)}.</small></span></button>
+          <button className="opt" aria-pressed={mode === "amt"} onClick={() => setMode("amt")}><span className={"ck" + (mode === "amt" ? " on" : "")}><Check size={14} strokeWidth={3} /></span>
+            <span className="tx"><b>Importo diverso</b><small>Solo quel mese riceve in tutto la cifra che scrivi.</small></span></button>
+        </div>
+        {mode === "amt" && <div className="field"><label>Importo di {ymDash(ym)}</label><AmountField live value={v} onCommit={setV} /></div>}
+        {cur != null && <button className="btn line sm" style={{ alignSelf: "flex-start" }} onClick={() => { act.setOver(id, ym, null); onClose(); }}><X size={14} /> Togli l'eccezione</button>}
+      </div>
+      <div className="ft"><button className="btn" disabled={!canSave} onClick={() => { act.setOver(id, ym, mode === "skip" ? 0 : r2(v)); onClose(); }}><Check size={16} /> Salva</button></div>
+    </Sheet>
+  );
+};
+/* Dal + delle Stelle: una Stella con il suo traguardo, oppure la Cometa
+   "Ricorrenze" (una sola) per le spese che tornano. */
+const StarNewSheet = ({ act, swap, onClose }) => (
+  <Sheet onClose={onClose} title="Cosa aggiungi?">
+    <div className="bd">
+      <div className="card" style={{ padding: "0 14px" }}>
+        <button className="opt" onClick={() => swap({ type: "fundEdit", star: true })}><span className="ico" style={{ background: "var(--act-weak)", color: "var(--act)" }}><Star size={17} /></span>
+          <span className="tx"><b>Stella</b><small>Un traguardo e una data: l'app ti dice ogni giorno se ci arrivi.</small></span><ChevronRight size={16} className="arr" /></button>
+        <button className="opt" onClick={() => { const id = act.addComet(); swap({ type: "fund", id }); }}><span className="ico" style={{ background: "rgba(154,143,196,.18)", color: "#6F63A6" }}><Repeat size={17} /></span>
+          <span className="tx"><b>Cometa "Ricorrenze"</b><small>Una sola, per tutte le spese che tornano: assicurazione, bollo, palestra, vacanze. La quota al mese si calcola da sola.</small></span><ChevronRight size={16} className="arr" /></button>
+      </div>
+    </div>
+  </Sheet>
+);
+/* Una voce della Cometa: nome, importo, prossima scadenza, ogni quanti
+   mesi, e cosa succede alla scadenza. */
+const COMET_EVERY = [[6, "Ogni 6 mesi"], [12, "Ogni anno"], [24, "Ogni 2 anni"]];
+const CometItemSheet = ({ id, cfg, E, act, onClose }) => {
+  const info = cometInfo(cfg, E);
+  const it = id && info ? info.items.find((x) => x.id === id) : null;
+  const ex = it ? it.r : null;
+  const today = todayISO(), tomorrow = addDays(today, 1);
+  const ev0 = (it && it.every) || 12;
+  const [name, setName] = useState(ex?.name || "");
+  const [amount, setAmount] = useState(ex?.amount || 0);
+  const [next, setNext] = useState((it && it.next) || (ex ? (ex.start > today ? ex.start : tomorrow) : isoAt(6, 15)));
+  const [every, setEvery] = useState(ev0);
+  const [other, setOther] = useState(!COMET_EVERY.some(([n]) => n === ev0));
+  const [auto, setAuto] = useState(ex ? ex.auto !== false : true);
+  if (id && !ex) return null;
+  const ok = name.trim().length > 0 && amount > 0 && !!next && every >= 1;
+  /* quanto serve al mese per arrivare pronta alla prima scadenza, e poi a regime */
+  let r0 = refillOn(cfg, ymOf(tomorrow)); if (r0 < tomorrow) r0 = refillOn(cfg, ymAdd(ymOf(tomorrow), 1));
+  const nRef = next >= r0 ? Math.max(1, refillCount(cfg, r0, next)) : 0;
+  const first = amount > 0 && nRef ? r2(amount / nRef) : 0, rate = r2(amount / Math.max(1, every));
+  const fid = info ? info.f.id : "cometa-bozza";
+  const draft = cometItem(fid, { id: ex?.id || "voce-bozza", name, amount, next, every, auto }, today);
+  const cfg2 = { ...cfg, funds: info ? cfg.funds : [...cfg.funds, cometFund({ id: fid })],
+    fixed: [...cfg.fixed.filter((r) => r.id !== draft.id), ...(ex && ex.active === false ? [] : [draft])] };
+  const qOld = info ? info.quota : 0, qNew = amount > 0 ? cometQuota(cfg2, info ? info.bal : 0, tomorrow) : qOld;
+  const save = () => {
+    if (ex) act.editCometItem(id, { name: name.trim(), amount: r2(amount), every, auto, ...(next !== it.next ? { next } : {}) });
+    else act.addCometItem({ name: name.trim(), amount: r2(amount), next, every, auto });
+    onClose();
+  };
+  return (
+    <Sheet onClose={onClose} title={ex ? "Ricorrenza" : "Nuova ricorrenza"} tall>
+      <div className="bd cometit">
+        <div className="field"><label>Nome</label><input className="inp" value={name} placeholder="Es. Assicurazione, bollo, palestra" onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></div>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <div className="field grow" style={{ minWidth: 0 }}><label>Importo</label><AmountField live value={amount} onCommit={setAmount} /></div>
+          <div className="field grow" style={{ minWidth: 0 }}><label>Prossima scadenza</label>
+            <input className="inp" type="date" value={next} min={today} aria-label="Prossima scadenza" onChange={(e) => e.target.value && setNext(e.target.value)} /></div>
+        </div>
+        <div className="field"><label>Si ripete</label>
+          <div className="pillrow">
+            {COMET_EVERY.map(([n, l]) => <button key={n} className={"chip" + (!other && every === n ? " on" : "")} onClick={() => { setOther(false); setEvery(n); }}>{l}</button>)}
+            <button className={"chip" + (other ? " on" : "")} onClick={() => setOther(true)}>Altro</button>
+          </div>
+          {other && (
+            <div className="row" style={{ marginTop: 4, flexWrap: "wrap" }}>
+              <span className="t-s dim">ogni</span>
+              <input className="inp sm num" style={{ width: 64 }} inputMode="numeric" value={every} aria-label="Ogni quanti mesi"
+                onChange={(e) => setEvery(clamp(+e.target.value.replace(/\D/g, "") || 1, 1, 120))} />
+              <span className="t-s dim">mesi</span><div className="grow" />
+              <span className="t-s faint">poi: {ymTag(ymAdd(ymOf(next), every))}</span>
+            </div>
+          )}
+        </div>
+        {amount > 0 && (
+          <div className="note111"><Repeat size={15} />
+            <div>{nRef === 0 ? `Scade prima della prossima ricarica: la paga quello che c'è già nella Cometa. Poi vale ${eur(rate)} al mese.`
+              : first > rate + 0.005 ? `Per arrivare pronta ${aMese(ymOf(next))} servono ${eur(first)} al mese, poi ${eur(rate)}.`
+              : `Arriva pronta ${aMese(ymOf(next))}: a regime vale ${eur(rate)} al mese.`}
+              {Math.abs(qNew - qOld) > 0.005 ? ` La quota della Cometa passa da ${eur(qOld)} a ${eur(qNew)} al mese.` : ""}</div></div>
+        )}
+        <div className="field"><label>Alla scadenza</label>
+          <Seg value={auto ? "auto" : "man"} onChange={(k) => setAuto(k === "auto")} items={[["auto", "Esce da sola"], ["man", "Spendo a mano"]]} />
+          <div className="t-xs faint">{auto ? "Nel giorno della scadenza la spesa si registra da sola, dalla Cometa." : "Alla scadenza non succede niente da solo: la spesa la registri tu dal +, scegliendo la Cometa, quando paghi davvero."}</div>
+        </div>
+        {ex && <div className="row" style={{ gap: 8 }}>
+          <button className="btn ghost sm" onClick={() => { act.editCometItem(id, ex.active === false ? { active: true, next: next > today ? next : tomorrow } : { active: false }); onClose(); }}>{ex.active === false ? <><Play size={14} /> Riattiva</> : <><Pause size={14} /> Ferma</>}</button>
+          <div className="grow" />
+          <button className="btn danger sm" onClick={() => { act.removeCometItem(id); onClose(); }}><Trash2 size={14} /> Elimina</button>
+        </div>}
+      </div>
+      <div className="ft"><button className="btn" disabled={!ok} onClick={save}><Check size={16} /> {ex ? "Salva" : "Aggiungi"}</button></div>
+    </Sheet>
+  );
+};
+/* "Correggi l'importo" di un'entrata automatica: stimato, arrivato, e se
+   portare il nuovo importo nella stima dei mesi dopo. */
+const IncomeFixSheet = ({ txId, cfg, txs, act, onClose }) => {
+  const t = txs.find((x) => x.id === txId && x.kind === "in");
+  const [v, setV] = useState(t ? t.amount : 0);
+  const [upd, setUpd] = useState(false);
+  if (!t) return null;
+  const l = cfg.incomes.find((x) => x.id === t.incomeId) || null;
+  const est = t.est != null ? t.est : t.amount, diff = r2(v - est), ym = ymOf(t.date);
+  const routed = (l && destOf(cfg, l).length > 0) || cfg.funds.some((f) => f.state === "active" && f.rule && f.rule.kind === "percent" && (f.rule.value || 0) > 0);
+  const go = () => { if (Math.abs(v - t.amount) < 0.005 && !upd) act.incomeOk(txId); else act.incomeFix(txId, r2(v), upd); onClose(); };
+  return (
+    <Sheet onClose={onClose} title={`${l?.name || t.note || "Entrata"} di ${meseLungo(ym)}`} tall>
+      <div className="bd incfix">
+        <div className="field"><label>Stimato</label><input className="inp num ro" value={eur(est)} readOnly tabIndex={-1} aria-label="Stimato" style={{ textAlign: "left" }} /></div>
+        <div className="field"><label>Arrivato davvero</label><AmountField live value={v} onCommit={setV} className="inp num arr" /></div>
+        {v > 0 && (Math.abs(diff) < 0.005
+          ? <div className="note111 ok"><Check size={15} /><div><b>Come da stima</b>Niente da correggere: confermando, l'entrata non compare più nel riquadro.</div></div>
+          : <div className={"note111 " + (diff > 0 ? "ok" : "bad")}>{diff > 0 ? <Check size={15} /> : <AlertTriangle size={15} />}
+            <div><b>{eur(Math.abs(diff))} in {diff > 0 ? "più" : "meno"} della stima</b>
+              {diff > 0 ? "vanno in Riserva." : "mancano alla Riserva."}{routed ? ` Destinazioni e quote in percentuale si ricalcolano su ${eur(v)}.` : ""}</div></div>)}
+        {l && (
+          <div className="card">
+            <button className="row" style={{ width: "100%", textAlign: "left" }} aria-pressed={upd} onClick={() => setUpd(!upd)}>
+              <div className="grow"><div className="t-m b">Aggiorna la stima</div>
+                <div className="t-xs faint">{upd ? `da ${meseLungo(ymAdd(ym, 1))} il Piano conta ${eur(v)}` : `la stima resta ${eur(l.amount || 0)}: vale solo per questa volta`}</div></div>
+              <Toggle on={upd} />
+            </button>
+          </div>
+        )}
+        <div className="t-xs faint">Nel Passato resta scritto: stima {eur(est)}, arrivato {eur(v)}.</div>
+      </div>
+      <div className="ft"><button className="btn" disabled={!(v > 0.005)} onClick={go}><Check size={16} /> Conferma</button></div>
+    </Sheet>
+  );
+};
+/* "Aggiungi incasso" di un'entrata che si registra a mano */
+const IncassoSheet = ({ id, cfg, txs, act, onClose }) => {
+  const l = cfg.incomes.find((x) => x.id === id);
+  const [v, setV] = useState(0);
+  const [date, setDate] = useState(todayISO());
+  const [note, setNote] = useState("");
+  if (!l) return null;
+  const m = incomeBox(cfg, txs).manual.find((x) => x.income.id === id);
+  const dest = destOf(cfg, l);
+  return (
+    <Sheet onClose={onClose} title={`Incasso - ${l.name}`}>
+      <div className="bd incasso">
+        {m && <div className="sub">In {meseLungo(ymOf(todayISO()))}: {m.text}.</div>}
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <div className="field grow" style={{ minWidth: 0 }}><label>Importo</label><AmountField live value={v} onCommit={setV} /></div>
+          <div className="field grow" style={{ minWidth: 0 }}><label>Data</label><input className="inp" type="date" value={date} max={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
+        </div>
+        <div className="field"><label>Nota (facoltativa)</label><input className="inp" value={note} placeholder={l.name} onChange={(e) => setNote(e.target.value)} /></div>
+        <div className="t-xs faint">{dest.length ? `Segue la rotta di "${l.name}": ${dest.map((d) => `${pctFmt(d.pct)} a ${cfg.funds.find((f) => f.id === d.fundId)?.name || "un Fondo"}`).join(", ")}; il resto in Riserva.` : "Entra in Riserva; i Fondi a percentuale prendono la loro quota."}</div>
+      </div>
+      <div className="ft"><button className="btn" disabled={!(v > 0.005)} onClick={() => { act.addIncasso(id, v, note, date); onClose(); }}><Plus size={16} /> Aggiungi incasso</button></div>
     </Sheet>
   );
 };
@@ -3430,38 +3859,66 @@ const FundEditSheet = ({ id, draft, star: star0, convert, have = 0, res = 0, cfg
   const [after, setAfter] = useState(ex?.star?.after || "stop");
   const [seed, setSeed] = useState(0);
   const [mode, setMode] = useState(cfg.startMode || DEFAULT_CFG.startMode);
+  /* calendario della ricarica (inizio e pause) e fuori conto: si salvano con il pulsante in fondo */
+  const comet = isComet(ex), nowYm = ymOf(todayISO());
+  const [plan, setPlanD] = useState(() => fundPlan(ex));
+  const [pa, setPa] = useState(null);
+  const [pb, setPb] = useState(null);
+  const [out, setOut] = useState(ex ? isOut(ex) : !!draft?.out);
+  const [worth, setWorth] = useState(ex?.worth ? r2(+ex.worth.v || 0) : 0);
+  const P = { plan, rule: { kind }, star: null };
+  const agenda = planAgenda(P);
+  const agendaOff = (x) => setPlanD(x.kind === "pause" ? planDelPause(P, x.from) : x.kind === "from" ? planFrom(P, null) : planSetOver(P, x.ym, null));
+  const planChanged = JSON.stringify(plan) !== JSON.stringify(fundPlan(ex));
   const ok = name.trim().length > 0 && (!isStar || target > 0);
-  const canStart = !ex && kind === "calendar" && value > 0;
+  const canStart = !ex && kind === "calendar" && value > 0 && !(plan.from && plan.from > nowYm) && !pauseNow(P);
   const preview = canStart ? startPlan(cfg, [{ id: "n", value, star: isStar ? { target } : null }], mode, r2(res - seed), todayISO()) : null;
   const months = Math.max(0, monthsUntil(date));
   const need = Math.max(0, target - (ex ? have : seed));
   const save = () => {
+    const cal = planChanged ? { plan } : {};
+    if (comet) { act.editFund(id, { name: name.trim(), icon, color, ...cal }); onClose(); return; }
+    const w = out && worth > 0.005 ? (ex?.worth && r2(+ex.worth.v) === r2(worth) ? ex.worth : { v: r2(worth), at: todayISO() }) : null;
     const patch = { name: name.trim(), icon, color, rule: { kind, value: r2(value) }, cap,
-      star: isStar ? { target: r2(target), date, after, start: ex?.star?.start || null } : null };
+      star: isStar ? { target: r2(target), date, after, start: planChanged ? null : ex?.star?.start || null } : null, ...cal,
+      ...(out || (ex && isOut(ex)) ? { out } : {}), ...(w || ex?.worth ? { worth: w } : {}) };
     if (ex) act.editFund(id, patch); else act.addFund(patch, seed, canStart ? mode : null);
     onClose();
   };
   return (
-    <Sheet onClose={onClose} title={ex ? (convert ? (isStar ? "Dagli un traguardo" : "Torna Fondo") : "Modifica") : isStar ? "Nuova Stella" : "Nuovo Fondo"} tall>
+    <Sheet onClose={onClose} title={ex ? (convert ? (isStar ? "Dagli un traguardo" : "Torna Fondo") : "Modifica") : isStar ? "Nuova Stella" : out ? "Nuovo investimento" : "Nuovo Fondo"} tall>
       <div className="bd">
         <div className="field"><label>Nome</label>
           <input className="inp" value={name} placeholder={isStar ? "Es. Viaggio in Giappone" : "Es. Spesa alimentare"} onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></div>
         <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
-        <div className="field"><label className="row" style={{ gap: 6 }}>Ricarica dalla Riserva
+        {comet && <div className="sub">La quota della Cometa si calcola da sola dalle sue voci. Qui puoi cambiarle nome e colore, e dire da quando o in quali mesi la ricarica si ferma.</div>}
+        {!comet && <div className="field"><label className="row" style={{ gap: 6 }}>Ricarica dalla Riserva
           <Hint to="fondo">Come si riempie: una cifra fissa ogni mese, oppure una quota di ogni entrata.</Hint></label>
           <Seg value={kind} onChange={setKind} items={[["calendar", "Importo fisso"], ["percent", "% delle entrate"]]} />
           <div className="row" style={{ marginTop: 4 }}>
             <AmountField live value={value} onCommit={setValue} className="inp num" />
             <span className="t-s dim" style={{ whiteSpace: "nowrap" }}>{kind === "percent" ? "% di ogni entrata" : "al mese"}</span>
           </div>
+        </div>}
+        <div className="field calendario"><label className="row" style={{ gap: 6 }}>Calendario della ricarica (facoltativo)
+          <Hint to="fondo">Da quale mese comincia a ricevere, e i mesi in cui la ricarica si ferma. Vale anche per le quote in percentuale e per le destinazioni delle entrate.</Hint></label>
+          <div className="calrow"><span>Ricarica dal mese</span>
+            <MonthField value={plan.from} onChange={(ym) => setPlanD(planFrom(P, ym))} label="Ricarica dal mese" /></div>
+          <div className="calrow"><span>Pausa da</span>
+            <MonthField value={pa} onChange={setPa} label="Pausa da" min={nowYm} />
+            <span>a</span>
+            <MonthField value={pb} onChange={setPb} label="Pausa a" min={pa || nowYm} />
+            <button className="btn ghost sm" disabled={!pa} onClick={() => { setPlanD(planAddPause(P, pa, pb)); setPa(null); setPb(null); }}><Plus size={14} /> Aggiungi</button></div>
+          <div className="t-xs faint">Senza il secondo mese la pausa resta finché non la togli. Per un solo mese diverso dagli altri usa "Un mese diverso" nella scheda, o Mese per mese.</div>
+          {agenda.length > 0 && <><div className="t-xs b dim" style={{ marginTop: 4 }}>In programma</div><AgendaList items={agenda} onRemove={agendaOff} /></>}
         </div>
-        {!isStar && kind === "calendar" && (
+        {!comet && !isStar && kind === "calendar" && (
           <div className="field"><label className="row" style={{ gap: 6 }}>A fine mese
             <Hint to="fondo">Cosa fare con l'avanzo: tenerlo e sommarlo, oppure rabboccare solo fino alla cifra.</Hint></label>
             <Seg value={cap} onChange={setCap} items={[["accumulate", "Accumula il resto"], ["top", "Riporta all'importo"]]} />
             <div className="t-xs faint">{cap === "top" ? "La ricarica rabbocca fino all'importo e non oltre." : "Quello che avanza resta, e il mese dopo si somma alla ricarica."}</div></div>
         )}
-        <div className="card" style={{ borderColor: isStar ? "var(--act-line)" : undefined }}>
+        {!comet && <div className="card" style={{ borderColor: isStar ? "var(--act-line)" : undefined }}>
           <button className="row" style={{ width: "100%", textAlign: "left" }} onClick={() => setIsStar(!isStar)}>
             <Star size={16} style={{ color: isStar ? "var(--act)" : "var(--ink-3)" }} />
             <div className="grow"><div className="t-m b">Traguardo</div><div className="t-xs faint">Con un traguardo e una data il Fondo diventa una Stella e accumula sempre.</div></div>
@@ -3480,7 +3937,19 @@ const FundEditSheet = ({ id, draft, star: star0, convert, have = 0, res = 0, cfg
                 <Seg value={after} onChange={setAfter} items={[["stop", "Si ferma"], ["keep", "Continua fino alla data"]]} /></div>
             </div>
           )}
-        </div>
+        </div>}
+        {!comet && <div className="card outcard" style={{ borderColor: out ? "var(--act-line)" : undefined }}>
+          <button className="row" style={{ width: "100%", textAlign: "left" }} aria-pressed={out} onClick={() => setOut(!out)}>
+            <TrendingUp size={16} style={{ color: out ? "var(--act)" : "var(--ink-3)" }} />
+            <div className="grow"><div className="t-m b">Fuori conto</div><div className="t-xs faint">Per gli investimenti: soldi versati altrove. Il saldo è il versato, e non entra in "in tutto" né nel Punto.</div></div>
+            <Toggle on={out} />
+          </button>
+          {out && (
+            <div className="field" style={{ marginTop: 14 }}><label>Valore di oggi (facoltativo)</label>
+              <AmountField live value={worth} onCommit={setWorth} />
+              <div className="t-xs faint">Solo informativo, lo scrivi tu quando vuoi: "versato 5.000,00 - vale 5.400,00". Non muove soldi.</div></div>
+          )}
+        </div>}
         {canStart && <StartChoice mode={mode} setMode={setMode} plan={preview} />}
         {!ex && (
           <div className="field"><label>Già da parte (facoltativo)</label>
@@ -3538,7 +4007,7 @@ const PointSheet = ({ cfg, E, act, onPoint, onClose, preset, presetNote }) => {
         <AccountRows rows={rows} setRows={setRows} />
         <div className="card">
           <div className="kv"><span className="k">Sui tuoi conti</span><span className="num b">{eur(tot)}</span></div>
-          <div className="kv"><span className="k">Secondo sestante<small>Riserva più Fondi</small></span><span className="num">{eur(E.netWorth)}</span></div>
+          <div className="kv"><span className="k">Secondo sestante<small>Riserva più Fondi{cfg.funds.some((f) => isOut(f) && f.state !== "closed") ? ", senza gli Investimenti (fuori conto)" : ""}</small></span><span className="num">{eur(E.netWorth)}</span></div>
           <div className="kv"><span className="k b">Scarto</span><span className={"num b " + (delta > 0.005 ? "pos" : delta < -0.005 ? "neg" : "")}>{delta > 0 ? "+" : ""}{eur(delta)}</span></div>
         </div>
         {touched && <div className="t-s dim">{Math.abs(delta) < 0.005 ? "Sei esattamente in rotta." : delta > 0 ? `Hai ${eur(delta)} più del previsto: vanno in Riserva.` : `Mancano ${eur(-delta)} rispetto al previsto: la Riserva scende di tanto.`}</div>}
@@ -3551,10 +4020,15 @@ const PointSheet = ({ cfg, E, act, onPoint, onClose, preset, presetNote }) => {
 /* ============================ FOGLIO - PIANO ============================
    Tutto quello che gira da solo: Entrate, assegnazioni, Spese fisse. */
 const PlanSheet = ({ cfg, F, act, open, onClose }) => {
-  const [openSec, setOpenSec] = useState({ inc: true, funds: true, stars: true, fixed: true });
+  const [openSec, setOpenSec] = useState({ inc: true, funds: true, stars: true, inv: true, fixed: true });
   const tg = (k) => setOpenSec((o) => ({ ...o, [k]: !o[k] }));
-  const funds = cfg.funds.filter((f) => f.state !== "closed" && !f.star);
-  const stars = cfg.funds.filter((f) => f.state !== "closed" && f.star);
+  const live = cfg.funds.filter((f) => f.state !== "closed");
+  const funds = live.filter((f) => !f.star && !isComet(f) && !isOut(f));
+  const stars = live.filter((f) => (f.star || isComet(f)) && !isOut(f));
+  const invs = live.filter(isOut);
+  const cometId = cometOf(cfg)?.id || null;
+  const fixedRows = cfg.fixed.filter((r) => !cometId || r.fundId !== cometId);   /* le voci della Cometa stanno nella sua scheda */
+  const sumOf = (l) => eurK(r2(l.reduce((s, f) => s + (f.state === "active" ? F.monthly(f) : 0), 0)));
   const left = F.resDelta;
   const tone = F.income <= 0 && F.totalRefill <= 0 ? "var(--ink-3)" : left < -0.005 ? "var(--neg)" : left < F.income * .1 ? "var(--ottone-ink)" : "var(--pos)";
   const Head = ({ k, title, cnt, onAdd, hint }) => (
@@ -3568,9 +4042,10 @@ const PlanSheet = ({ cfg, F, act, open, onClose }) => {
     <div className="inline">
       <div className="ico" style={{ background: colOf(f) }}><IcoOf k={f.icon} size={15} /></div>
       <button className="nm" style={{ textAlign: "left" }} onClick={() => open({ type: "fund", id: f.id })}>{f.name}
-        <small>{f.rule.kind === "percent" ? `${f.rule.value}% delle entrate - ${eur(F.monthly(f))} al mese` : f.star ? `entro ${ymTag(ymOf(f.star.date))}` : f.cap === "top" ? "riporta all'importo" : "accumula"}{f.state === "paused" ? " - in pausa" : ""}</small></button>
-      <div className="amt" style={{ display: "flex", alignItems: "center", gap: 4, width: 96 }}><AmountField value={f.rule.value} onCommit={(v) => act.setRule(f.id, v)} className="" />
-        {f.rule.kind === "percent" && <span className="t-xs dim">%</span>}</div>
+        <small>{isComet(f) ? "Cometa - quota calcolata da sola" : f.rule.kind === "percent" ? `${f.rule.value}% delle entrate - ${eur(F.monthly(f))} al mese` : f.star ? `entro ${ymTag(ymOf(f.star.date))}` : isOut(f) ? "fuori conto" : f.cap === "top" ? "riporta all'importo" : "accumula"}{f.state === "paused" || pauseLabel(f) === "in pausa" ? " - in pausa" : pauseLabel(f) ? ` - in pausa ${pauseLabel(f)}` : ""}</small></button>
+      {isComet(f) ? <div className="amt num t-s" style={{ width: 96, paddingRight: 10 }}>{eur(f.state === "active" ? F.monthly(f) : 0)}</div>
+        : <div className="amt" style={{ display: "flex", alignItems: "center", gap: 4, width: 96 }}><AmountField value={f.rule.value} onCommit={(v) => act.setRule(f.id, v)} className="" />
+          {f.rule.kind === "percent" && <span className="t-xs dim">%</span>}</div>}
       <button className="rowcmd" aria-label="Chiudi o elimina" onClick={() => open({ type: "fundEnd", id: f.id })}><MoreHorizontal size={16} /></button>
     </div>
   );
@@ -3585,39 +4060,45 @@ const PlanSheet = ({ cfg, F, act, open, onClose }) => {
           <div className="t-xs dim" style={{ marginTop: 8 }}>{left < -0.005 ? "Assegni più di quanto entra: la Riserva scende ogni mese." : left < F.income * .1 ? "Il margine è sottile: un imprevisto lo mangia." : F.income > 0 ? "C'è margine: quello che avanza resta libero in Riserva." : "Dichiara almeno un'Entrata per dare una rotta."}</div>
           <div className="kv" style={{ marginTop: 8, borderTop: "1px solid var(--line)", borderBottom: 0, paddingBottom: 0 }}>
             <span className="k row" style={{ gap: 6, minWidth: 0 }}>Giorno della ricarica
-              <Hint to="piano">Il giorno in cui la Riserva riempie Fondi e Stelle. Se non basta, tutti in proporzione.</Hint></span>
+              <Hint to="piano">Il giorno in cui la Riserva riempie i Fondi e le Stelle: non è il giorno dello stipendio. Se la Riserva non basta, tutti in proporzione.</Hint></span>
             <select className="inp sm" style={{ width: "auto", flex: "0 1 112px", minWidth: 92 }} value={cfg.refill?.day ?? 1} onChange={(e) => act.setRefillDay(+e.target.value)} aria-label="Giorno della ricarica">
               {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>il {i + 1}</option>)}
               <option value={0}>ultimo del mese</option>
             </select>
           </div>
+          <div className="t-xs faint ricnote" style={{ marginTop: 6 }}>La ricarica è il giorno in cui la Riserva riempie i Fondi, qualunque sia il giorno in cui incassi. Se incassi in giorni variabili usa "La registro io" per l'entrata e i Fondi a percentuale.</div>
         </div>
         <Head k="inc" title="Entrate stimate" cnt={`${cfg.incomes.length}`} onAdd={() => open({ type: "incomeEdit" })}
-          hint={<Hint to="piano">Quanto stimi che entri e quando. Si registrano da sole; correggi dal Passato.</Hint>} />
-        {openSec.inc && (cfg.incomes.length === 0 ? <div className="empty">Cosa entra e quando, anche solo una stima mensile. Si registrano da sole nel giorno in cui cadono.</div> : (
+          hint={<Hint to="piano">Quanto stimi che entri e quando. Ognuna si registra da sola nel suo giorno, oppure la registri tu incasso per incasso.</Hint>} />
+        {openSec.inc && (cfg.incomes.length === 0 ? <div className="empty">Cosa entra e quando, anche solo una stima mensile. Si registrano da sole nel giorno in cui cadono, oppure le registri tu.</div> : (
           <div className="card" style={{ padding: "0 14px" }}>
             {cfg.incomes.map((l) => (
               <div key={l.id} className="inline">
                 <div className="ico" style={{ background: colOf(l) }}><IcoOf k={l.icon} size={15} /></div>
                 <button className="nm" style={{ textAlign: "left" }} onClick={() => open({ type: "incomeEdit", id: l.id })}>{l.name}
-                  <small>{recSummary(l)}{l.endYm ? ` - fino a ${ymTag(l.endYm)}` : ""}{l.startYm && l.startYm > ymOf(todayISO()) ? ` - da ${ymTag(l.startYm)}` : ""}{l.active === false ? " - ferma" : ""}</small></button>
+                  <small>{recSummary(l)}{incAuto(l) ? "" : " - la registro io"}{l.endYm ? ` - fino a ${ymTag(l.endYm)}` : ""}{l.startYm && l.startYm > ymOf(todayISO()) ? ` - da ${ymTag(l.startYm)}` : ""}{l.active === false ? " - ferma" : ""}</small></button>
                 <div className="amt" style={{ width: 96 }}><AmountField value={l.amount} onCommit={(v) => act.editIncome(l.id, { amount: v })} className="" /></div>
                 <button className="rowcmd" aria-label="Ferma o elimina" onClick={() => act.askEndRule("incomes", l.id)}><MoreHorizontal size={16} /></button>
               </div>
             ))}
           </div>
         ))}
-        <Head k="funds" title="Ai Fondi" cnt={`${funds.length} - ${eurK(r2(funds.reduce((s, f) => s + F.monthly(f), 0)))}`} onAdd={() => open({ type: "fundEdit" })}
+        <Head k="funds" title="Ai Fondi" cnt={`${funds.length} - ${sumOf(funds)}`} onAdd={() => open({ type: "fundEdit" })}
           hint={<Hint to="fondo">Quanto riceve ogni Fondo al mese. Cambia la cifra qui.</Hint>} />
         {openSec.funds && (funds.length === 0 ? <div className="empty">Nessun Fondo: le assegnazioni compaiono qui.</div> : <div className="card" style={{ padding: "0 14px" }}>{funds.map((f) => <AssignRow key={f.id} f={f} />)}</div>)}
-        <Head k="stars" title="Alle Stelle" cnt={`${stars.length} - ${eurK(r2(stars.reduce((s, f) => s + F.monthly(f), 0)))}`} onAdd={() => open({ type: "fundEdit", star: true })}
-          hint={<Hint to="stella">Quanto va ogni mese a ogni traguardo. Più metti, prima arrivi.</Hint>} />
+        <Head k="stars" title="Alle Stelle" cnt={`${stars.length} - ${sumOf(stars)}`} onAdd={() => open(cometId ? { type: "fundEdit", star: true } : { type: "starNew" })}
+          hint={<Hint to="stella">Quanto va ogni mese a ogni traguardo. Più metti, prima arrivi. La quota della Cometa si calcola da sola.</Hint>} />
         {openSec.stars && (stars.length === 0 ? <div className="empty">Nessuna Stella ancora.</div> : <div className="card" style={{ padding: "0 14px" }}>{stars.map((f) => <AssignRow key={f.id} f={f} />)}</div>)}
-        <Head k="fixed" title="Spese fisse" cnt={`${cfg.fixed.length}`} onAdd={() => open({ type: "fixedEdit" })}
+        {invs.length > 0 && <>
+          <Head k="inv" title="Agli Investimenti" cnt={`${invs.length} - ${sumOf(invs)}`} onAdd={() => open({ type: "fundEdit", draft: { out: true, icon: "gain" } })}
+            hint={<Hint to="fondo">Fondi fuori conto: quello che versi ogni mese esce da "in tutto".</Hint>} />
+          {openSec.inv && <div className="card" style={{ padding: "0 14px" }}>{invs.map((f) => <AssignRow key={f.id} f={f} />)}</div>}
+        </>}
+        <Head k="fixed" title="Spese fisse" cnt={`${fixedRows.length}`} onAdd={() => open({ type: "fixedEdit" })}
           hint={<Hint to="piano">Spese che si ripetono, come affitto o abbonamenti. Escono da sole dal loro Fondo.</Hint>} />
-        {openSec.fixed && (cfg.fixed.length === 0 ? <div className="empty">Abbonamenti, affitto, rate, assicurazioni: escono da un Fondo, da sole, nel giorno in cui cadono.</div> : (
+        {openSec.fixed && (fixedRows.length === 0 ? <div className="empty">Abbonamenti, affitto, rate: escono da un Fondo, da sole, nel giorno in cui cadono. Quelle che tornano ogni tanto (assicurazione, bollo) stanno meglio nella Cometa.</div> : (
           <div className="card" style={{ padding: "0 14px" }}>
-            {cfg.fixed.map((r) => { const f = cfg.funds.find((x) => x.id === r.fundId); return (
+            {fixedRows.map((r) => { const f = cfg.funds.find((x) => x.id === r.fundId); return (
               <div key={r.id} className="inline">
                 <div className="ico" style={{ background: colOf(f || { icon: "wallet" }) }}><IcoOf k={f?.icon || "wallet"} size={15} /></div>
                 <button className="nm" style={{ textAlign: "left" }} onClick={() => open({ type: "fixedEdit", id: r.id })}>{r.name}<small>{f?.name || "senza Fondo"} - {recSummary(r)}{r.active === false ? " - ferma" : ""}</small></button>
@@ -3642,12 +4123,14 @@ const IncomeEditSheet = ({ id, cfg, act, onClose }) => {
   const [startYm, setStartYm] = useState(ex?.startYm || null);
   const [endYm, setEndYm] = useState(ex?.endYm || null);
   const [dest, setDest] = useState((ex?.dest || []).map((d) => ({ ...d })));
+  const [auto, setAuto] = useState(ex ? incAuto(ex) : true);
   const live = cfg.funds.filter((f) => f.state === "active");
   const destTot = r2(dest.reduce((s, d) => s + (d.pct || 0), 0));
   const ok = name.trim() && amount > 0 && destTot <= 100.005;
   const save = () => {
     const patch = { name: name.trim(), icon, color, amount: r2(amount), unit: rep.unit, every: rep.every, months: rep.months, start: rep.start, startYm, endYm,
-      dest: dest.filter((d) => d.fundId && d.pct > 0).map((d) => ({ fundId: d.fundId, pct: r2(d.pct) })) };
+      dest: dest.filter((d) => d.fundId && d.pct > 0).map((d) => ({ fundId: d.fundId, pct: r2(d.pct) })),
+      ...(auto ? (ex && ex.auto === false ? { auto: true } : {}) : { auto: false }) };
     if (ex) { act.saveRule("incomes", id, patch, onClose); return; }
     act.addIncome(patch); onClose();
   };
@@ -3655,14 +4138,18 @@ const IncomeEditSheet = ({ id, cfg, act, onClose }) => {
     <Sheet onClose={onClose} title={ex ? "Entrata stimata" : "Nuova entrata stimata"} tall>
       <div className="bd">
         <div className="field"><label>Nome</label><input className="inp" value={name} placeholder="Es. Entrate mensili, fatture, affitto incassato" onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></div>
-        <div className="field"><label>Importo</label><div className="row"><AmountField live value={amount} onCommit={setAmount} /><span className="t-s dim">ogni volta</span></div></div>
+        <div className="field"><label>Stima</label><div className="row"><AmountField live value={amount} onCommit={setAmount} /><span className="t-s dim">ogni volta</span></div></div>
         <RepPicker value={rep} onChange={setRep} />
+        <div className="field incmodo"><label>Quando arriva</label>
+          <Seg value={auto ? "auto" : "man"} onChange={(k) => setAuto(k === "auto")} items={[["auto", "Si registra da sola"], ["man", "La registro io"]]} />
+          <div className="t-xs dim" style={{ lineHeight: 1.45 }}>{auto ? "Entra da sola nel suo giorno all'importo stimato. Se arriva diverso la correggi con un tocco dal Presente, nei giorni dopo l'arrivo." : "La stima serve al Piano e al Futuro. Gli incassi veri li aggiungi tu dal +, uno alla volta, e il mese mostra quanto è arrivato sulla stima."}</div>
+          <div className="t-xs faint" style={{ lineHeight: 1.45 }}>{auto ? "Per chi incassa in giorni variabili (fatture, turni): \"La registro io\", con i Fondi a percentuale." : "Per uno stipendio fisso: \"Si registra da sola\", e se è diverso lo correggi con un tocco."}</div>
+        </div>
         <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} only={INC_ICONS} />
         <div className="row">
           <div className="field grow"><label>Vale da (facoltativo)</label><MonthField value={startYm} onChange={setStartYm} /></div>
           <div className="field grow"><label>Fino a (facoltativo)</label><MonthField value={endYm} onChange={setEndYm} /></div>
         </div>
-        <div className="t-xs faint">Si registra da sola nel giorno in cui cade, con questo importo. Se arriva diverso, correggi il movimento dal Passato: il Punto sistema il resto.</div>
         <div className="field"><label className="row" style={{ gap: 6 }}>Quando arriva, va a (facoltativo)
           <Hint to="piano">Una parte va subito a Fondi o Stelle; il resto resta in Riserva. Utile per tredicesime e premi.</Hint></label>
           {dest.map((d, i) => (
@@ -3694,7 +4181,8 @@ const IncomeEditSheet = ({ id, cfg, act, onClose }) => {
 /* ================= FOGLIO - SPESA FISSA (nel Piano) ===================== */
 const FixedEditSheet = ({ id, cfg, act, onClose }) => {
   const ex = id ? cfg.fixed.find((x) => x.id === id) : null;
-  const funds = cfg.funds.filter((f) => f.state !== "closed");
+  /* non da un Fondo fuori conto; dalla Cometa solo le sue voci, che si fanno nella sua scheda */
+  const funds = cfg.funds.filter((f) => f.state !== "closed" && ((!isOut(f) && !isComet(f)) || (ex && ex.fundId === f.id)));
   const [name, setName] = useState(ex?.name || "");
   const [amount, setAmount] = useState(ex?.amount || 0);
   const [fundId, setFundId] = useState(ex ? (funds.some((f) => f.id === ex.fundId) ? ex.fundId : null) : funds[0]?.id || null);
@@ -3759,7 +4247,7 @@ const EndFundSheet = ({ id, cfg, E, txs, act, onDone, onClose }) => {
   const others = cfg.funds.filter((x) => x.id !== id && x.state !== "closed");
   const dest = to === "res" ? null : to;
   const toName = to === "res" ? "Riserva" : others.find((x) => x.id === to)?.name || "";
-  const word = f.star ? "la Stella" : "il Fondo";
+  const word = isComet(f) ? "la Cometa" : f.star ? "la Stella" : "il Fondo";
   return (
     <Sheet onClose={onClose} title={step === 0 ? `Chiudere o eliminare ${f.name}?` : "Dove passano i movimenti?"}>
       <div className="bd">
@@ -3847,7 +4335,7 @@ const CatSheet = ({ kind, id, name, test, long, txs, open, onClose }) => {
         <div className="card" style={{ padding: "0 14px" }}>
           {list.map((t) => (
             <button key={t.id} className="inline" style={{ width: "100%", textAlign: "left" }} onClick={() => open({ type: "tx", id: t.id })}>
-              <div className="nm">{t.note || (kind === "out" ? "Spesa" : "Entrata")}<small>{dayLabel(t.date)}{t.fixedId || t.incomeId ? " - dal Piano" : ""}</small></div>
+              <div className="nm">{t.note || (kind === "out" ? "Spesa" : "Entrata")}<small>{dayLabel(t.date)}{t.fixedId || t.incomeId ? " - dal Piano" : ""}{estNote(t)}</small></div>
               <span className={"num t-s " + (kind === "in" ? "pos" : "")}>{kind === "in" ? "+" : "-"}{eur(t.amount)}</span>
             </button>
           ))}
@@ -3856,12 +4344,12 @@ const CatSheet = ({ kind, id, name, test, long, txs, open, onClose }) => {
     </Sheet>
   );
 };
-const TxSheet = ({ t, cfg, act, onDelete, onAlloc, onClose }) => {
+const TxSheet = ({ t, cfg, act, onDelete, onAlloc, onFix, onClose }) => {
   const [amount, setAmount] = useState(t.amount);
   const [date, setDate] = useState(t.date);
   const [note, setNote] = useState(t.note || "");
   const [fundId, setFundId] = useState(t.fundId || null);
-  const funds = cfg.funds.filter((f) => f.state !== "closed");
+  const funds = cfg.funds.filter((f) => f.state !== "closed" && (!isOut(f) || f.id === t.fundId));
   const title = t.kind === "in" ? "Entrata" : t.kind === "out" ? "Spesa" : t.kind === "adj" ? "Scarto del Punto"
     : t.dir === "xfer" ? "Spostamento tra buste" : t.tag === "refill" ? "Ricarica" : t.tag === "percent" ? "Quota delle entrate" : t.tag === "dest" ? "Destinazione di un'entrata" : t.tag === "start" ? "Primo riempimento" : t.dir === "fill" ? "Riempimento" : "Svuotamento";
   const changed = amount !== t.amount || date !== t.date || note !== (t.note || "") || fundId !== (t.fundId || null);
@@ -3880,6 +4368,8 @@ const TxSheet = ({ t, cfg, act, onDelete, onAlloc, onClose }) => {
                 <span style={{ color: fundId === f.id ? "inherit" : colOf(f), display: "grid" }}><IcoOf k={f.icon} size={14} /></span>{f.name}</button>)}
             </div></div>
         )}
+        {t.kind === "in" && t.est != null && <div className="t-s dim estline">Stimato {eur(t.est)}, arrivato {eur(t.amount)}{Math.abs(t.est - t.amount) < 0.005 ? ": come da stima" : ""}.</div>}
+        {t.kind === "in" && t.est != null && onFix && <button className="btn ghost sm" style={{ alignSelf: "flex-start" }} onClick={() => onFix(t.id)}><Pencil size={14} /> Correggi l'importo e ricalcola le quote</button>}
         {(t.incomeId || t.fixedId) && <div className="t-xs faint">Nato dal Piano. Correggerlo qui cambia solo questa volta.</div>}
         {t.kind === "in" && onAlloc && <button className="btn ghost sm" style={{ alignSelf: "flex-start" }} onClick={() => onAlloc(t.id)}><Star size={14} /> Dove va? Dagli una rotta</button>}
         {(t.tag === "refill" || t.tag === "percent" || t.tag === "dest") && <div className="t-xs faint">Movimento automatico: puoi correggere l'importo o eliminarlo, il saldo si ricalcola.</div>}
@@ -3902,7 +4392,7 @@ const buildDistribution = (cfg, F, E, txs) => {
   const past = Array.from({ length: PAST_N }, (_, i) => ymAt(i - PAST_N));
   const now = ymAt(0);
   const hist = {};
-  const isStar = (id) => !!cfg.funds.find((x) => x.id === id)?.star;
+  const isStar = (id) => { const x = cfg.funds.find((g) => g.id === id); return !!x && (!!x.star || isComet(x)); };
   [...past, now].forEach((ym) => { hist[ym] = { inc: {}, out: {}, mv: {}, tot: { inc: 0, out: 0 } }; });
   const addOut = (h, id, v) => { h.out[id] = r2((h.out[id] || 0) + v); h.tot.out = r2(h.tot.out + v); };
   txs.forEach((t) => {
@@ -3929,7 +4419,7 @@ const buildDistribution = (cfg, F, E, txs) => {
   ];
   const incomes = cfg.incomes.map((l) => ({ id: l.id, name: l.name }));
   if (Object.values(hist).some((h) => h.inc._)) incomes.push({ id: "_", name: "Entrate extra" });
-  const funds = F.act.filter((f) => !f.star), stars = F.act.filter((f) => f.star);
+  const funds = F.act.filter((f) => !f.star && !isComet(f)), stars = F.act.filter((f) => f.star || isComet(f));
   if (Object.values(hist).some((h) => h.out[RES_KEY])) funds.push({ id: RES_KEY, name: "Dalla Riserva" });
   const moved = cfg.funds.filter((f) => !f.star && Object.values(hist).some((h) => Math.abs(h.mv[f.id] || 0) > 0.005));
   const planNow = { inc: incomeByAt(cfg, now), out: {} };
@@ -4067,15 +4557,21 @@ const NowCell = ({ eff, plan, tone }) => {
     </td>
   );
 };
-const DistSheet = ({ cfg, F, E, txs, onClose }) => {
+const DistSheet = ({ cfg, F, E, txs, open, onClose }) => {
   const D = useMemo(() => buildDistribution(cfg, F, E, txs), [cfg, F, E, txs]);
   const wrapRef = useRef(null);
   useEffect(() => { const w = wrapRef.current; if (!w) return; const now = w.querySelector("th.now"); if (now) { const first = w.querySelector("tr.mon th"); w.scrollLeft = Math.max(0, now.offsetLeft - (first ? first.offsetWidth : 130) - 64); } }, []);
   const nPast = D.cols.filter((c) => c.kind === "past").length, nPlan = D.cols.filter((c) => c.kind === "plan").length;
+  /* una cella futura di un Fondo o di una Stella si tocca: salta, importo diverso, togli l'eccezione */
   const Item = ({ name, kind, id }) => (
-    <tr className="it"><td>{name}</td>{D.cols.map((c) => c.kind === "now"
-      ? <NowCell key={c.ym} eff={D.cell(c, kind, id)} plan={D.plan(kind, id)} tone={kind === "inc" ? "in" : "out"} />
-      : <td key={c.ym} className={"n " + c.kind}>{cellNum(D.cell(c, kind, id))}</td>)}</tr>
+    <tr className="it"><td>{name}</td>{D.cols.map((c) => {
+      if (c.kind === "now") return <NowCell key={c.ym} eff={D.cell(c, kind, id)} plan={D.plan(kind, id)} tone={kind === "inc" ? "in" : "out"} />;
+      const tap = !!open && c.kind === "plan" && kind === "out" && id !== RES_KEY;
+      const st = tap && c.m.st ? c.m.st[id] : null, due = tap && c.m.due && c.m.due[id] && c.m.due[id].length ? c.m.due[id] : null;
+      return <td key={c.ym} className={"n " + c.kind + (tap ? " tap" : "") + (st ? " ex" : "") + (due ? " due" : "")}
+        title={[st ? MONTH_MARKS[st === "before" ? "from" : st] : "", due ? "Scadenza: " + due.map((d) => `${d.name} ${eur(d.amount)}`).join(", ") : ""].filter(Boolean).join(" - ") || undefined}
+        onClick={tap ? () => open({ type: "over", id, ym: c.ym }) : undefined}>{st && Math.abs(D.cell(c, kind, id)) < 0.005 ? "0" : cellNum(D.cell(c, kind, id))}</td>;
+    })}</tr>
   );
   const Head = ({ cls, label, fn, planTot, tone }) => (
     <tr className={"sh " + cls}><td>{label}</td>{D.cols.map((c) => c.kind === "now" && planTot != null
@@ -4114,6 +4610,7 @@ const DistSheet = ({ cfg, F, E, txs, onClose }) => {
         <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
           <span className="dkey past">consuntivo</span><span className="dkey now">in corso: effettivo/pianificato</span><span className="dkey plan">piano</span>
         </div>
+        <div className="t-xs faint">Tocca una cella del Piano di un Fondo o di una Stella per saltare quel mese o dargli un importo diverso. In ottone i mesi con pausa o eccezione{F.comet ? "; il punto segna una scadenza della Cometa" : ""}.</div>
         <div className="dwrap" ref={wrapRef}>
           <table className="dt">
             <thead>
@@ -5154,6 +5651,8 @@ export default function Sestante() {
   /* una pila di fogli: chiudendo si torna indietro passo per passo */
   const push = (sh) => setSheet((prev) => (sh ? { ...sh, prev: prev || null } : null));
   const close = () => setSheet((sh) => (sh && sh.prev ? sh.prev : null));
+  /* prende il posto del foglio aperto: chiudendo si torna a quello di prima */
+  const swap = (sh) => setSheet((cur) => ({ ...sh, prev: cur ? cur.prev || null : null }));
 
   /* Dropbox: scarica, unisce per codice, salva; se nel frattempo un altro
      dispositivo ha scritto, riprova. quiet vero: giro automatico, che parla
@@ -5604,7 +6103,12 @@ export default function Sestante() {
     incomeEdit: () => <IncomeEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
     fixedEdit: () => <FixedEditSheet id={sheet.id} cfg={cfg} act={act} onClose={close} />,
     export: () => <ExportSheet txs={txs} act={act} onClose={close} />,
-    dist: () => <DistSheet cfg={cfg} F={F} E={E} txs={txs} onClose={close} />,
+    dist: () => <DistSheet cfg={cfg} F={F} E={E} txs={txs} open={push} onClose={close} />,
+    over: () => <OverSheet id={sheet.id} ym={sheet.ym} cfg={cfg} F={F} act={act} onClose={close} />,
+    starNew: () => <StarNewSheet act={act} swap={swap} onClose={close} />,
+    cometItem: () => <CometItemSheet id={sheet.id} cfg={cfg} E={E} act={act} onClose={close} />,
+    incomeFix: () => <IncomeFixSheet txId={sheet.txId} cfg={cfg} txs={txs} act={act} onClose={close} />,
+    incasso: () => <IncassoSheet id={sheet.id} cfg={cfg} txs={txs} act={act} onClose={close} />,
     settings: () => <SettingsSheet cfg={cfg} act={act} open={push} onHelp={setHelp} onClose={close} secHdr={secHdr} syncInfo={syncInfo && { ...syncInfo, run: syncRun }} syncFocus={sheet.sync} />,
     sec: () => <SecSheet mode={sheet.mode} hdr={secHdr} act={act} onClose={close} />,
     import: () => <ImportSheet data={sheet.data} info={sheet.info} app={{ cfg, txs, lastRefill }} act={act}
@@ -5615,7 +6119,7 @@ export default function Sestante() {
     confirm: () => <ConfirmSheet title={sheet.title} text={sheet.text} a={sheet.a} b={sheet.b} bDanger={sheet.bDanger} onClose={close}
       onPick={(k) => { (k === "a" ? sheet.onA : sheet.onB)(); if (sheet.saved !== false) toast("Salvato");
         setSheet((sh) => { let x = sh; for (let i = 0; i < (sheet.pops || 1); i++) x = x ? x.prev : null; return x || null; }); }} />,
-    tx: () => (selTx ? <TxSheet t={selTx} cfg={cfg} act={act} onDelete={onDeleteTx} onAlloc={(id) => push({ type: "alloc", txId: id })} onClose={close} /> : null),
+    tx: () => (selTx ? <TxSheet t={selTx} cfg={cfg} act={act} onDelete={onDeleteTx} onAlloc={(id) => push({ type: "alloc", txId: id })} onFix={(id) => swap({ type: "incomeFix", txId: id })} onClose={close} /> : null),
     alloc: () => <AllocSheet txId={sheet.txId} cfg={cfg} E={E} txs={txs} act={act} onClose={close} />,
   };
 
@@ -5642,7 +6146,7 @@ export default function Sestante() {
         </header>
         <main className="content" ref={mainRef}>
           {!loaded ? null : tab === "past" ? <PastView cfg={cfg} txs={txs} open={push} />
-            : tab === "present" ? <PresentView cfg={cfg} E={E} F={F} freq={freq} lastPoint={lastPoint} lastRefill={lastRefill} act={act} open={push} />
+            : tab === "present" ? <PresentView cfg={cfg} E={E} F={F} txs={txs} freq={freq} lastPoint={lastPoint} lastRefill={lastRefill} act={act} open={push} />
             : <FutureView cfg={cfg} E={E} F={F} act={act} open={push} />}
         </main>
         <nav className="bnav">
