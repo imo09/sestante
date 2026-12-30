@@ -137,7 +137,7 @@ ok("cerca: foglio con testo, periodo, tipo, voce", pg.locator(".sheet h3:text-is
    and pg.locator(".sheet .seg button").count() == 2 and pg.locator(".sheet .cercatipo button").all_inner_texts() == ["Tutto", "Entrate", "Uscite", "Modifiche al Piano"]
    and pg.locator(".sheet select[aria-label='Voce']").count() == 1)
 mese = [t for t in st0["txs"] if t["kind"] in ("in", "out") and t["date"][:7] == ym(0)]
-tot = lambda: pg.inner_text(".sheet .cercatot")
+tot = lambda: pg.evaluate("() => { const c = document.querySelector('.sheet .cercatot'), h = c.querySelector('.hintb'); if (h) h.style.display = 'none'; const t = c.innerText; if (h) h.style.display = ''; return t; }")   # senza la "i" della nuvoletta
 ok("cerca: parte dal periodo scelto, con i conti in testa", tot().startswith(f"{len(mese)} movimenti") and all(k in tot() for k in ("Entrate", "Uscite", "Saldo")), tot())
 pg.locator(".sheet .cercain input").fill("pizzeria"); pg.wait_for_timeout(300)
 ok("cerca: sulla nota", tot().startswith("1 movimento") and "25,50" in tot() and "-25,50" in pg.inner_text(".sheet .cercaris") and "Pizzeria da Gino" in pg.inner_text(".sheet .cercaris"), tot())

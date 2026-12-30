@@ -1,5 +1,5 @@
 /* ============================================================================
-   sestante - v19 - Nautargo
+   sestante - 1.11 - nautargo
    "Prima il punto, poi la rotta."
    Passato / Presente / Futuro - local-first - italiano
    ----------------------------------------------------------------------------
@@ -8,6 +8,8 @@
      Fondo     una busta con icona, colore e una regola di ricarica
                (importo fisso ogni mese, oppure una quota delle entrate).
                Con un traguardo e una data diventa una Stella.
+               Fuori conto (out) e' un Investimento; la Cometa (kind
+               "comet") raccoglie le spese che tornano.
      Piano     tutto quello che gira da solo: le Entrate (con la loro
                cadenza), le assegnazioni ai Fondi e alle Stelle, le Spese
                fisse. Le Entrate e le Spese fisse si registrano da sole
@@ -27,7 +29,7 @@ import {
   Smartphone, Wifi, GraduationCap, Briefcase, PawPrint, Baby, Wrench,
   Landmark, PiggyBank, Umbrella, Wallet, Star, Sparkles, Banknote,
   TrendingUp, HandCoins, Receipt, Building2, Anchor, Scale, MoreHorizontal, Copy, FileText,
-  Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, LogOut, History, CalendarClock, Search, GripVertical,
+  Fingerprint, Lock, KeyRound, Cloud, List, FlaskConical, History, CalendarClock, Search, GripVertical,
 } from "lucide-react";
 
 const VERSION = "1.11.0";
@@ -61,7 +63,6 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .num{font-family:'Space Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; letter-spacing:-.01em}
 .pos{color:var(--pos)} .neg{color:var(--neg)} .dim{color:var(--ink-2)} .faint{color:var(--ink-3)}
 .grow{flex:1} .row{display:flex; align-items:center; gap:10px}
-.t-xl{font-size:34px; font-weight:700; line-height:1}
 .t-l{font-size:22px; font-weight:700; line-height:1.1}
 .t-h{font-size:17px; font-weight:700; letter-spacing:-.01em}
 .t-m{font-size:14.5px} .t-s{font-size:13px} .t-xs{font-size:11.5px}
@@ -94,7 +95,6 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .ciclo.c-giro .giro{transform-origin:12px 12px; animation:ciclo 1.1s linear infinite}
 @keyframes ciclo{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ciclo.c-giro .giro{animation:none}}
-.topbar .where{font-size:12px; font-weight:600; opacity:.55; letter-spacing:.02em}
 
 /* ---------- cielo: la fascia blu notte in testa ai tre tempi ----------
    Dentro la fascia i colori di servizio diventano quelli chiari su scuro:
@@ -343,6 +343,7 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .conv .row .btn{flex:1}
 .steps-list{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:10px; font-size:14px; line-height:1.5; color:var(--ink-2)}
 /* ---------- cifre oscurate ---------- */
+.nw{white-space:nowrap}
 .mask{transition:filter .25s ease}
 .app.hide .mask{filter:blur(9px); user-select:none; -webkit-user-select:none}
 .icobtn.eye{width:34px; height:34px; border-radius:11px; color:var(--ink-3)}
@@ -424,8 +425,6 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .inline.logrow .nm{font-weight:500; font-size:13px; line-height:1.35}
 .legend{display:flex; gap:14px; font-size:12px; color:var(--ink-2); align-items:center}
 .legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px}
-.catbar{height:4px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:6px}
-.catbar i{display:block; height:100%; border-radius:99px}
 
 /* ---------- Futuro ---------- */
 /* ---------- dentro la fascia: selettori e grafici del Passato e del Futuro ---------- */
@@ -554,9 +553,6 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .mlg .mk{margin-right:6px}
 .mlg .mtip{color:var(--ink-3)}
 /* schermo largo: tutta la larghezza, con "In programma" e la Storia a fianco */
-.ovl.mpmovl.wide{position:fixed; inset:0; z-index:60; align-items:stretch; padding:18px 24px 22px}
-.mpmovl.wide .mpmsheet{height:100%; max-height:none; max-width:none; background:none; box-shadow:none; border-radius:0; overflow:visible; animation:fade .2s ease both}
-.mpmovl.wide .mpan>.mhd::before{display:none}
 .mpm.full{--c0:170px; --cw:86px; display:grid; grid-template-columns:minmax(0,1fr) 272px}
 .mpm.full .mpan,.mpm.full .mside{background:var(--card); border:1px solid var(--line); border-radius:22px; overflow:hidden;
   box-shadow:0 1px 2px rgba(14,29,42,.05), 0 14px 34px -22px rgba(14,29,42,.4)}
@@ -886,7 +882,8 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .app.wide .ovl>.sheet>.hd::before{display:none}
 .app.wide .ovl>.sheet>.bd{flex:1}
 .app.wide .ovl>.sheet.tall .bd{min-height:0}
-.app.wide .toasts{bottom:26px; z-index:80}
+.app.wide .toasts{bottom:26px; z-index:80; padding:0 16px; transition:right .2s ease}
+.app.wide:has(>.ovl) .toasts{right:min(100%, 460px)}
 .app.wide .hintlayer{z-index:95}
 @keyframes side{from{transform:translateX(34px); opacity:0}to{transform:none; opacity:1}}
 /* primo avvio su schermo largo: la stessa fascia blu in testa alla colonna */
@@ -1178,7 +1175,6 @@ const fundPlan = (f) => {
     if (YM_RE.test(k) && v != null && isFinite(+v) && +v >= 0) over[k] = r2(+v); });
   return { from, pauses, over };
 };
-const hasPlan = (f) => { const p = fundPlan(f); return !!p.from || p.pauses.length > 0 || Object.keys(p.over).length > 0; };
 /* stato del mese: k = "plain" | "before" (non ancora iniziato) | "pause" | "skip" | "over" */
 function planState(f, ym) {
   const p = fundPlan(f);
@@ -1677,17 +1673,20 @@ function readBackupFile(file) {
 const PREF_KEYS = ["hide", "hints", "startMode"];
 const IMPORT_KEYS = ["txs", "plan", "funds", "accounts", "prefs"];
 const fileInfo = (d) => {
-  const c = d.cfg || {}, funds = c.funds || [];
+  const c = d.cfg || {}, funds = (c.funds || []).filter(Boolean), fx = (c.fixed || []).filter(Boolean);
   const date = d.txs.filter((t) => t && t.kind !== "adj").map((t) => t.date).filter(Boolean).sort();
+  /* come nelle schermate: la Cometa sta fra le Stelle, i fuori conto sono Investimenti; le voci della Cometa sono ricorrenze */
+  const comete = new Set(funds.filter(isComet).map((f) => f.id)), ric = fx.filter((r) => comete.has(r.fundId)).length;
   return { movimenti: d.txs.length, punti: d.txs.filter((t) => t && t.kind === "adj").length,
-    fondi: funds.filter((f) => !f.star).length, stelle: funds.filter((f) => f.star).length,
+    fondi: funds.filter((f) => !f.star && !isComet(f) && !isOut(f)).length, stelle: funds.filter((f) => (f.star || isComet(f)) && !isOut(f)).length,
+    investimenti: funds.filter(isOut).length,
     assegnati: funds.filter((f) => (f.rule?.value || 0) > 0).length,
-    entrate: (c.incomes || []).length, fisse: (c.fixed || []).length, conti: (c.accounts || []).filter((a) => a && a.name).length,
+    entrate: (c.incomes || []).length, fisse: fx.length - ric, ricorrenze: ric, conti: (c.accounts || []).filter((a) => a && a.name).length,
     giorno: c.refill ? c.refill.day : null, prefs: PREF_KEYS.filter((k) => c[k] != null).length,
     dal: date[0] || null, al: date[date.length - 1] || null };
 };
-const importAvail = (i) => ({ txs: i.movimenti - i.punti > 0, plan: i.entrate + i.fisse + i.assegnati > 0 || i.giorno != null,
-  funds: i.fondi + i.stelle > 0, accounts: i.conti > 0, prefs: i.prefs > 0 });
+const importAvail = (i) => ({ txs: i.movimenti - i.punti > 0, plan: i.entrate + i.fisse + (i.ricorrenze || 0) + i.assegnati > 0 || i.giorno != null,
+  funds: i.fondi + i.stelle + (i.investimenti || 0) > 0, accounts: i.conti > 0, prefs: i.prefs > 0 });
 /* Importare: una scelta unica per tutto il file e le spunte che dicono
    cosa entra.
      replace  le voci spuntate del file prendono il posto di quelle dell'app;
@@ -1697,6 +1696,10 @@ const importAvail = (i) => ({ txs: i.movimenti - i.punti > 0, plan: i.entrate + 
    giorno di ricarica, funds Fondi e Stelle, accounts conti del Punto, prefs
    occhio, spiegazioni e primo riempimento. La Riserva non ha una spunta:
    viene dai movimenti, e gli scarti del Punto del file non entrano.
+   Con funds entrano anche Cometa e Investimenti (kind, out, worth); il
+   calendario dei Fondi (plan) segue la spunta plan; le voci della Cometa
+   sono spese fisse e seguono plan; la Storia (log) del file entra solo
+   con Sostituisci quando plan e funds sono spuntati insieme.
    Fondi, Entrate e Spese fisse si riconoscono dal codice o dal nome. Un
    movimento gia' presente (stesso codice, oppure stessi giorno, tipo,
    importo e voce) non si raddoppia. Un Fondo che serve ai movimenti e non
@@ -1712,7 +1715,11 @@ function importPlan(app, d, sel, mode) {
   const A = app.cfg, c = d.cfg || {};
   const fFunds = c.funds || [], fInc = c.incomes || [], fFix = c.fixed || [];
   const fundMap = {}, incMap = {}, fixMap = {};
-  fFunds.forEach((f) => { const m = matchBy(A.funds, f); if (m) fundMap[f.id] = m.id; });
+  /* la Cometa e' una sola: quella del file e' quella dell'app, comunque si chiami; per nome si riconoscono solo voci dello stesso tipo */
+  const cometA = cometOf(A);
+  fFunds.forEach((f) => {
+    const m = A.funds.find((y) => y.id === f.id) || (isComet(f) ? cometA : matchBy(A.funds.filter((y) => !isComet(y)), f));
+    if (m) fundMap[f.id] = m.id; });
   fInc.forEach((l) => { const m = matchBy(A.incomes, l); if (m) incMap[l.id] = m.id; });
   fFix.forEach((r) => { const m = matchBy(A.fixed, r); if (m) fixMap[r.id] = m.id; });
   const fid = (id) => fundMap[id] || id;
@@ -1723,7 +1730,15 @@ function importPlan(app, d, sel, mode) {
     ...(Array.isArray(r.dest) ? { dest: r.dest.map((d) => ({ ...d, fundId: fid(d.fundId) })) } : {}) });
   const noRule = { kind: "calendar", value: 0 };
   const planOf = (f) => ({ rule: sel.plan && f.rule ? f.rule : noRule, cap: f.cap || "accumulate" });
-  const born = (f) => ({ ...f, ...planOf(f), state: f.state || "active", skipRefill: null });
+  /* il calendario del Fondo (inizio, pause, mesi diversi) fa parte del Piano: entra con la sua spunta, altrimenti resta quello dell'app (g) */
+  const cal = (x, f, g) => {
+    const o = { ...x };
+    if (sel.plan) { if (f && (f.plan || (f.star && f.star.start))) o.plan = fundPlan(f); else delete o.plan; }
+    else if (g && g.plan) o.plan = g.plan; else delete o.plan;
+    if (o.star && o.star.start) o.star = { ...o.star, start: null };
+    return o;
+  };
+  const born = (f) => cal({ ...f, ...planOf(f), state: f.state || "active", skipRefill: null }, f, null);
   const created = [];
   /* Fondi e Stelle */
   let funds = A.funds;
@@ -1732,7 +1747,7 @@ function importPlan(app, d, sel, mode) {
     funds = fFunds.map((f) => {
       const g = A.funds.find((x) => x.id === fundMap[f.id]);
       if (!g) created.push(f.name);
-      return { ...f, id: fid(f.id), ...(g && !sel.plan ? { rule: g.rule, cap: g.cap } : planOf(f)), state: f.state || "active", skipRefill: null };
+      return cal({ ...f, id: fid(f.id), ...(g && !sel.plan ? { rule: g.rule, cap: g.cap } : planOf(f)), state: f.state || "active", skipRefill: null }, f, g);
     }).concat(gone.map((g) => ({ ...g, state: "closed" })));
   } else if (sel.funds) {
     funds = [...A.funds, ...fFunds.filter((f) => !fundMap[f.id] && f.state !== "closed").map((f) => { created.push(f.name); return born(f); })];
@@ -1744,7 +1759,7 @@ function importPlan(app, d, sel, mode) {
     fixed = fFix.map((r) => fresh({ ...r, id: fixMap[r.id] || r.id, fundId: fid(r.fundId) }));
     if (c.refill) refill = { day: clamp(Math.round(c.refill.day ?? 1), 0, 28) };
     /* il Piano e' quello del file: un Fondo che il file non conosce resta senza assegnazione */
-    funds = funds.map((f) => { const s = fFunds.find((x) => fid(x.id) === f.id); return s ? { ...f, rule: s.rule || noRule, cap: s.cap || f.cap } : { ...f, rule: noRule }; });
+    funds = funds.map((f) => { const s = fFunds.find((x) => fid(x.id) === f.id); return s ? cal({ ...f, rule: s.rule || noRule, cap: s.cap || f.cap }, s, f) : { ...f, rule: noRule }; });
   } else if (sel.plan) {
     incomes = [...A.incomes, ...fInc.filter((l) => !incMap[l.id]).map(fresh)];
     fixed = [...A.fixed, ...fFix.filter((r) => !fixMap[r.id]).map((r) => fresh({ ...r, fundId: fid(r.fundId) }))];
@@ -1798,7 +1813,9 @@ function importPlan(app, d, sel, mode) {
     : [...A.accounts, ...fAcc.filter((a) => !A.accounts.some((b) => norm(b.name) === norm(a.name))).map((a) => ({ ...a, id: A.accounts.some((b) => b.id === a.id) ? nid() : a.id }))];
   const prefs = {};
   if (sel.prefs && rep) PREF_KEYS.forEach((k) => { if (c[k] != null) prefs[k] = c[k]; });
-  const cfg = { ...A, ...prefs, funds, incomes, fixed, refill, accounts };
+  /* la Storia e' del Piano: quella del file entra solo quando il file sostituisce Piano e Fondi insieme */
+  const log = rep && sel.plan && sel.funds ? (Array.isArray(c.log) ? c.log.filter((x) => x && x.id && x.text) : []) : A.log || [];
+  const cfg = { ...A, ...prefs, funds, incomes, fixed, refill, accounts, log };
   const lastRefill = keepLast ? (d.lastRefill || today) : (app.lastRefill || today);
   /* per il Punto finale: il totale del file (con i suoi scarti) o quello di prima */
   const point = keepLast ? runEngine((d.txs || []).filter((t) => t && t.date && t.kind).map((t) => ({ ...t, amount: r2(+t.amount || 0) })), { funds: fFunds }).netWorth
@@ -2820,13 +2837,21 @@ const NightSky = () => {
         p: rnd() * 6.28, w: 6.28 / (5 + rnd() * 9) }));
       /* su uno schermo largo le costellazioni stanno ai lati della colonna dei dati */
       const k = clamp(W / 1100, .5, 1), side = (W - 600) / 2;
+      /* la cifra principale della fascia: una costellazione che le finirebbe sotto si sposta piu' in basso o piu' in alto, e se non c'e' posto resta appena accennata */
+      const big = c.parentElement && c.parentElement.querySelector ? c.parentElement.querySelector(".big") : null, br = big ? big.getBoundingClientRect() : null;
+      const zone = br && br.width > 2 ? { x0: br.left - r.left - 14, x1: br.right - r.left + 14, y0: br.top - r.top - 10, y1: br.bottom - r.top + 10 } : null;
       shapes = CONSTELLATIONS.map(({ at, pts }, i) => {
         const bw = Math.max(...pts.map((p) => p[0])) * k, bh = Math.max(...pts.map((p) => p[1])) * k;
         const fx = side > bw + 30 ? (at[0] < .5 ? side * (i === 0 ? .5 : .62) : W - side * (i === 1 ? .5 : .6)) : at[0] * W;
-        const x0 = clamp(fx - bw / 2, 6, Math.max(6, W - bw - 6)), y0 = clamp(at[1] * H - bh / 2, 6, Math.max(6, H - bh - 6));
+        const x0 = clamp(fx - bw / 2, 6, Math.max(6, W - bw - 6));
+        let y0 = clamp(at[1] * H - bh / 2, 6, Math.max(6, H - bh - 6)), dim = 1;
+        const hit = (y) => zone && x0 < zone.x1 && x0 + bw > zone.x0 && y < zone.y1 && y + bh > zone.y0;
+        if (hit(y0)) {
+          if (zone.y1 + bh <= H - 6) y0 = zone.y1; else if (zone.y0 - bh >= 6) y0 = zone.y0 - bh; else dim = .3;
+        }
         const p = pts.map(([x, y]) => [x0 + x * k, y0 + y * k]);
         const seg = p.slice(1).map((q, j) => Math.hypot(q[0] - p[j][0], q[1] - p[j][1]));
-        return { p, seg, len: seg.reduce((a, b) => a + b, 0), r: 1 + .4 * k };
+        return { p, seg, len: seg.reduce((a, b) => a + b, 0), r: 1 + .4 * k, dim };
       });
     };
     const draw = (t, still) => {
@@ -2842,8 +2867,8 @@ const NightSky = () => {
         /* 0-22% si traccia, fino al 60% resta, al 75% e' svanita, poi riposa */
         const q = still ? .4 : ((t + i * SKY_STEP) % SKY_CYCLE) / SKY_CYCLE;
         const part = q < .22 ? q / .22 : 1;
-        const al = q < .22 ? .16 : q < .6 ? .16 - .05 * (q - .22) / .38 : q < .75 ? .11 * (1 - (q - .6) / .15) : 0;
-        const nd = q < .22 ? .2 + .35 * part : q < .6 ? .55 : q < .75 ? .55 - .35 * (q - .6) / .15 : .2;
+        const al = sh.dim * (q < .22 ? .16 : q < .6 ? .16 - .05 * (q - .22) / .38 : q < .75 ? .11 * (1 - (q - .6) / .15) : 0);
+        const nd = sh.dim * (q < .22 ? .2 + .35 * part : q < .6 ? .55 : q < .75 ? .55 - .35 * (q - .6) / .15 : .2);
         if (al > .004) {
           let left = sh.len * part;
           ctx.strokeStyle = `rgba(233,237,236,${al.toFixed(3)})`;
@@ -3261,7 +3286,7 @@ const FundRow = ({ f, bal, spent, per, star, comet, invest, fixedOver, onOpen, o
   } else if (comet) {
     const nx = comet.next;
     p = nx && nx.amount > 0 ? clamp(Math.max(bal, 0) / nx.amount, 0, 1) : 0;
-    meta = nx ? `prossima: ${nx.name}, ${eur(nx.amount)} ${aMese(ymOf(nx.date))}` : comet.items.length ? "nessuna scadenza nei prossimi 12 mesi" : "nessuna voce ancora";
+    meta = nx ? <>prossima: {nx.name}, <span className="nw">{eur(nx.amount)} {aMese(ymOf(nx.date))}</span></> : comet.items.length ? "nessuna scadenza nei prossimi 12 mesi" : "nessuna voce ancora";
     small = comet.quota > 0 ? `${eurK(comet.quota)} al mese` : "quota a zero";
     tip = "Pronto per la prossima scadenza"; warn = bal < -0.005;
   } else if (star) {
@@ -3287,9 +3312,9 @@ const FundRow = ({ f, bal, spent, per, star, comet, invest, fixedOver, onOpen, o
           {pz && <span className="pz" title="Ricarica in pausa"><Pause size={12} />{pz === "in pausa" ? "" : pz}</span>}
           {fixedOver > 0 && <span className="tag warn">fisse {eurK(fixedOver)}</span>}
         </div>
-        <div className="meta">{meta}</div>
+        <div className={"meta" + (star ? "" : " mask")}>{meta}</div>
       </div>
-      <div className={"val num" + (bal < -0.005 ? " neg" : "")}>{eur(shown)}<small>{small}</small></div>
+      <div className={"val num mask" + (bal < -0.005 ? " neg" : "")}>{eur(shown)}<small>{small}</small></div>
       {bar && <div className="gauge" title={tip}><i style={{ width: (p * 100) + "%", background: g }} /><b style={{ left: (p * 100) + "%", color: g }} /></div>}
     </div>
   );
@@ -3305,7 +3330,7 @@ const IncomeBox = ({ cfg, txs, act, open }) => {
   return (
     <>
       <div className="sec incsec"><h2>Entrate di {meseLungo(ym)}</h2>
-        <Hint to="piano">Le entrate automatiche appena arrivate, da confermare o correggere, e quelle che registri tu, con l'arrivato sulla stima.</Hint>
+        <Hint to="entrate">Le entrate automatiche appena arrivate, da confermare o correggere, e quelle che registri tu, con l'arrivato sulla stima.</Hint>
         {B.auto.length > 0 && <span className="cnt">{left <= 0 ? "sparisce domani" : `sparisce fra ${left + 1} giorni`}</span>}</div>
       <div className="list incbox">
         {B.auto.map((a) => (
@@ -3445,7 +3470,7 @@ const PresentBody = ({ cfg, E, F, txs, freq, lastRefill, act, open }) => {
 
       <IncomeBox cfg={cfg} txs={txs} act={act} open={open} />
 
-      <SectionHead title="Fondi" open={!cl.funds} cnt={`${funds.length} - ${eurK(fundsTot)}`}
+      <SectionHead title="Fondi" open={!cl.funds} cnt={<>{funds.length} - <span className="num mask">{eur(fundsTot)}</span></>}
         hint={<Hint to="fondo">Buste da cui escono le spese. La barra si riempie con lo speso dall'ultima ricarica; tocca l'icona per una spesa.</Hint>}
         warn={negFunds.length > 0} onToggle={() => act.toggleSection("funds")} onAdd={() => open({ type: "fundEdit" })} />
       {!cl.funds && (funds.length === 0 ? (
@@ -3465,8 +3490,8 @@ const PresentBody = ({ cfg, E, F, txs, freq, lastRefill, act, open }) => {
       ))}
 
       <SectionHead title="Stelle" open={!cl.stars}
-        hint={<Hint to="stella">Fondi con un traguardo e una data. La barra si riempie verso il traguardo. La Cometa raccoglie le spese che tornano.</Hint>}
-        cnt={`${stars.length}${starsTot > 0 ? ` - ${eurK(starsTot)}` : ""}${badStars.length ? ` - ${badStars.length} in ritardo` : ""}`}
+        hint={<Hint to={comet ? "cometa" : "stella"}>Fondi con un traguardo e una data. La barra si riempie verso il traguardo. La Cometa raccoglie le spese che tornano.</Hint>}
+        cnt={<>{stars.length}{starsTot > 0 && <> - <span className="num mask">{eur(starsTot)}</span></>}{badStars.length ? ` - ${badStars.length} in ritardo` : ""}</>}
         warn={badStars.length > 0} onToggle={() => act.toggleSection("stars")} onAdd={() => open(comet ? { type: "fundEdit", star: true } : { type: "starNew" })} />
       {!cl.stars && (stars.length === 0 ? (
         <>
@@ -3485,8 +3510,8 @@ const PresentBody = ({ cfg, E, F, txs, freq, lastRefill, act, open }) => {
 
       {inv.any && (<>
         <SectionHead title="Investimenti" open={!cl.invest}
-          hint={<Hint to="fondo">Fondi fuori conto: soldi versati altrove. Non entrano in "in tutto" né nel Punto. Il valore di oggi lo scrivi tu.</Hint>}
-          cnt={inv.valued ? `${inv.rows.length} - vale ${eurK(inv.worth)}` : `${inv.rows.length} - versato ${eurK(inv.paid)}`}
+          hint={<Hint to="investimenti">Fondi fuori conto: soldi versati altrove. Non entrano in "in tutto" né nel Punto. Il valore di oggi lo scrivi tu.</Hint>}
+          cnt={<>{inv.rows.length} - {inv.valued ? "vale" : "versato"} <span className="num mask">{eur(inv.valued ? inv.worth : inv.paid)}</span></>}
           onToggle={() => act.toggleSection("invest")} onAdd={() => open({ type: "fundEdit", draft: { out: true, icon: "gain" } })} />
         {!cl.invest && (
           <div className="list invest">
@@ -3700,12 +3725,13 @@ const PastHero = ({ P, cfg, act, open, chartH }) => {
         <Hint dark to="passato">Entrate e spese registrate. Tocca una colonna, poi una voce per vedere e correggere i movimenti.</Hint>
         <div className="grow" />
         <button className="icobtn" aria-label="Esporta i movimenti" onClick={() => open({ type: "export" })}><FileSpreadsheet size={18} /></button>
+        {act && <EyeBtn hide={cfg.hide} onToggle={act.toggleHide} dark />}
       </div>
-      <div className={"big num" + (saldo < -0.005 ? " neg" : "")} aria-label={"Saldo " + eur(saldo)}>{saldo < -0.005 ? "-" : "+"}{eur(Math.abs(saldo))}</div>
+      <div className={"big num mask" + (saldo < -0.005 ? " neg" : "")} aria-label={"Saldo " + eur(saldo)}>{saldo < -0.005 ? "-" : "+"}{eur(Math.abs(saldo))}</div>
       <div className="sub">
         {isAvg && <span>{cur.proj ? "Saldo annuo" : "Saldo medio"}</span>}
-        <span><i className="k" style={{ background: "var(--pos)" }} />entrate <b className="num">{eur(cur.inv)}</b></span>
-        <span><i className="k" style={{ background: "var(--neg)" }} />uscite <b className="num">{eur(cur.outv)}</b></span>
+        <span><i className="k" style={{ background: "var(--pos)" }} />entrate <b className="num mask">{eur(cur.inv)}</b></span>
+        <span><i className="k" style={{ background: "var(--neg)" }} />uscite <b className="num mask">{eur(cur.outv)}</b></span>
       </div>
       <div className="granseg"><Seg value={gran} onChange={(g) => { P.setGran(g); P.setSel(null); }} items={GRANS} /></div>
       {gran !== "c" ? (
@@ -3723,7 +3749,7 @@ const PastHero = ({ P, cfg, act, open, chartH }) => {
           <div className="field grow"><label htmlFor="pal">Al</label><input id="pal" className="inp sm" type="date" value={P.to} max={todayISO()} onChange={(e) => e.target.value && P.setTo(e.target.value)} /></div>
         </div>
       )}
-      <div className="skychart">
+      <div className="skychart mask">
         {gran === "c" ? <PeriodBars inv={P.custom.inv} outv={P.custom.outv} height={chartH || 150} />
           : <PastChart cols={cols} avg={avg} gran={gran} sel={sel == null ? cols.length - 1 : sel} onSel={P.setSel} h={histH} height={chartH}
               onH={act && !chartH ? (i) => act.setUi({ histH: i }) : null} />}
@@ -3756,7 +3782,7 @@ const PastBody = ({ P, cfg, open }) => {
                         <IcoOf k={t.kind === "out" ? (f?.icon || "wallet") : (l?.icon || "gift")} size={15} /></div>
                       <div className="nm">{t.note || (t.kind === "out" ? "Spesa" : l?.name || "Entrata extra")}
                         <small>{t.kind === "out" ? (f?.name || (t.fundId ? "Fondo eliminato" : "Dalla Riserva")) : (l?.name || "Entrata extra")}{t.fixedId || t.incomeId ? " - dal Piano" : ""}{estNote(t)}</small></div>
-                      <span className={"num t-s " + (t.kind === "in" ? "pos" : "")}>{t.kind === "in" ? "+" : "-"}{eur(t.amount)}</span>
+                      <span className={"num t-s mask " + (t.kind === "in" ? "pos" : "")}>{t.kind === "in" ? "+" : "-"}{eur(t.amount)}</span>
                     </button>
                   </React.Fragment>
                 );
@@ -3769,7 +3795,7 @@ const PastBody = ({ P, cfg, open }) => {
       )}
       {view === "cat" && [["Uscite", cats.outs, cur.outv, "out"], ["Entrate", cats.ins, cur.inv, "in"]].map(([title, list, tot, kind]) => (
         <div key={kind}>
-          <div className="sec"><h2>{title}</h2><span className="cnt num">{list.length ? eur(tot) + (isAvg ? (cur.proj ? " in proiezione" : " in media") : "") : ""}</span></div>
+          <div className="sec"><h2>{title}</h2><span className="cnt num mask">{list.length ? eur(tot) + (isAvg ? (cur.proj ? " in proiezione" : " in media") : "") : ""}</span></div>
           <div className="list">
             {list.length === 0 ? <div className="empty">Niente in questo periodo.</div> : list.map((c) => {
               const col = kind === "out" ? colOf(c.f || { icon: "wallet" }) : colOf(c.l || { icon: "salary" });
@@ -3780,7 +3806,7 @@ const PastBody = ({ P, cfg, open }) => {
                   <div className="ico" style={{ background: col, width: 34, height: 34, borderRadius: 11 }}><IcoOf k={ico} size={16} /></div>
                   <div style={{ minWidth: 0 }}><div className="nm"><span>{c.name}</span></div>
                     <div className="meta">{pctFmt(tot > 0 ? c.v / tot * 100 : 0)} del totale</div></div>
-                  <div className="val num" style={{ fontSize: 14 }}>{eur(c.v)}</div>
+                  <div className="val num mask" style={{ fontSize: 14 }}>{eur(c.v)}</div>
                   <div className="gauge"><i style={{ width: (tot > 0 ? c.v / tot * 100 : 0) + "%", background: col }} /></div>
                 </button>
               );
@@ -3876,15 +3902,15 @@ const FutureBody = ({ V, cfg, E, F, open }) => {
       </div>
       <div className="sec"><h2>Stelle</h2>
         <Hint to="stella">I tuoi traguardi. Ognuno dice quando arriva con il Piano di adesso.</Hint>
-        <span className="cnt">{nStars ? `${nStars}${starsTot > 0 ? ` - ${eur(starsTot)}` : ""}` : ""}</span><div className="grow" />
+        <span className="cnt">{nStars ? <>{nStars}{starsTot > 0 && <> - <span className="num mask">{eur(starsTot)}</span></>}</> : ""}</span><div className="grow" />
         <button className="add" onClick={() => open(cometOf(cfg) ? { type: "fundEdit", star: true } : { type: "starNew" })} aria-label="Nuova Stella"><Plus size={17} /></button></div>
       <div className="list">
         {F.comet && (() => { const cm = F.comet, nx = cm.dues[0], bal = E.bal[cm.f.id] || 0; return (
           <button className="starrow cometrow" onClick={() => open({ type: "fund", id: cm.f.id })}>
             <Ring p={nx && nx.amount > 0 ? clamp(Math.max(bal, 0) / nx.amount, 0, 1) : 0} color="#9A8FC4" icon={cm.f.icon} />
             <div style={{ minWidth: 0 }}><div className="nm">{cm.f.name} <span className="tag comet">Cometa</span></div>
-              <div className="ph">{nx ? `prossima: ${nx.name}, ${eur(nx.amount)} ${aMese(ymOf(nx.date))}` : "nessuna scadenza in vista"}</div></div>
-            <div className="val num">{eurK(cm.quota)}<small>al mese</small></div>
+              <div className="ph mask">{nx ? <>prossima: {nx.name}, <span className="nw">{eur(nx.amount)} {aMese(ymOf(nx.date))}</span></> : "nessuna scadenza in vista"}</div></div>
+            <div className="val num mask">{eurK(cm.quota)}<small>al mese</small></div>
           </button>); })()}
         {F.stars.length === 0 ? F.comet ? null : <div className="empty">Nessuna Stella sulla rotta. Aggiungine una dal +: un traguardo, una data, e vedi quando arrivi.</div>
           : F.stars.map((s) => (
@@ -3893,7 +3919,7 @@ const FutureBody = ({ V, cfg, E, F, open }) => {
               <Ring p={s.p} color={s.ok ? STAR_OK : STAR_LATE} icon={s.f.icon} />
               <div style={{ minWidth: 0 }}><div className="nm">{s.f.name}</div>
                 <div className="ph">{starPhrase(s)}{s.deadline >= 0 && s.need > 0 ? ` - entro ${ymTag(ymOf(s.f.star.date))}` : ""}</div></div>
-              <div className="val num">{pctFmt(s.p * 100)}<small>{eurK(s.have)} di {eurK(s.f.star.target)}</small></div>
+              <div className="val num mask">{pctFmt(s.p * 100)}<small>{eurK(s.have)} di {eurK(s.f.star.target)}</small></div>
             </button>
           ))}
       </div>
@@ -3979,7 +4005,7 @@ const AddSheet = ({ cfg, E, txs, freq, fundId: pre, onSave, open, onClose }) => 
   return (
     <Sheet onClose={onClose} title={kind === "out" ? (preF ? `Spesa da ${preF.name}` : "Nuova spesa") : "Entrata extra"}
       right={<div className="row" style={{ gap: 2, marginTop: 12 }}>
-        <Hint to="piano">{kind === "out" ? "Una spesa già fatta, una volta sola. Per quelle che si ripetono usa l'icona accanto." : "Un rimborso o un regalo, oppure un incasso di un'entrata che registri tu: tocca la sua voce. Scegli dove va: in Riserva o subito in una busta."}</Hint>
+        <Hint to={kind === "out" ? "piano" : "entrate"}>{kind === "out" ? "Una spesa già fatta, una volta sola. Per quelle che si ripetono usa l'icona accanto." : "Un rimborso o un regalo, oppure un incasso di un'entrata che registri tu: tocca la sua voce. Scegli dove va: in Riserva o subito in una busta."}</Hint>
         {kind === "out" && <button className="icobtn recb" aria-label="Nuova spesa fissa, che si ripete" title="Spesa fissa, che si ripete" onClick={() => open({ type: "fixedEdit" })}><Repeat size={17} /></button>}
       </div>}>
       <div className="bd add" style={{ gap: 10 }}>
@@ -4066,8 +4092,10 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
   const star = F.stars.find((s) => s.f.id === id);
   const per = F.monthly(f);
   const fixed = com ? [] : (cfg.fixed || []).filter((r) => r.fundId === id && r.active !== false);
-  const agenda = planAgenda(f), storia = logFor(cfg, id), pz = pauseLabel(f);
-  const agendaOff = (x) => (x.kind === "pause" ? act.removePause(id, x.from) : x.kind === "from" ? act.setPlanFrom(id, null) : act.setOver(id, x.ym, null));
+  const storia = logFor(cfg, id), pz = pauseLabel(f);
+  /* la pausa data dal pulsante (ferma subito, senza date) sta in testa a "In programma" come le pause a calendario */
+  const agenda = [...(f.state === "paused" ? [{ kind: "pause", ym: "", now: true, active: true, text: "In pausa da adesso, finché non la riattivi" }] : []), ...planAgenda(f)];
+  const agendaOff = (x) => (x.now ? act.togglePause(id) : x.kind === "pause" ? act.removePause(id, x.from) : x.kind === "from" ? act.setPlanFrom(id, null) : act.setOver(id, x.ym, null));
   const allMoves = [...txs].filter((t) => t.fundId === id || t.fromFundId === id).sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   const moves = allMoves.slice(0, shown);
   const lab = (t) => moveLabel(t, id, cfg);
@@ -4093,7 +4121,7 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
           </div>
           <div className="sub">Una sola Cometa per tutte le spese che tornano. La quota al mese si calcola da sola: è il minimo che fa arrivare pronta ogni voce alla sua scadenza, e si ricalcola a ogni ricarica.{com.rate > 0 ? ` A regime le voci valgono ${eur(com.rate)} al mese.` : ""}</div>
           <div>
-            <div className="sec" style={{ padding: "0 0 8px" }}><h2>Voci</h2><span className="cnt">{com.items.length || ""}</span><div className="grow" />
+            <div className="sec" style={{ padding: "0 0 8px" }}><h2>Voci</h2><Hint to="cometa">Le spese che tornano: per ognuna importo, prossima scadenza e ogni quanto si ripete. A destra la sua quota a regime, importo diviso periodo.</Hint><span className="cnt">{com.items.length || ""}</span><div className="grow" />
               <button className="add" aria-label="Nuova ricorrenza" onClick={() => open({ type: "cometItem" })}><Plus size={17} /></button></div>
             {com.items.length === 0 ? <div className="empty">Nessuna voce ancora. Aggiungi dal + le spese che tornano: assicurazione, bollo, palestra, vacanze.</div> : (
               <div className="card cvoci" style={{ padding: "0 14px" }}>
@@ -4111,7 +4139,7 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
         {inv && (
           <div className="card invcard">
             <div className="kv"><span className="k">Versato</span><span className="num b">{eur(inv.paid)}</span></div>
-            <div className="kv" style={{ alignItems: "center" }}><span className="k">Valore di oggi<small>{inv.at ? `scritto il ${dayShort(inv.at)}` : "lo scrivi tu, quando vuoi"}</small></span>
+            <div className="kv" style={{ alignItems: "center" }}><span className="k"><span className="row" style={{ gap: 6 }}>Valore di oggi <Hint to="investimenti">Quanto vale oggi, scritto a mano quando vuoi. Serve solo a te: i conti di sestante usano il versato.</Hint></span><small>{inv.at ? `scritto il ${dayShort(inv.at)}` : "lo scrivi tu, quando vuoi"}</small></span>
               <span style={{ width: 128 }}><AmountField value={inv.worth || 0} onCommit={(v) => act.setWorth(id, v > 0 ? v : null)} className="inp sm num" /></span></div>
             {inv.gain != null && <div className="kv"><span className="k">Differenza</span><span className={"num b " + (inv.gain > 0.005 ? "pos" : inv.gain < -0.005 ? "neg" : "")}>{inv.gain > 0 ? "+" : ""}{eur(inv.gain)}</span></div>}
             <div className="t-xs faint" style={{ marginTop: 8 }}>{inv.text}. Fuori conto: non entra in "in tutto" né nel Punto, così le oscillazioni non creano scarti. Per versare usa Riempi, o la ricarica mensile.</div>
@@ -4134,7 +4162,7 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
         </div>
         <div className="progr">
           <div className="row" style={{ gap: 6, marginBottom: 6 }}><span className="t-s b">In programma</span>
-            <Hint to="fondo">Pause, mese di inizio e mesi diversi dagli altri. Una voce passata sparisce da sola.</Hint><div className="grow" />
+            <Hint to="ricarica">Pause, mese di inizio e mesi diversi dagli altri. Una voce passata sparisce da sola.</Hint><div className="grow" />
             <button className="btn ghost xs" onClick={() => open({ type: "over", id })}><CalendarClock size={13} /> Un mese diverso</button></div>
           {agenda.length === 0 ? <div className="t-xs faint">Niente in programma. Inizio e pause si impostano dalla matita; un solo mese diverso da qui o da Mese per mese.</div>
             : <AgendaList items={agenda} onRemove={agendaOff} />}
@@ -4179,7 +4207,8 @@ const FundSheet = ({ id, cfg, E, F, txs, act, open, onClose }) => {
         </div>
         {storia.length > 0 && (
           <div className="storiabox">
-            <div className="row t-s b" style={{ gap: 6, marginBottom: 6 }}><History size={14} /> Storia<span className="faint" style={{ fontWeight: 400 }}>- {storia.length}</span></div>
+            <div className="row t-s b" style={{ gap: 6, marginBottom: 6 }}><History size={14} /> Storia<span className="faint" style={{ fontWeight: 400 }}>- {storia.length}</span>
+              <Hint to="storia">Le modifiche al Piano di questa voce, dalla più recente: importi, traguardi, pause, mesi diversi.</Hint></div>
             <div className="card storia" style={{ padding: "2px 14px" }}>
               {storia.slice(0, logN).map((x) => <div key={x.id} className="st">{x.text}<small>{dayLabel(iso(new Date(x.at)))}</small></div>)}
             </div>
@@ -4301,7 +4330,8 @@ const CometItemSheet = ({ id, cfg, E, act, onClose }) => {
               : `Arriva pronta ${aMese(ymOf(next))}: a regime vale ${eur(rate)} al mese.`}
               {Math.abs(qNew - qOld) > 0.005 ? ` La quota della Cometa passa da ${eur(qOld)} a ${eur(qNew)} al mese.` : ""}</div></div>
         )}
-        <div className="field"><label>Alla scadenza</label>
+        <div className="field"><label className="row" style={{ gap: 6 }}>Alla scadenza
+          <Hint to="cometa">Esce da sola: la spesa si registra quel giorno. Spendo a mano: la registri tu dal + quando paghi davvero. In tutti e due i casi la Cometa mette da parte la quota.</Hint></label>
           <Seg value={auto ? "auto" : "man"} onChange={(k) => setAuto(k === "auto")} items={[["auto", "Esce da sola"], ["man", "Spendo a mano"]]} />
           <div className="t-xs faint">{auto ? "Nel giorno della scadenza la spesa si registra da sola, dalla Cometa." : "Alla scadenza non succede niente da solo: la spesa la registri tu dal +, scegliendo la Cometa, quando paghi davvero."}</div>
         </div>
@@ -4483,7 +4513,7 @@ const FundEditSheet = ({ id, draft, star: star0, convert, have = 0, res = 0, cfg
           </div>
         </div>}
         <div className="field calendario"><label className="row" style={{ gap: 6 }}>Calendario della ricarica (facoltativo)
-          <Hint to="fondo">Da quale mese comincia a ricevere, e i mesi in cui la ricarica si ferma. Vale anche per le quote in percentuale e per le destinazioni delle entrate.</Hint></label>
+          <Hint to="ricarica">Da quale mese comincia a ricevere, e i mesi in cui la ricarica si ferma. Vale anche per le quote in percentuale e per le destinazioni delle entrate.</Hint></label>
           <div className="calrow"><span>Ricarica dal mese</span>
             <MonthField value={plan.from} onChange={(ym) => setPlanD(planFrom(P, ym))} label="Ricarica dal mese" /></div>
           <div className="calrow"><span>Pausa da</span>
@@ -4642,7 +4672,7 @@ const PlanSheet = ({ cfg, F, act, open, onClose }) => {
           <div className="t-xs dim" style={{ marginTop: 8 }}>{left < -0.005 ? "Assegni più di quanto entra: la Riserva scende ogni mese." : left < F.income * .1 ? "Il margine è sottile: un imprevisto lo mangia." : F.income > 0 ? "C'è margine: quello che avanza resta libero in Riserva." : "Dichiara almeno un'Entrata per dare una rotta."}</div>
           <div className="kv" style={{ marginTop: 8, borderTop: "1px solid var(--line)", borderBottom: 0, paddingBottom: 0 }}>
             <span className="k row" style={{ gap: 6, minWidth: 0 }}>Giorno della ricarica
-              <Hint to="piano">Il giorno in cui la Riserva riempie i Fondi e le Stelle: non è il giorno dello stipendio. Se la Riserva non basta, tutti in proporzione.</Hint></span>
+              <Hint to="ricarica">Il giorno in cui la Riserva riempie i Fondi e le Stelle: non è il giorno dello stipendio. Se la Riserva non basta, tutti in proporzione.</Hint></span>
             <select className="inp sm" style={{ width: "auto", flex: "0 1 112px", minWidth: 92 }} value={cfg.refill?.day ?? 1} onChange={(e) => act.setRefillDay(+e.target.value)} aria-label="Giorno della ricarica">
               {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>il {i + 1}</option>)}
               <option value={0}>ultimo del mese</option>
@@ -4651,7 +4681,7 @@ const PlanSheet = ({ cfg, F, act, open, onClose }) => {
           <div className="t-xs faint ricnote" style={{ marginTop: 6 }}>La ricarica è il giorno in cui la Riserva riempie i Fondi, qualunque sia il giorno in cui incassi. Se incassi in giorni variabili usa "La registro io" per l'entrata e i Fondi a percentuale.</div>
         </div>
         <Head k="inc" title="Entrate stimate" cnt={`${cfg.incomes.length}`} onAdd={() => open({ type: "incomeEdit" })}
-          hint={<Hint to="piano">Quanto stimi che entri e quando. Ognuna si registra da sola nel suo giorno, oppure la registri tu incasso per incasso.</Hint>} />
+          hint={<Hint to="entrate">Quanto stimi che entri e quando. Ognuna si registra da sola nel suo giorno, oppure la registri tu incasso per incasso.</Hint>} />
         {openSec.inc && (cfg.incomes.length === 0 ? <div className="empty">Cosa entra e quando, anche solo una stima mensile. Si registrano da sole nel giorno in cui cadono, oppure le registri tu.</div> : (
           <div className="card" style={{ padding: "0 14px" }}>
             {cfg.incomes.map((l) => (
@@ -4669,11 +4699,11 @@ const PlanSheet = ({ cfg, F, act, open, onClose }) => {
           hint={<Hint to="fondo">Quanto riceve ogni Fondo al mese. Cambia la cifra qui.</Hint>} />
         {openSec.funds && (funds.length === 0 ? <div className="empty">Nessun Fondo: le assegnazioni compaiono qui.</div> : <div className="card" style={{ padding: "0 14px" }}>{funds.map((f) => <AssignRow key={f.id} f={f} />)}</div>)}
         <Head k="stars" title="Alle Stelle" cnt={`${stars.length} - ${sumOf(stars)}`} onAdd={() => open(cometId ? { type: "fundEdit", star: true } : { type: "starNew" })}
-          hint={<Hint to="stella">Quanto va ogni mese a ogni traguardo. Più metti, prima arrivi. La quota della Cometa si calcola da sola.</Hint>} />
+          hint={<Hint to="stella">Quanto va ogni mese a ogni traguardo. Più metti, prima arrivi. La quota della Cometa si calcola da sola dalle sue voci.</Hint>} />
         {openSec.stars && (stars.length === 0 ? <div className="empty">Nessuna Stella ancora.</div> : <div className="card" style={{ padding: "0 14px" }}>{stars.map((f) => <AssignRow key={f.id} f={f} />)}</div>)}
         {invs.length > 0 && <>
           <Head k="inv" title="Agli Investimenti" cnt={`${invs.length} - ${sumOf(invs)}`} onAdd={() => open({ type: "fundEdit", draft: { out: true, icon: "gain" } })}
-            hint={<Hint to="fondo">Fondi fuori conto: quello che versi ogni mese esce da "in tutto".</Hint>} />
+            hint={<Hint to="investimenti">Fondi fuori conto: quello che versi ogni mese esce da "in tutto".</Hint>} />
           {openSec.inv && <div className="card" style={{ padding: "0 14px" }}>{invs.map((f) => <AssignRow key={f.id} f={f} />)}</div>}
         </>}
         <Head k="fixed" title="Spese fisse" cnt={`${fixedRows.length}`} onAdd={() => open({ type: "fixedEdit" })}
@@ -4722,7 +4752,8 @@ const IncomeEditSheet = ({ id, cfg, act, onClose }) => {
         <div className="field"><label>Nome</label><input className="inp" value={name} placeholder="Es. Entrate mensili, fatture, affitto incassato" onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></div>
         <div className="field"><label>Stima</label><div className="row"><AmountField live value={amount} onCommit={setAmount} /><span className="t-s dim">ogni volta</span></div></div>
         <RepPicker value={rep} onChange={setRep} />
-        <div className="field incmodo"><label>Quando arriva</label>
+        <div className="field incmodo"><label className="row" style={{ gap: 6 }}>Quando arriva
+          <Hint to="entrate">Due modi: entra da sola nel suo giorno all'importo stimato, oppure la stima resta una previsione e gli incassi li aggiungi tu.</Hint></label>
           <Seg value={auto ? "auto" : "man"} onChange={(k) => setAuto(k === "auto")} items={[["auto", "Si registra da sola"], ["man", "La registro io"]]} />
           <div className="t-xs dim" style={{ lineHeight: 1.45 }}>{auto ? "Entra da sola nel suo giorno all'importo stimato. Se arriva diverso la correggi con un tocco dal Presente, nei giorni dopo l'arrivo." : "La stima serve al Piano e al Futuro. Gli incassi veri li aggiungi tu dal +, uno alla volta, e il mese mostra quanto è arrivato sulla stima."}</div>
           <div className="t-xs faint" style={{ lineHeight: 1.45 }}>{auto ? "Per chi incassa in giorni variabili (fatture, turni): \"La registro io\", con i Fondi a percentuale." : "Per uno stipendio fisso: \"Si registra da sola\", e se è diverso lo correggi con un tocco."}</div>
@@ -4941,7 +4972,8 @@ const SearchSheet = ({ cfg, txs, test, long, voce: voce0, open, onClose }) => {
           <optgroup label="Entrate">{voci.incomes.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</optgroup>
         </select>
         <div className="card cercatot" aria-live="polite">
-          <div className="t-s b">{head}</div>
+          <div className="row" style={{ gap: 6 }}><div className="t-s b">{head}</div>
+            <Hint to="passato">Cerca per nota, nome del Fondo o dell'entrata, oppure importo: "25" trova 25,00 e 25,50. Qui sopra i conti dei soli movimenti trovati.</Hint></div>
           {type !== "log" && (
             <div className="trio3" style={{ marginTop: 8 }}>
               <div><span>Entrate</span><b className="num">{eur(R.inv)}</b></div>
@@ -5293,8 +5325,7 @@ const DASH = "-";
    Stella si tocca: salta, importo diverso, togli l'eccezione (OverSheet).
    MonthsPanel e' il contenuto, senza cornice: con la prop full prende
    tutta la larghezza e mette a fianco "In programma" e la Storia (cosi' lo
-   apre DistSheet da 1.100 px in su, e cosi' lo puo' aprire la plancia). */
-const MPM_WIDE = "(min-width:1100px)";
+   disegna la plancia da 1.100 px in su; sotto, DistSheet lo apre come foglio). */
 const MARK_ORDER = ["pause", "skip", "over", "from", "done", "due"];
 const MARK_ICON = { pause: Pause, skip: X, from: CalendarClock, done: Check, due: Repeat };
 const MARK_WORD = { pause: "pausa", skip: "salta" };
@@ -5409,7 +5440,7 @@ const MonthsPanel = ({ cfg, F, E, txs, act, open, onClose, full }) => {
           <small className="msub">scorri a sinistra per i mesi passati, a destra per il Piano</small>
           <div className="grow" />
           {act && <div className="mhz"><span>Piano per</span><Pills value={F.H} onChange={(h) => act.setHorizon(h)} items={HORIZONS.map((h) => [h, String(h)])} /><span>mesi</span></div>}
-          <Hint to="futuro">Mesi passati: l'effettivo. Mese in corso: effettivo su pianificato. Poi il Piano, per i mesi scelti qui accanto. Tocca una cella futura di un Fondo o di una Stella per saltare quel mese o dargli un importo diverso.</Hint>
+          <Hint to="mese">Mesi passati: l'effettivo. Mese in corso: effettivo su pianificato. Poi il Piano, per i mesi scelti qui accanto. Tocca una cella futura di un Fondo o di una Stella per saltare quel mese o dargli un importo diverso.</Hint>
           <button className="icobtn" aria-label="Esporta CSV" onClick={csv}><FileSpreadsheet size={17} /></button>
           {onClose && <button className="icobtn" aria-label="Chiudi" onClick={onClose}><X size={18} /></button>}
         </header>
@@ -5458,7 +5489,7 @@ const MonthsPanel = ({ cfg, F, E, txs, act, open, onClose, full }) => {
       </section>
       {full && (
         <aside className="mside">
-          <header className="mhd"><span className="pi"><Pause size={14} /></span><h3>In programma</h3></header>
+          <header className="mhd"><span className="pi"><Pause size={14} /></span><h3>In programma</h3><Hint to="ricarica">Pause, inizi e mesi diversi di tutti i Fondi, con le scadenze della Cometa e i traguardi nei mesi del Piano.</Hint></header>
           <div className="msb">
             {D.agenda.length === 0 && events.length === 0 && <div className="t-xs faint">Niente in programma. Pause, mesi saltati e importi diversi compaiono qui: tocca una cella futura della tabella.</div>}
             {D.agenda.map(({ f, items }) => (
@@ -5484,12 +5515,11 @@ const MonthsPanel = ({ cfg, F, E, txs, act, open, onClose, full }) => {
   );
 };
 const DistSheet = ({ cfg, F, E, txs, act, open, onClose }) => {
-  const wide = useMedia(MPM_WIDE);
   const quit = () => { MPM_MEM = null; onClose(); };
   return (
-    <div className={"ovl mpmovl" + (wide ? " wide" : "")} onClick={quit}>
+    <div className="ovl mpmovl" onClick={quit}>
       <div className="sheet tall mpmsheet" role="dialog" aria-label="Mese per mese" onClick={(e) => e.stopPropagation()}>
-        <MonthsPanel cfg={cfg} F={F} E={E} txs={txs} act={act} open={open} onClose={quit} full={wide} />
+        <MonthsPanel cfg={cfg} F={F} E={E} txs={txs} act={act} open={open} onClose={quit} />
       </div>
     </div>
   );
@@ -5992,6 +6022,7 @@ const Deck = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, push, P, V, fo
                 <span title={ff ? "Ricevuto nel mese; nel futuro la ricarica del Piano" : "Entrate registrate; nel futuro quelle stimate"}><i className="b1" />{ff ? "ricarica" : "entra"}</span>
                 <span title={ff ? "Speso nel mese; nel futuro la media dei mesi completi" : "Uscite registrate; nel futuro quello che il Piano assegna"}><i className="b2" />{ff ? "speso" : "esce"}</span>
                 {data.avg && <span className="lavg"><i className="md" />{data.avg.n === 1 ? "media di un mese" : `media ${data.avg.n} mesi`}</span>}
+                <Hint dark to="plancia">{ff ? "Il Fondo a fuoco: saldo, ricariche e spese, passati e previsti. Esc o l'etichetta in alto tornano a tutti i Fondi." : "Il passato a sinistra di oggi, la previsione a destra. Tocca un mese per sceglierlo nei riquadri, un Fondo o una Stella per metterlo a fuoco. Esc toglie la scelta."}</Hint>
                 <div className="grow" />
                 {!ff && <div role="group" aria-label="Cosa mostrare"><Pills value={V.mode} onChange={V.setMode} items={[["res", "Riserva"], ["net", "In tutto"]]} /></div>}
                 <div role="group" aria-label="Orizzonte in mesi"><Pills value={F.H} onChange={(h) => act.setHorizon(h)} items={HORIZONS.map((h) => [h, String(h)])} /></div>
@@ -6051,7 +6082,7 @@ const Deck = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, push, P, V, fo
 const CONVERTI_FILE = "sestante-converti.md";
 const CONVERTI_MD = `# sestante - istruzioni per convertire i dati di un'altra app
 
-Queste istruzioni sono per un'assistente IA (Claude o un'altra). Chi te le allega vuole trasformare l'export di un'altra app di budget, di un foglio di calcolo o di un estratto conto in un file \`.json\` che sestante 1.9 o successive sa importare. Segui i passi in ordine e chiedi conferma prima di scrivere il file. Rispondi in italiano, con la virgola decimale e due decimali, senza trattini lunghi.
+Queste istruzioni sono per un'assistente IA (Claude o un'altra). Chi te le allega vuole trasformare l'export di un'altra app di budget, di un foglio di calcolo o di un estratto conto in un file \`.json\` che sestante 1.11 o successive sa importare. Segui i passi in ordine e chiedi conferma prima di scrivere il file. Rispondi in italiano, con la virgola decimale e due decimali, senza trattini lunghi.
 
 ## 1. Prima di tutto: quale scenario
 
@@ -6063,11 +6094,11 @@ Chiedi quale dei tre scenari serve, se non è già chiaro. Ognuno ha un file div
 
 Come importa sestante, per capire cosa produrre:
 
-1. Dopo aver scelto il file, l'app mostra cosa contiene con una lista di spunte: Movimenti; Piano (entrate stimate, assegnazioni, spese fisse, giorno di ricarica); Fondi e Stelle; Conti del Punto; Impostazioni.
+1. Dopo aver scelto il file, l'app mostra cosa contiene con una lista di spunte: Movimenti; Piano (entrate stimate, assegnazioni con inizio e pause, spese fisse, voci della Cometa, giorno di ricarica); Fondi e Stelle (con la Cometa e gli Investimenti); Conti del Punto; Impostazioni.
 2. Una scelta unica vale per tutto il file: **Sostituisci** (le voci spuntate del file prendono il posto di quelle dell'app) oppure **Aggiungi** (entra solo quello che manca, niente di quello che c'è cambia).
-3. Fondi, Entrate e Spese fisse si riconoscono dal codice (\`id\`) o dal nome. Un movimento già presente, con lo stesso codice oppure con stessi giorno, tipo, importo e voce, non entra due volte.
+3. Fondi, Entrate e Spese fisse si riconoscono dal codice (\`id\`) o dal nome. La Cometa è una sola: quella del file prende il posto di quella dell'app, comunque si chiami. Un movimento già presente, con lo stesso codice oppure con stessi giorno, tipo, importo e voce, non entra due volte.
 4. La Riserva non si importa: viene dai movimenti. Gli scarti del Punto contenuti nel file non entrano. Alla fine sestante chiede di fare il Punto con i saldi reali di oggi.
-5. Il backup di sestante è totale: contiene Piano, Fondi e Stelle, movimenti, conti e impostazioni, nella stessa forma descritta in fondo.
+5. Il backup di sestante è totale: contiene Piano, Fondi e Stelle, movimenti, conti, impostazioni e la Storia delle modifiche al Piano (\`cfg.log\`), nella stessa forma descritta in fondo. La Storia del file entra solo con Sostituisci, quando Piano e Fondi sono spuntati insieme: in un file convertito lasciala vuota.
 
 ## 2. Leggere l'export
 
@@ -6086,6 +6117,10 @@ Presenta una tabella e attendi conferma prima di scrivere il file.
 3. **Assegnazioni mensili** (solo Nuovo e Sostituisci): proponi per ogni Fondo la media mensile spesa negli ultimi 6 mesi pieni, arrotondata a 10. Per le Entrate stimate proponi la media mensile e il giorno del mese più frequente.
 4. **Stelle**: non inventarle. Chiedi se l'utente ha traguardi (importo e data).
 5. **Entrate di picco** (tredicesima, premi): chiedi se una parte deve andare subito a una Stella o a un Fondo; se sì, usa \`dest\` nell'Entrata stimata.
+6. **Entrate in giorni variabili** (fatture, turni, lezioni): proponi il modo "La registro io" (\`auto\` false). La stima resta una previsione e gli incassi veri li aggiunge l'utente; con queste entrate conviene dare ai Fondi una quota in percentuale. Per uno stipendio fisso non scrivere \`auto\`: si registra da sola.
+7. **Spese che tornano** ogni tanti mesi (assicurazione, bollo, palestra annuale, vacanze): proponi di raccoglierle nella Cometa, una sola per tutte, invece di un Fondo per ciascuna. Per ogni voce servono nome, importo, prossima scadenza e ogni quanti mesi si ripete; chiedi se alla scadenza deve uscire da sola o se l'utente la registra a mano. Solo Nuovo e Sostituisci.
+8. **Investimenti** (piano di accumulo, fondo pensione, conto deposito): proponi un Fondo fuori conto (\`out\` true). I versamenti dell'export non sono spese: vedi la regola 7 del capitolo 4. Chiedi il valore di oggi solo se l'utente lo conosce (\`worth\`).
+9. **Inizio, pause, mesi diversi**: non inventarli. Usa \`plan\` solo se l'utente dice che un Fondo comincia a ricevere da un certo mese, si ferma per alcuni mesi o riceve un importo diverso in un mese preciso.
 
 ## 4. Il file
 
@@ -6097,6 +6132,9 @@ Un oggetto JSON con \`cfg\` e \`txs\` (vedi lo schema in fondo). Regole:
 4. **Nuovo e Sostituisci**: \`cfg.onboarded\` true, \`lastRefill\` e \`lastApplied\` di Entrate e spese fisse uguali alla data di oggi (altrimenti sestante registrerebbe di nuovo il passato), \`lastPoint\` null. Le assegnazioni non generano movimenti passati: nel file vanno solo le entrate e le spese reali.
 5. **Unisci**: \`cfg.funds\` e \`cfg.incomes\` con gli stessi \`id\` del backup per le voci abbinate, più i Fondi nuovi con \`id\` nuovi e \`rule.value\` 0. Niente \`accounts\`, \`fixed\` vuoto. \`txs\` solo \`in\` e \`out\`. Non includere movimenti \`adj\` (il Punto si rifà nell'app).
 6. **Saldo iniziale**: non inventarlo. Dopo l'importazione sestante chiede di fare il Punto con i saldi reali di oggi, con la data di oggi, senza toccare i movimenti importati.
+7. **Versamenti verso un investimento** (solo Nuovo e Sostituisci, solo se c'è un Fondo fuori conto): ogni versamento dell'export diventa un movimento \`mov\` con \`dir\` \`fill\`, \`fundId\` del Fondo fuori conto, \`seq\` 100 e la sua nota. È l'unico caso in cui generi un \`mov\`: i soldi escono dalla Riserva e il saldo del Fondo è il versato. Non registrarli come spese.
+8. **Cometa** (solo Nuovo e Sostituisci): un solo Fondo con \`kind\` \`comet\`, \`star\` null e \`rule.value\` 0 (la quota mensile la calcola sestante). Le sue voci sono righe di \`cfg.fixed\` con \`fundId\` della Cometa, \`unit\` \`month\`, \`every\` = ogni quanti mesi, \`months\` null, \`start\` = prossima scadenza (nel futuro), \`auto\` true se esce da sola o false se l'utente la registra a mano, \`lastApplied\` = data di oggi. Le spese passate di quelle voci restano movimenti \`out\` con \`fundId\` della Cometa.
+9. **Campi che scrive solo sestante**: \`est\` e \`ok\` sui movimenti di entrata, \`cfg.log\` (la Storia), \`cfg.ui\` e \`cfg.collapsed\` (preferenze del dispositivo). Non generarli; se arrivano da un backup lasciali come sono.
 
 ## 5. Controlli prima di consegnare
 
@@ -6106,7 +6144,10 @@ Verifica con codice, non a occhio:
 2. Ogni \`fundId\` di un \`out\` esiste in \`cfg.funds\`; ogni \`incomeId\` non nullo esiste in \`cfg.incomes\`.
 3. Nessun \`id\` ripetuto.
 4. Totali di entrate e uscite del file uguali a quelli dell'export, al netto delle righe escluse (giroconti), con un riepilogo per mese.
-5. Date tutte valide e non nel futuro.
+5. Date dei movimenti tutte valide e non nel futuro.
+6. Al massimo un Fondo con \`kind\` \`comet\`; ogni voce della Cometa ha \`fundId\` uguale al suo \`id\`, \`unit\` \`month\`, \`every\` intero da 1 in su, \`months\` null e \`start\` nel futuro.
+7. I movimenti \`mov\` hanno tutti \`dir\` \`fill\` e un \`fundId\` di un Fondo con \`out\` true. Nessun movimento con \`est\`, \`ok\` o \`kind\` \`adj\`.
+8. Mesi di \`plan\` nel formato \`AAAA-MM\`; in ogni pausa \`to\` è null oppure non viene prima di \`from\`.
 
 ## 6. Consegna
 
@@ -6128,20 +6169,41 @@ Consegna il file come \`sestante-import-AAAA-MM-GG.json\` e spiega in tre passi 
     "funds": [
       { "id": "f-spesa", "name": "Spesa alimentare", "icon": "basket", "color": "#5FA98C",
         "rule": { "kind": "calendar", "value": 300 }, "cap": "accumulate", "state": "active", "star": null },
+      { "id": "f-casa", "name": "Casa", "icon": "home", "color": "#9A8FC4",
+        "rule": { "kind": "calendar", "value": 650 }, "cap": "top", "state": "active", "star": null },
       { "id": "s-viaggio", "name": "Viaggio", "icon": "plane", "color": "#4FA69C",
         "rule": { "kind": "calendar", "value": 100 }, "cap": "accumulate", "state": "active",
-        "star": { "target": 1500, "date": "2027-09-28", "after": "stop", "start": null } }
+        "star": { "target": 1500, "date": "2027-09-28", "after": "stop", "start": null } },
+      { "id": "f-svago", "name": "Svago", "icon": "music", "color": "#E0A874",
+        "rule": { "kind": "calendar", "value": 100 }, "cap": "accumulate", "state": "active", "star": null,
+        "plan": { "from": null, "pauses": [{ "from": "2027-02", "to": "2027-04" }], "over": { "2027-07": 250 } } },
+      { "id": "c-ricorrenze", "kind": "comet", "name": "Ricorrenze", "icon": "star", "color": "#9A8FC4",
+        "rule": { "kind": "calendar", "value": 0 }, "cap": "accumulate", "state": "active", "star": null },
+      { "id": "v-accumulo", "name": "Piano di accumulo", "icon": "gain", "color": "#7CBBA0",
+        "rule": { "kind": "calendar", "value": 100 }, "cap": "accumulate", "state": "active", "star": null,
+        "out": true, "worth": { "v": 1490, "at": "2026-10-17" } }
     ],
     "incomes": [
       { "id": "i-mese", "name": "Entrate mensili", "icon": "salary", "color": "#4FA69C", "amount": 2000,
         "unit": "month", "every": 1, "months": null, "start": "2026-10-27", "startYm": null, "endYm": null,
-        "active": true, "lastApplied": "2026-10-17" }
+        "active": true, "lastApplied": "2026-10-17" },
+      { "id": "i-lezioni", "name": "Lezioni private", "icon": "study", "color": "#6E9DC4", "amount": 400,
+        "unit": "month", "every": 1, "months": null, "start": "2026-10-10", "startYm": null, "endYm": null,
+        "auto": false, "active": true, "lastApplied": "2026-10-17" }
     ],
-    "fixed": []
+    "fixed": [
+      { "id": "x-affitto", "name": "Affitto", "amount": 600, "fundId": "f-casa", "unit": "month", "every": 1, "months": null,
+        "start": "2026-11-01", "until": null, "active": true, "lastApplied": "2026-10-17" },
+      { "id": "x-bollo", "name": "Bollo auto", "amount": 180, "fundId": "c-ricorrenze", "unit": "month", "every": 12, "months": null,
+        "start": "2027-01-20", "until": null, "auto": true, "active": true, "lastApplied": "2026-10-17" }
+    ],
+    "log": []
   },
   "txs": [
     { "id": "im-3f2a9c01b7d4", "kind": "out", "amount": 42.5, "date": "2026-09-12", "fundId": "f-spesa", "note": "Supermercato", "seq": 100 },
-    { "id": "im-77c1e0aa9b23", "kind": "in", "amount": 2000, "date": "2026-09-27", "incomeId": "i-mese", "note": "Stipendio", "seq": 1 }
+    { "id": "im-77c1e0aa9b23", "kind": "in", "amount": 2000, "date": "2026-09-27", "incomeId": "i-mese", "note": "Stipendio", "seq": 1 },
+    { "id": "im-0b6d41c2e9f8", "kind": "in", "amount": 160, "date": "2026-10-09", "incomeId": "i-lezioni", "note": "Lezioni private", "seq": 1 },
+    { "id": "im-9a41d3c07e55", "kind": "mov", "dir": "fill", "amount": 100, "date": "2026-10-01", "fundId": "v-accumulo", "note": "Versamento", "seq": 100 }
   ],
   "lastPoint": null,
   "lastRefill": "2026-10-17"
@@ -6151,11 +6213,15 @@ Consegna il file come \`sestante-import-AAAA-MM-GG.json\` e spiega in tre passi 
 ### Campi
 
 1. **Fondo e Stella** (\`cfg.funds\`): \`rule.kind\` \`calendar\` (importo fisso al mese in \`value\`) o \`percent\` (\`value\` = % di ogni entrata); \`cap\` \`accumulate\` o \`top\`; \`star\` null per un Fondo, oppure \`{ target, date, after: "stop" | "keep", start: null }\`.
-2. **Icone** valide: basket, meal, coffee, home, bolt, car, fuel, bus, bike, heart, sport, shirt, gift, plane, hotel, music, game, film, phone, wifi, study, work, pet, baby, wrench, tax, piggy, umbrella, star, wallet; per le entrate salary, invoice, gain, cash, company.
-3. **Entrata stimata** (\`cfg.incomes\`): cadenza con \`unit\` (\`month\` o \`week\`), \`every\`, \`months\` (lista di mesi 1-12 oppure null) e \`start\` (la data da cui contare; il giorno del mese conta). Facoltativo \`dest\`: dove va una parte quando arriva, \`[{ "fundId": "s-viaggio", "pct": 30 }]\`; il resto resta in Riserva. Proponilo solo se l'utente lo chiede, per esempio per una tredicesima.
-4. **Spesa fissa** (\`cfg.fixed\`): \`{ id, name, amount, fundId, unit, every, months, start, until, active, lastApplied }\`.
-5. **Movimenti** (\`txs\`): \`in\` (entrata: \`incomeId\` o null, \`note\`), \`out\` (spesa: \`fundId\`, \`note\`). Gli altri tipi (\`mov\`, \`adj\`) li crea sestante: non generarli.
-6. **Impostazioni** (facoltative, solo Nuovo e Sostituisci): \`hide\` (cifre oscurate), \`hints\` (spiegazioni), \`startMode\` (\`full\`, \`prop\` o \`skip\`, primo riempimento di nuovi Fondi e Stelle).
+2. **Calendario di un Fondo o di una Stella** (facoltativo, \`plan\`): \`from\` = primo mese in cui riceve (\`AAAA-MM\`) oppure null; \`pauses\` = lista di \`{ from, to }\`, con \`to\` null per una pausa senza fine; \`over\` = mesi diversi dagli altri, \`{ "AAAA-MM": importo }\`, dove 0 salta il mese e un importo è il totale che il Fondo riceve in quel mese. Vale per ricariche, quote in percentuale e destinazioni delle entrate.
+3. **Investimento** (Fondo fuori conto): \`out\` true. Il suo saldo è il versato e non entra in "in tutto" né nel Punto. Facoltativo \`worth\`: \`{ v, at }\`, il valore di oggi scritto a mano e la data in cui è stato scritto; solo informativo.
+4. **Cometa**: un solo Fondo con \`kind\` \`comet\`, \`star\` null, \`rule\` \`{ "kind": "calendar", "value": 0 }\`. Raccoglie le spese che tornano; la quota mensile la calcola sestante dalle voci.
+5. **Icone** valide: basket, meal, coffee, home, bolt, car, fuel, bus, bike, heart, sport, shirt, gift, plane, hotel, music, game, film, phone, wifi, study, work, pet, baby, wrench, tax, piggy, umbrella, star, wallet; per le entrate salary, invoice, gain, cash, company.
+6. **Entrata stimata** (\`cfg.incomes\`): cadenza con \`unit\` (\`month\` o \`week\`), \`every\`, \`months\` (lista di mesi 1-12 oppure null) e \`start\` (la data da cui contare; il giorno del mese conta). Facoltativo \`dest\`: dove va una parte quando arriva, \`[{ "fundId": "s-viaggio", "pct": 30 }]\`; il resto resta in Riserva. Proponilo solo se l'utente lo chiede, per esempio per una tredicesima. Facoltativo \`auto\`: assente o true = si registra da sola nel suo giorno all'importo stimato; false = "La registro io", la stima resta una previsione e gli incassi sono movimenti \`in\` con il suo \`incomeId\`.
+7. **Spesa fissa** (\`cfg.fixed\`): \`{ id, name, amount, fundId, unit, every, months, start, until, active, lastApplied }\`. Con \`unit\` \`month\`, \`every\` è ogni quanti mesi si ripete (12 = ogni anno). Facoltativo \`auto\`: assente o true = esce da sola; false = alla scadenza non succede niente e la spesa la registra l'utente. Una riga con \`fundId\` della Cometa è una sua voce: \`start\` è la prossima scadenza.
+8. **Movimenti** (\`txs\`): \`in\` (entrata: \`incomeId\` o null, \`note\`), \`out\` (spesa: \`fundId\`, \`note\`), \`mov\` con \`dir\` \`fill\` solo per i versamenti verso un Fondo fuori conto. Gli altri \`mov\` e gli \`adj\` li crea sestante: non generarli. In un backup un'entrata può avere \`est\` (la stima con cui è nata) e \`ok\` (confermata o corretta): li scrive sestante.
+9. **Impostazioni** (facoltative, solo Nuovo e Sostituisci): \`hide\` (cifre oscurate), \`hints\` (spiegazioni), \`startMode\` (\`full\`, \`prop\` o \`skip\`, primo riempimento di nuovi Fondi e Stelle).
+10. **Storia** (\`cfg.log\`): righe \`{ id, at, kind, ref, text }\` scritte da sestante a ogni modifica del Piano, al massimo 300. In un file convertito metti una lista vuota.
 `;
 const copyText = async (text) => {
   try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) { /* si prova l'altra strada */ }
@@ -6448,7 +6514,7 @@ const SettingsSheet = ({ cfg, act, open, onHelp, onClose, secHdr, syncInfo, sync
           </div>
         </div>
         <div className="t-xs faint" style={{ textAlign: "center", padding: "6px 0 0" }}>
-          <ShieldCheck size={12} style={{ verticalAlign: -2 }} /> {PRIVACY_SHORT}<br />sestante {VERSION} ({BUILD}) - un'app Nautargo</div>
+          <ShieldCheck size={12} style={{ verticalAlign: -2 }} /> {PRIVACY_SHORT}<br />sestante {VERSION} ({BUILD}) - un'app nautargo</div>
       </div>
     </Sheet>
   );
@@ -6463,48 +6529,100 @@ const HELP = [
     ["A cosa serve", "Tiene i soldi non ancora assegnati. È quello che resta libero dopo aver riempito Fondi e Stelle."],
     ["Come funziona", "Ogni entrata arriva qui intera. Nel giorno di ricarica da qui partono le assegnazioni. Se una spesa supera il saldo del suo Fondo, la differenza la mette la Riserva."],
     ["Esempio", "Entrano 2.000,00, le assegnazioni sono 1.120,00: in Riserva restano 880,00 liberi."],
+    ["L'occhio", "L'occhio accanto alla cifra oscura gli importi delle tre schermate, sul telefono e sulla plancia. Le schede che apri di proposito restano leggibili."],
     ["Attenzione", "Se scende verso lo zero, assegni più di quanto entra. Il Piano del mese lo segnala in ruggine."]] },
   { id: "fondo", t: "Fondo", s: "Una busta da cui escono le spese.", parts: [
     ["A cosa serve", "Dà un tetto a una voce di spesa: la spesa alimentare, la casa, lo svago."],
     ["Come funziona", "Ogni mese, nel giorno di ricarica, riceve la sua assegnazione dalla Riserva. Le spese registrate con il + escono da qui."],
-    ["La barra", "Si riempie da sinistra verso destra, come dice la punta: per un Fondo è quanto hai speso nel mese rispetto a quanto aveva; per una Stella quanto hai messo da parte verso il traguardo. Il tocco sull'icona apre una spesa da quel Fondo."],
-    ["Opzioni", "Importo fisso al mese, oppure una % di ogni entrata. A fine mese: Accumula (l'avanzo si somma) oppure Riporta all'importo (rabbocca fino alla cifra). Pausa, Riempi e Svuota dal suo dettaglio. Riempi può prendere dalla Riserva o da un'altra busta."],
+    ["La barra", "Si riempie da sinistra verso destra, come dice la punta, con quello che hai speso dall'ultima ricarica rispetto a quello che il Fondo aveva: riparte a ogni ricarica, non il primo del mese, e vale anche per i Fondi a percentuale. Sotto il nome leggi \"speso 240,00 dalla ricarica\". Il Passato invece conta per mesi di calendario. Il tocco sull'icona apre una spesa da quel Fondo."],
+    ["Opzioni", "Importo fisso al mese, oppure una % di ogni entrata. A fine mese: Accumula (l'avanzo si somma) oppure Riporta all'importo (rabbocca fino alla cifra). Riempi e Svuota dal suo dettaglio: Riempi può prendere dalla Riserva o da un'altra busta. Inizio, pause e mesi diversi dagli altri sono spiegati in Ricarica."],
     ["Chiudere o eliminare", "Dal dettaglio o dai tre puntini della sua riga nel Piano. Chiudi: il residuo torna in Riserva e lo storico resta con il suo nome. Elimina: sparisce del tutto; se ha movimenti scegli dove passarli, a un'altra busta o alla Riserva."],
     ["Primo riempimento", "Quando crei un Fondo scegli quanto passa subito: Intero, In proporzione (solo la parte di mese che manca alla ricarica) o Salta la prossima (intero adesso, e la ricarica salta se arriva entro 15 giorni). La scelta proposta si cambia nelle Impostazioni."],
     ["Esempio", "Spesa 300,00 al mese. Ne spendi 260,00: con Accumula il mese dopo hai 340,00, con Riporta all'importo torni a 300,00."]] },
+  { id: "ricarica", t: "Ricarica", s: "Il giorno in cui la Riserva riempie i Fondi.", parts: [
+    ["Che cos'è", "Una volta al mese, nel giorno che scegli nel Piano, la Riserva passa a ogni Fondo e a ogni Stella la sua assegnazione. Non è il giorno dello stipendio: le entrate arrivano in Riserva quando arrivano, la ricarica le distribuisce nel suo giorno. Se la Riserva non basta, tutti ricevono in proporzione."],
+    ["Il ciclo", "Da una ricarica alla successiva è un ciclo. La barra di ogni Fondo e la scritta \"speso dalla ricarica\" contano le spese di questo ciclo, non quelle del mese di calendario."],
+    ["Inizio", "Con la matita, nella scheda del Fondo o della Stella, \"Ricarica dal mese\" dice da quando comincia a ricevere. Prima di quel mese non riceve niente."],
+    ["Pausa", "\"Pausa da\" e \"Pausa a\", sempre dalla matita, fermano la ricarica nei mesi scelti; senza il secondo mese resta ferma finché non la togli. Il pulsante Pausa della scheda la ferma subito, finché non tocchi Riattiva. In pausa il Fondo non riceve ricariche, quote in percentuale né destinazioni delle entrate; quello che ha resta suo e si può spendere. Accanto al nome compare il segno di pausa, con il mese in cui finisce."],
+    ["Un mese diverso", "Per un solo mese: \"Un mese diverso\" nella scheda, oppure il tocco su una cella futura di Mese per mese. Puoi saltare quel mese o dare un importo diverso: è il totale che il Fondo riceve in quel mese."],
+    ["In programma", "Nella scheda di ogni Fondo e di ogni Stella elenca inizio, pause e mesi diversi, attivi o futuri, ognuno con la X per toglierlo. Una voce passata sparisce da sola. Su schermo largo, in Mese per mese, le vedi tutte insieme."],
+    ["Esempio", "Svago da 100,00 al mese: pausa da feb-27 ad apr-27, riparte a mag-27, e a lug-27 riceve 250,00 solo quel mese. Il Futuro e Mese per mese ne tengono conto."]] },
   { id: "stella", t: "Stella", s: "Un Fondo con un traguardo e una data.", parts: [
     ["A cosa serve", "Mettere da parte per qualcosa: un viaggio, un fondo emergenze, un acquisto."],
-    ["Come funziona", "Riceve la sua assegnazione come un Fondo, ma accumula sempre. Il Futuro calcola il mese in cui arriva e se è in tempo."],
-    ["Opzioni", "Al traguardo si ferma, oppure continua fino alla data. Un Fondo diventa Stella e torna Fondo dal suo dettaglio. Si chiude o si elimina come un Fondo."],
+    ["Come funziona", "Riceve la sua assegnazione come un Fondo, ma accumula sempre. Il Futuro calcola il mese in cui arriva e se è in tempo, contando anche le entrate che le hai destinato."],
+    ["Opzioni", "Al traguardo si ferma, oppure continua fino alla data. Un Fondo diventa Stella e torna Fondo dal suo dettaglio. Si chiude o si elimina come un Fondo. Inizio, pause e mesi diversi valgono come per i Fondi: vedi Ricarica."],
+    ["La Cometa", "Fra le Stelle può esserci una Cometa: una Stella speciale per le spese che tornano. Ha il suo capitolo."],
     ["Esempio", "Viaggio da 1.500,00 entro un anno, con 100,00 al mese: arriva in 15 mesi, tre dopo la data. Con 125,00 arriva in tempo."]] },
+  { id: "cometa", t: "Cometa", s: "Una sola Stella per le spese che tornano.", parts: [
+    ["A cosa serve", "Raccoglie assicurazione, bollo, palestra, vacanze: spese che tornano ogni tanti mesi e che altrimenti arrivano tutte insieme. Sta fra le Stelle con l'etichetta Cometa, e ce n'è una sola."],
+    ["Come si crea", "Dal + delle Stelle scegli Cometa \"Ricorrenze\". Poi aggiungi le voci dal + nella sua scheda."],
+    ["Le voci", "Ogni voce ha nome, importo, prossima scadenza e ogni quanto si ripete: ogni 6 mesi, ogni anno, ogni 2 anni, oppure ogni quanti mesi vuoi. Alla scadenza scegli: Esce da sola (la spesa si registra quel giorno, dalla Cometa) oppure Spendo a mano (la registri tu dal +, scegliendo la Cometa, quando paghi davvero). Una voce si può fermare, riattivare o eliminare."],
+    ["La quota", "Si calcola da sola: è la cifra costante più bassa che fa arrivare pronta ogni voce alla sua scadenza, contando quello che c'è già da parte. Si ricalcola a ogni ricarica. Accanto a ogni voce vedi la sua quota a regime: importo diviso periodo."],
+    ["Nel Futuro", "Alla scadenza la previsione toglie l'importo dalla Cometa, così la Riserva prevista non sale in modo irreale. In Mese per mese le celle con una scadenza sono segnate; sulla plancia le scadenze sono segni sul grafico."],
+    ["Esempio", "Assicurazione da 600,00 a giugno e bollo da 180,00 a gennaio, tutti e due ogni anno: a regime valgono 65,00 al mese. Se la prima scadenza è vicina la quota sale per arrivarci pronta, poi scende."]] },
+  { id: "investimenti", t: "Investimenti", s: "Fondi fuori conto: soldi versati altrove.", parts: [
+    ["A cosa serve", "Seguire quello che versi in un piano di accumulo, in un fondo pensione, in un conto deposito: soldi tuoi, ma non più sui conti che controlli con il Punto."],
+    ["Come funziona", "Con la matita accendi Fuori conto su un Fondo, oppure creane uno dal + della sezione Investimenti. Si riempie come gli altri: con la ricarica mensile, oppure con Riempi dalla Riserva o da un altro Fondo per i versamenti in più. Ogni versamento resta un movimento con la sua nota. Il suo saldo è il versato."],
+    ["Cosa cambia", "Non entra in \"in tutto\" né nel confronto del Punto, così le oscillazioni di mercato non creano scarti. Nel Presente sta nella sezione Investimenti, sotto le Stelle; in Mese per mese ha il suo blocco."],
+    ["Valore di oggi", "Facoltativo: lo scrivi tu, quando vuoi, nella scheda. È solo informativo e mostra versato, valore e differenza."],
+    ["Esempio", "Versato 5.000,00, vale 5.400,00: differenza +400,00. \"In tutto\" non cambia."]] },
   { id: "piano", t: "Piano", s: "Tutto quello che gira da solo.", parts: [
     ["A cosa serve", "Dire una volta cosa entra, dove va e cosa esce ogni mese, senza registrarlo a mano."],
-    ["Come funziona", "Entrate stimate e spese fisse si registrano da sole nel giorno in cui cadono. Nel giorno di ricarica la Riserva riempie Fondi e Stelle. Se la Riserva non basta, tutti in proporzione."],
-    ["Opzioni", "Entrate stimate con cadenza (ogni mese, mesi scelti, a settimane), assegnazioni a Fondi e Stelle, spese fisse, giorno della ricarica."],
+    ["Come funziona", "Le entrate stimate si registrano da sole nel loro giorno, oppure le registri tu incasso per incasso: vedi Entrate. Le spese fisse escono da sole dal loro Fondo. Nel giorno di ricarica la Riserva riempie Fondi e Stelle."],
+    ["Piano del mese", "Nel Presente è una scheda su una riga: quanto resta libero, e sotto in piccolo entrano, assegnati e il giorno della ricarica. Un tocco apre e chiude il dettaglio, con le tre cifre e la barra dell'assegnato sulle entrate; la freccia apre il Piano. Aperta o chiusa resta come la lasci, su questo dispositivo."],
+    ["Opzioni", "Entrate stimate con cadenza (ogni mese, mesi scelti, a settimane), assegnazioni a Fondi, Stelle e Investimenti, spese fisse (anche ogni tanti mesi), giorno della ricarica."],
     ["Destinazione delle entrate", "Ogni entrata stimata può avere \"Quando arriva, va a\": una parte in % va subito a Fondi e Stelle, il resto resta in Riserva. Le quote % dei Fondi si calcolano su quello che resta. Un'entrata più grande del solito senza destinazione, come una tredicesima, all'arrivo apre \"Dove va?\"."],
     ["Fermare ed eliminare", "Ogni riga del Piano ha i tre puntini. Entrate stimate e spese fisse: Ferma (non si registra più, si riattiva quando vuoi) oppure Elimina (sparisce dal Piano); i movimenti già registrati restano. Fondi e Stelle: Chiudi oppure Elimina."],
-    ["Se cambi a metà mese", "Le modifiche valgono da adesso: quello già registrato resta. Se una modifica farebbe succedere due volte la stessa cosa nello stesso mese, l'app chiede se partire dal mese prossimo."],
+    ["Se cambi a metà mese", "Le modifiche valgono da adesso: quello già registrato resta. Se una modifica farebbe succedere due volte la stessa cosa nello stesso mese, l'app chiede se partire dal mese prossimo. Ogni modifica lascia una riga nella Storia."],
     ["Esempio", "Sposti l'entrata dal giorno 1 al 15 dopo che è già arrivata: l'app propone di partire dal mese prossimo, così non entra due volte. La tredicesima con 40% al Fondo emergenze e 30% alle Vacanze: a dicembre non c'è più lo scalino in Riserva."]] },
+  { id: "entrate", t: "Entrate", s: "Stimate nel Piano, effettive quando arrivano.", parts: [
+    ["Due modi", "Ogni entrata stimata ha un modo, che scegli nella sua scheda. Si registra da sola: entra nel suo giorno all'importo stimato, adatta a uno stipendio fisso. La registro io: la stima resta una previsione e gli incassi veri li aggiungi tu, adatta a chi incassa in giorni variabili, come fatture o turni; in questo caso conviene dare ai Fondi una quota in percentuale."],
+    ["Entrate del mese", "È un riquadro che compare nel Presente, sotto il Piano, solo quando serve. Un'entrata automatica appena arrivata resta lì 5 giorni con Correggi l'importo e Va bene così: non è una conferma obbligatoria, poi sparisce da sola. Un'entrata che registri tu mostra \"arrivati 400,00 di 1.500,00 stimati\", con la barra e Aggiungi incasso."],
+    ["Correggere", "Il foglio mostra stimato e arrivato. La differenza va in Riserva, le destinazioni e le quote in percentuale si ricalcolano sull'importo vero. Con Aggiorna la stima il nuovo importo vale anche per i mesi dopo. Nel Passato resta scritto stimato e arrivato."],
+    ["Incassi", "Aggiungi incasso dal riquadro, oppure dal + scegliendo Entrata e poi la voce. Ogni incasso entra in Riserva, segue la destinazione della voce, e i Fondi a percentuale prendono la loro quota."],
+    ["Nel Piano e nel Futuro", "Per i mesi a venire vale la stima. Per il mese in corso conta il maggiore fra arrivato e stima."],
+    ["Esempio", "Stipendio stimato 2.000,00, arrivano 2.080,00: correggi, e gli 80,00 in più restano in Riserva. Lezioni stimate 400,00 al mese: a metà mese leggi \"arrivati 160,00 di 400,00 stimati\"."]] },
   { id: "punto", t: "Il Punto", s: "Riallinea sestante ai tuoi conti reali.", parts: [
     ["A cosa serve", "Correggere la deriva: spese dimenticate, interessi, arrotondamenti."],
-    ["Come funziona", "Scrivi quanto c'è davvero su ogni conto. La somma si confronta con Riserva più Fondi, e lo scarto va in Riserva con la data di oggi. I movimenti passati non cambiano."],
+    ["Come funziona", "Scrivi quanto c'è davvero su ogni conto. La somma si confronta con Riserva più Fondi, e lo scarto va in Riserva con la data di oggi. I movimenti passati non cambiano. Gli Investimenti, che sono fuori conto, restano fuori dal confronto."],
     ["Esempio", "sestante dice 3.200,00, i conti dicono 3.150,00: la Riserva scende di 50,00."],
     ["Attenzione", "Uno al mese basta. Il pulsante si evidenzia dopo 30 giorni."]] },
   { id: "passato", t: "Passato", s: "Quello che è successo davvero.", parts: [
     ["A cosa serve", "Vedere entrate e uscite reali e correggere i movimenti."],
-    ["Come funziona", "Settimane, mesi o anni a colonne, dalla più recente. Periodo mostra un solo istogramma fra due date. Tocca una colonna per il dettaglio, una voce per i movimenti."],
-    ["Opzioni", "La colonna ferma a sinistra è la media sugli ultimi 3, 6, 12 o 24 mesi: il tuo ritmo. Sotto, i movimenti per voce oppure in ordine di data. L'icona in alto esporta in CSV: tutto, solo entrate o solo uscite, per tutto il periodo o da un giorno a un altro."],
+    ["Come funziona", "In alto, nella fascia blu, il periodo scelto con il saldo, le entrate, le uscite e l'istogramma: settimane, mesi o anni a colonne, dalla più recente. Periodo mostra un solo istogramma fra due date. Tocca una colonna per il dettaglio, una voce per i movimenti. Sotto, i movimenti per voce oppure in Elenco, in ordine di data."],
+    ["La media", "La colonna ferma a sinistra è il tuo ritmo: la media dei soli periodi completi, escluso quello in corso, nella stessa unità del grafico. Ultime 4, 8, 13 o 26 settimane; ultimi 3, 6, 12 o 24 mesi; ultimi 1, 2, 3 o 5 anni. Senza almeno un anno completo vedi la proiezione annua, cioè la media mensile per 12, con la sua etichetta. Se i periodi completi sono meno di quelli chiesti, l'app lo dice."],
+    ["Cerca", "Il campo Cerca trova per nota, per nome del Fondo o dell'entrata e per importo. Filtri: il periodo (quello scelto o tutto lo storico), il tipo (entrate, uscite, modifiche al Piano) e la voce. In testa ai risultati: quanti movimenti, entrate, uscite e saldo dei trovati."],
+    ["L'istogramma", "La maniglia sotto il grafico lo porta a tre altezze; la scelta resta su questo dispositivo. La scala si adatta alle colonne che vedi mentre scorri, non a tutto lo storico."],
+    ["Esportare", "L'icona in alto esporta in CSV: tutto, solo entrate o solo uscite, per tutto il periodo o da un giorno a un altro."],
     ["Attenzione", "Gli spostamenti tra buste non sono entrate né uscite, quindi qui non compaiono."]] },
   { id: "futuro", t: "Futuro", s: "Dove arrivi se non cambia niente.", parts: [
     ["A cosa serve", "Capire se il Piano regge e quando arrivano le Stelle."],
-    ["Come funziona", "Parte dai saldi di oggi e somma, mese per mese, entrate stimate meno assegnazioni. Il verdetto dice in una riga se la rotta è sostenibile; toccalo per i dettagli Stella per Stella."],
+    ["Come funziona", "Parte dai saldi di oggi e somma, mese per mese, entrate stimate meno assegnazioni, tenendo conto di inizio, pause, mesi diversi e scadenze della Cometa. Il verdetto dice in una riga se la rotta è sostenibile; toccalo per i dettagli Stella per Stella."],
     ["La Riserva nel grafico", "È denaro libero. Se a fine orizzonte supera un mese di entrate, il verdetto dà un consiglio: sono soldi senza rotta, da assegnare a una Stella o a un Fondo."],
-    ["Mese per mese", "La tabella scorre: a sinistra i mesi passati con l'effettivo, al centro il mese in corso con effettivo su pianificato (230,00 di 250,00), a destra i mesi di Piano. Quattro blocchi che si chiudono, con il totale in testa: Entrate, Ai Fondi, Alle Stelle, Investimenti. In fondo Restano liberi e Riserva a fine mese. Tocca una cella futura di un Fondo o di una Stella per saltare quel mese o dargli un importo diverso; le celle segnate sono spiegate nella legenda."],
-    ["Opzioni", "Riserva o In tutto, orizzonte di 6, 12 o 24 mesi, esportazione in CSV."]] },
+    ["Opzioni", "Riserva o In tutto, orizzonte di 6, 12 o 24 mesi. Il pulsante Mese per mese apre la tabella: ha il suo capitolo."]] },
+  { id: "mese", t: "Mese per mese", s: "Passato, mese in corso e Piano in una sola tabella.", parts: [
+    ["Come si legge", "La tabella scorre in orizzontale e si apre sul mese in corso. A sinistra i mesi passati con l'effettivo, al centro il mese in corso con effettivo su pianificato (230,00 di 250,00), a destra i mesi del Piano. I mesi sono scritti come nov-26. La prima colonna resta ferma; il tasto nell'angolo porta ai mesi prima, o riporta al mese in corso."],
+    ["I blocchi", "Entrate, Ai Fondi, Alle Stelle e, se ne hai, Investimenti: ogni blocco si chiude e ha il totale in testa. In fondo Restano liberi, cioè entrate meno assegnazioni, e Riserva a fine mese."],
+    ["Celle segnate", "Pausa, mese saltato, importo diverso solo quel mese, ricarica non ancora iniziata, traguardo raggiunto, scadenza di una ricorrenza. La legenda è in basso."],
+    ["Cambiare un mese", "Tocca una cella futura di un Fondo, di una Stella o di un Investimento: puoi saltare quel mese, dargli un importo diverso o togliere l'eccezione."],
+    ["Opzioni", "Piano per 6, 12 o 24 mesi ed esportazione in CSV. Su schermo largo la tabella prende tutta la larghezza e ha a fianco In programma di tutti i Fondi e la Storia."]] },
+  { id: "storia", t: "Storia", s: "Il registro delle modifiche al Piano.", parts: [
+    ["Come funziona", "Ogni modifica al Piano lascia una riga con la data: un Fondo creato o chiuso, un importo cambiato, un traguardo, una pausa, un mese diverso, un'entrata stimata cambiata, una ricorrenza, il giorno di ricarica, il valore di un investimento. Spese ed entrate non sono Storia: stanno nel Passato."],
+    ["Dove si legge", "In fondo alla scheda di ogni Fondo, Stella o Cometa. Nel Cerca del Passato, con il tipo Modifiche al Piano. Su schermo largo anche a fianco di Mese per mese."],
+    ["Attenzione", "Restano le ultime 300 righe. La Storia sta nel backup e si allinea fra i dispositivi con la sincronizzazione."]] },
+  { id: "plancia", t: "Schermo largo", s: "La plancia: i tre tempi uno accanto all'altro.", parts: [
+    ["Quando", "Da 1.100 px di larghezza, cioè su computer e tablet in orizzontale, sestante diventa una plancia. Sotto resta la disposizione del telefono, al centro dello schermo."],
+    ["La fascia", "In alto gli interruttori Passato, Presente e Futuro, poi Mese per mese, sincronizzazione, impostazioni e + Movimento. Sotto, a sinistra Riserva, nei Fondi, in tutto e Fai il Punto; a destra il grafico."],
+    ["Il grafico", "Uno solo, con il passato a sinistra di oggi e la previsione a destra. Linea piena per la Riserva passata, tratteggiata per quella prevista; barre per quanto entra ed esce ogni mese, piene nel passato e tenui nel futuro; righe tratteggiate con la media di 12 mesi; segni su traguardi e scadenze. Scegli Riserva o In tutto, e 6, 12 o 24 mesi. La freccia lo chiude: i numeri si mettono su una riga e i riquadri guadagnano altezza."],
+    ["I riquadri", "Passato, Presente e Futuro affiancati; ognuno scorre per conto suo. Gli interruttori in alto li accendono e li spengono, e almeno uno resta acceso. Le maniglie fra i riquadri ne cambiano la larghezza: trascinale, oppure usa le frecce della tastiera; un doppio tocco li rimette alla pari."],
+    ["Mese scelto", "Tocca un mese sul grafico: il Passato va su quel mese, il Presente dice Riserva e \"in tutto\" a fine mese, il Futuro apre la scheda di un mese a venire con pause, eccezioni e scadenze. Si toglie toccandolo di nuovo, dall'etichetta in alto o con Esc."],
+    ["Fondo a fuoco", "Tocca un Fondo o una Stella: il grafico mostra saldo, ricariche e spese di quel Fondo, passate e previste, con pause ed eccezioni; il Passato elenca i suoi movimenti con la somma; il Presente apre la sua scheda. Si toglie dall'etichetta in alto, da \"Tutti i Fondi e le Stelle\" o con Esc."],
+    ["Pannelli ed Esc", "Le schede si aprono come pannello a destra. Esc chiude un passo alla volta: prima il pannello, poi Mese per mese, poi il Fondo a fuoco, poi il mese scelto. Grafico chiuso, riquadri accesi e larghezze restano su questo dispositivo."]] },
   { id: "importare", t: "Importare", s: "Portare dati da un backup o da un'altra app.", parts: [
     ["A cosa serve", "Ripartire da un backup, passare a un altro telefono, aggiungere i dati di un'altra app."],
     ["Come funziona", "Scelto il file, l'app mostra cosa contiene con una spunta per voce, tutte spuntate: Movimenti, Piano, Fondi e Stelle, Conti del Punto, Impostazioni. Poi una copia automatica dei dati di adesso, l'anteprima e il Punto."],
     ["Opzioni", "Una scelta per tutto il file. Sostituisci: le voci spuntate prendono il posto delle tue. Aggiungi: entra solo quello che manca, niente di quello che hai cambia. La Riserva non ha una spunta: viene dai movimenti, e gli scarti del Punto del file non entrano."],
+    ["Cosa viaggia", "Con Fondi e Stelle entrano anche la Cometa e gli Investimenti, con il valore di oggi. Con il Piano entrano entrate stimate (con il loro modo), spese fisse, voci della Cometa, assegnazioni e il calendario dei Fondi: inizio, pause, mesi diversi. La Storia del file entra solo con Sostituisci, quando Piano e Fondi sono spuntati tutti e due."],
     ["Da un'altra app", "Scarica o copia le istruzioni (Impostazioni, Da un'altra app) e dalle a un'IA, Claude o un'altra, con l'export dell'altra app. Per unire allega anche un backup di sestante, poi importa con Aggiungi e solo Movimenti."],
     ["Esempio", "Tutto spuntato e Sostituisci: il backup prende il posto di tutto. Solo Movimenti e Aggiungi: entrano i movimenti nuovi, il resto resta tuo."],
     ["Attenzione", "Ogni movimento ha un codice nascosto, presente nei backup e negli export: è quello che evita i doppioni."]] },
@@ -6539,8 +6657,8 @@ const HelpSheet = ({ focus, onClose }) => {
 const nOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const IMPORT_ROWS = [
   ["txs", "Movimenti", (i) => `${nOf(i.movimenti - i.punti, "movimento", "movimenti")}${i.dal ? `, dal ${dayShort(i.dal)} al ${dayShort(i.al)}` : ""}`],
-  ["plan", "Piano", (i) => `${nOf(i.entrate, "entrata stimata", "entrate stimate")}, ${nOf(i.fisse, "spesa fissa", "spese fisse")}, assegnazioni, giorno di ricarica`],
-  ["funds", "Fondi e Stelle", (i) => `${nOf(i.fondi, "Fondo", "Fondi")}, ${nOf(i.stelle, "Stella", "Stelle")}`],
+  ["plan", "Piano", (i) => `${nOf(i.entrate, "entrata stimata", "entrate stimate")}, ${nOf(i.fisse, "spesa fissa", "spese fisse")}${i.ricorrenze ? `, ${nOf(i.ricorrenze, "ricorrenza", "ricorrenze")}` : ""}, assegnazioni con inizio e pause, giorno di ricarica`],
+  ["funds", "Fondi e Stelle", (i) => `${nOf(i.fondi, "Fondo", "Fondi")}, ${nOf(i.stelle, "Stella", "Stelle")}${i.investimenti ? `, ${nOf(i.investimenti, "Investimento", "Investimenti")}` : ""}`],
   ["accounts", "Conti del Punto", (i) => nOf(i.conti, "conto", "conti")],
   ["prefs", "Impostazioni", () => "occhio, spiegazioni, primo riempimento"],
 ];
@@ -6934,7 +7052,7 @@ const ImportPoint = ({ cfg, E, info, onDone, onBack }) => {
       <div className="bd">
         <div className="t-xs faint">File importato</div>
         <h1>Fai il Punto</h1>
-        <div className="sub">Hai importato {info.movimenti} movimenti, {info.fondi} Fondi, {info.stelle} Stelle e {info.entrate} entrate stimate. Ora scrivi quanto c'è oggi sui tuoi conti (è già scritto il totale del file): la differenza va in Riserva con la data di oggi, e i movimenti importati restano come sono.</div>
+        <div className="sub">Hai importato {info.movimenti} movimenti, {info.fondi + (info.investimenti || 0)} Fondi, {info.stelle} Stelle e {info.entrate} entrate stimate. Ora scrivi quanto c'è oggi sui tuoi conti (è già scritto il totale del file): la differenza va in Riserva con la data di oggi, e i movimenti importati restano come sono.</div>
         <AccountRows rows={rows} setRows={setRows} />
         <div className="card">
           <div className="kv"><span className="k">Sui tuoi conti</span><span className="num b">{eur(tot)}</span></div>
@@ -6982,14 +7100,8 @@ export default function Sestante() {
   const stateRef = useRef(null);
   const hintHost = useRef(null);
   const mainRef = useRef(null);
-  /* il colore della barra di sistema segue la schermata */
-  useEffect(() => {
-    try {
-      const m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute("content", tab === "past" ? "#E9EDEC" : tab === "future" ? "#0D1F2E" : "#0B1822");
-    } catch (e) { /* niente */ }
-    if (mainRef.current) mainRef.current.scrollTop = 0;
-  }, [tab]);
+  /* cambiando tempo si riparte dall'alto; la barra di sistema resta del colore della fascia (theme-color della pagina) */
+  useEffect(() => { if (mainRef.current) mainRef.current.scrollTop = 0; }, [tab]);
 
   const openState = (s) => {
     const n = normState(s);
@@ -7613,7 +7725,7 @@ export default function Sestante() {
           </main>
         ) : (
           <React.Fragment key="colonna">
-            <header className={"topbar t-" + tab}>
+            <header className="topbar">
               <span className="wordmark">sestante</span>
               {demoBtn}
               <div className="grow" />

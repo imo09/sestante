@@ -1,5 +1,5 @@
 // Export per i test, da aggiungere in fondo a test_src.jsx:
-// export { runEngine, applyRefills, applyAutomatic, buildForecast, recDates, recCountIn, incomeOf, migrate, pastCols, percentMoves, refillDates, ymDash, todayISO, isoAt, startPlan, startMoves, refillWindow, importPlan, fileInfo, reassignFund, normState, destMoves, destOf, isSpike, mergeSync, syncStamp, syncSnap, syncEmpty, demoState, eur, eurK, exportPick, noteBook, noteHints, monthlyIncome, fundPlan, planState, planAmount, planAgenda, planAgendaAll, pauseNow, pauseLabel, planFrom, planAddPause, planDelPause, planSetOver, logDiff, withLog, logAdd, logLine, logFor, monthGot, refillNeeds, cometOf, cometDues, cometQuota, cometItems, cometInfo, cometItem, cometFund, investSummary, incomeMoves, incomeBox, incomeNow, fixIncome, avgPast, AVG_OPTS, buildMonths, MONTH_MARKS, normFund, normUi, cfgShared, ymAdd, addDays, INCOME_DAYS, LOG_MAX, isComet, isOut, incAuto, refillOn, refillCount, searchPast, SEARCH_TYPES, RES_KEY, buildDeck, buildDeckFund, fundFlows, monthEnds, deckPast };
+// export { runEngine, applyRefills, applyAutomatic, buildForecast, recDates, recCountIn, incomeOf, migrate, pastCols, percentMoves, refillDates, ymDash, todayISO, isoAt, startPlan, startMoves, refillWindow, importPlan, fileInfo, reassignFund, normState, destMoves, destOf, isSpike, mergeSync, syncStamp, syncSnap, syncEmpty, demoState, eur, eurK, exportPick, noteBook, noteHints, monthlyIncome, fundPlan, planState, planAmount, planAgenda, planAgendaAll, pauseNow, pauseLabel, planFrom, planAddPause, planDelPause, planSetOver, logDiff, withLog, logAdd, logLine, logFor, monthGot, refillNeeds, cometOf, cometDues, cometQuota, cometItems, cometInfo, cometItem, cometFund, investSummary, incomeMoves, incomeBox, incomeNow, fixIncome, avgPast, AVG_OPTS, buildMonths, MONTH_MARKS, normFund, normUi, cfgShared, ymAdd, addDays, INCOME_DAYS, LOG_MAX, isComet, isOut, incAuto, refillOn, refillCount, searchPast, SEARCH_TYPES, RES_KEY, buildDeck, buildDeckFund, fundFlows, monthEnds, deckPast, CONVERTI_MD };
 import * as S from "./test_bundle.mjs";
 let ok = 0, ko = 0;
 const t = (n, c, info) => { if (c) ok++; else { ko++; console.log("  FALLITO:", n, info ?? ""); } };
@@ -855,6 +855,83 @@ const adj = (v, d) => ({ id: "p" + d, kind: "adj", amount: v, date: d || S.isoAt
   const cfgC = { ...cfg, funds: [...cfg.funds, cm], fixed: [S.cometItem(cm.id, { name: "Bollo", amount: 240, every: 12, next: S.isoAt(4, 10), auto: true })] };
   const EC = S.runEngine(txs, cfgC), FC = S.buildForecast(cfgC, EC, 12), DC = S.buildDeckFund(cfgC, FC, EC, txs, cm.id);
   t("fuoco: Cometa, scadenza come spesa prevista e segno", near(DC.cols[15].spent, 240) && DC.marks.some((x) => x.kind === "due" && x.i === 15 && x.label === "Bollo") && near(DC.cols[15].bal, FC.months[4].perFund[cm.id]), [DC.cols[15].spent, DC.marks]);
+}
+/* 32. Lotto H: import, export e istruzioni di conversione con i campi della 1.11 */
+{ const fs = await import("node:fs");
+  const md = fs.readFileSync(new URL("../sestante-converti.md", import.meta.url), "utf8");
+  t("converti: il documento e il testo incorporato nell'app sono identici", S.CONVERTI_MD === md, [S.CONVERTI_MD.length, md.length]);
+  t("converti: parla dei campi nuovi", ["`plan`", "`out`", "`worth`", "`comet`", "`auto`", "`est`", "`ok`", "`every`", "`cfg.log`"].every((k) => md.includes(k)) && !/[\u2014\u00B7]/.test(md));
+  const all = { txs: true, plan: true, funds: true, accounts: true, prefs: true };
+  const empty = { cfg: { ...S.normState({ cfg: {}, txs: [] }).cfg, funds: [], incomes: [], fixed: [], accounts: [] }, txs: [], lastRefill: today };
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const noSkip = (fs2) => clone(fs2).map((f) => { delete f.skipRefill; return f; });
+  /* a. file "da un'altra app": l'esempio scritto nelle istruzioni */
+  const ex = JSON.parse(md.match(/```json\n([\s\S]*?)```/)[1]);
+  const ids = new Set(ex.cfg.funds.map((f) => f.id));
+  t("converti: l'esempio rispetta i suoi controlli", ex.txs.every((x) => (x.kind !== "out" && x.kind !== "mov") || ids.has(x.fundId)) && ex.cfg.fixed.every((r) => ids.has(r.fundId))
+    && ex.cfg.funds.filter((f) => f.kind === "comet").length === 1 && new Set(ex.txs.map((x) => x.id)).size === ex.txs.length
+    && ex.txs.filter((x) => x.kind === "mov").every((x) => x.dir === "fill" && ex.cfg.funds.find((f) => f.id === x.fundId).out === true));
+  const info = S.fileInfo(ex);
+  t("file da un'altra app: la lista dice cosa contiene", info.fondi === 3 && info.stelle === 2 && info.investimenti === 1 && info.fisse === 1 && info.ricorrenze === 1 && info.entrate === 2, JSON.stringify(info));
+  const r = S.importPlan(empty, ex, all, "replace"), n = S.normState({ cfg: r.cfg, txs: r.txs, lastRefill: r.lastRefill });
+  const E = S.runEngine(n.txs, n.cfg), f = (id) => n.cfg.funds.find((x) => x.id === id);
+  t("file da un'altra app: Cometa con la sua voce", S.isComet(f("c-ricorrenze")) && S.cometOf(n.cfg).id === "c-ricorrenze" && S.cometItems(n.cfg, "2026-10-17").length === 1 && S.cometItems(n.cfg, "2026-10-17")[0].every === 12 && S.cometItems(n.cfg, "2026-10-17")[0].auto === true);
+  t("file da un'altra app: Fondo fuori conto, versato e valore di oggi", S.isOut(f("v-accumulo")) && near(E.bal["v-accumulo"], 100) && near(E.invested, 100) && near(f("v-accumulo").worth.v, 1490) && near(E.netWorth, E.res + E.inFunds));
+  t("file da un'altra app: calendario del Fondo (pausa e mese diverso)", S.planState(f("f-svago"), "2027-03").k === "pause" && S.planState(f("f-svago"), "2027-07").k === "over" && near(S.planAmount(f("f-svago"), "2027-07", 100), 250) && S.planAmount(f("f-svago"), "2027-03", 100) === 0);
+  t("file da un'altra app: entrata La registro io", S.incAuto(n.cfg.incomes.find((l) => l.id === "i-lezioni")) === false && S.incAuto(n.cfg.incomes.find((l) => l.id === "i-mese")) === true && near(E.res, 2000 + 160 - 100 - 42.5));
+  const a0 = S.applyAutomatic(n.txs, n.cfg, n.lastRefill);
+  t("file da un'altra app: l'entrata a mano non si registra da sola", !a0.txs.some((x) => x.kind === "in" && x.incomeId === "i-lezioni" && /^in-/.test(x.id)));
+  /* b. backup della 1.10: nessun campo nuovo, niente cambia */
+  const old = { cfg: { ...mk(), accounts: [{ id: "a1", name: "Conto" }], hide: false, hints: true,
+      incomes: [{ id: "i1", name: "Stipendio", icon: "salary", color: "#4FA69C", amount: 2000, unit: "month", every: 1, months: null, start: S.isoAt(-6, 27), startYm: null, endYm: null, active: true, lastApplied: S.isoAt(-1, 27) }],
+      fixed: [{ id: "x1", name: "Affitto", amount: 500, fundId: "f2", unit: "month", every: 1, months: null, start: S.isoAt(-6, 3), until: null, active: true, lastApplied: S.isoAt(-1, 3) }] },
+    txs: [{ id: "p0", kind: "adj", amount: 3000, date: S.isoAt(-3, 1), seq: 0 }, { id: "e1", kind: "in", amount: 2000, date: S.isoAt(-2, 27), incomeId: "i1", note: "Stipendio", seq: 1 },
+      { id: "r1", kind: "mov", dir: "fill", fundId: "f1", amount: 300, date: S.isoAt(-1, 1), seq: 10, tag: "refill" }, { id: "r2", kind: "mov", dir: "fill", fundId: "s1", amount: 100, date: S.isoAt(-1, 1), seq: 10, tag: "refill" },
+      { id: "u1", kind: "out", amount: 42.5, date: S.isoAt(-1, 9), fundId: "f1", note: "Coop", seq: 100 }],
+    lastPoint: S.isoAt(-3, 1), lastRefill: S.isoAt(-1, 1) };
+  delete old.cfg.collapsed;
+  const file10 = clone(old), n10 = S.normState(clone(old));
+  t("backup 1.10 dalla prima schermata: Fondi, entrate, spese fisse e movimenti restano come sono", JSON.stringify(n10.cfg.funds) === JSON.stringify(file10.cfg.funds) && JSON.stringify(n10.cfg.incomes) === JSON.stringify(file10.cfg.incomes)
+    && JSON.stringify(n10.cfg.fixed) === JSON.stringify(file10.cfg.fixed) && JSON.stringify(n10.txs) === JSON.stringify(file10.txs) && n10.cfg.log.length === 0);
+  t("backup 1.10: nessun campo nuovo scritto, i predefiniti si leggono", n10.cfg.funds.every((x) => !("plan" in x) && !("out" in x) && !("worth" in x) && !("kind" in x)) && n10.cfg.incomes.every((l) => !("auto" in l) && S.incAuto(l))
+    && n10.cfg.fixed.every((x) => !("auto" in x)) && n10.txs.every((x) => !("est" in x) && !("ok" in x)) && !S.cometOf(n10.cfg) && S.planAgendaAll(n10.cfg).length === 0);
+  const E10 = S.runEngine(file10.txs, file10.cfg), En = S.runEngine(n10.txs, n10.cfg);
+  t("backup 1.10: stessi saldi, niente fuori conto", near(En.res, E10.res) && JSON.stringify(En.bal) === JSON.stringify(E10.bal) && En.invested === 0 && near(En.netWorth, En.res + En.inFunds));
+  const A10 = S.applyAutomatic(n10.txs, n10.cfg, n10.lastRefill), i10 = A10.txs.filter((x) => /^in-i1-/.test(x.id)), f10 = A10.txs.filter((x) => /^fx-x1-/.test(x.id));
+  t("backup 1.10: entrate e spese fisse continuano a registrarsi da sole, con le ricariche intere", i10.length >= 1 && i10.every((x) => x.amount === 2000) && f10.length >= 1 && f10.every((x) => x.amount === 500 && x.fundId === "f2")
+    && A10.txs.filter((x) => x.tag === "refill" && x.fundId === "f1" && x.date > old.lastRefill).every((x) => x.amount === 300), [i10.length, f10.length]);
+  const r10 = S.importPlan(empty, file10, all, "replace"), m10 = S.normState({ cfg: r10.cfg, txs: r10.txs, lastRefill: r10.lastRefill });
+  t("backup 1.10 da Importa un file: stessi Fondi e stesso Piano, senza campi nuovi", JSON.stringify(noSkip(m10.cfg.funds)) === JSON.stringify(file10.cfg.funds) && JSON.stringify(m10.cfg.incomes) === JSON.stringify(file10.cfg.incomes)
+    && JSON.stringify(m10.cfg.fixed) === JSON.stringify(file10.cfg.fixed) && m10.txs.length === file10.txs.length - 1 && r10.sum.skipped === 1 && m10.cfg.log.length === 0);
+  /* c. backup della 1.11: esportato e riletto identico */
+  const d = S.demoState(), file11 = clone({ cfg: d.cfg, txs: d.txs, lastPoint: d.lastPoint, lastRefill: d.lastRefill });
+  const back = S.normState(clone(file11)), orig = S.normState(clone(file11));
+  t("backup 1.11 dalla prima schermata: riletto identico", JSON.stringify(back) === JSON.stringify(orig) && JSON.stringify(back.cfg.funds) === JSON.stringify(file11.cfg.funds) && JSON.stringify(back.cfg.fixed) === JSON.stringify(file11.cfg.fixed)
+    && JSON.stringify(back.cfg.incomes) === JSON.stringify(file11.cfg.incomes) && JSON.stringify(back.cfg.log) === JSON.stringify(file11.cfg.log) && JSON.stringify(back.txs) === JSON.stringify(file11.txs));
+  t("backup 1.11: un secondo giro di esportazione dà lo stesso file", JSON.stringify(S.normState(clone({ cfg: back.cfg, txs: back.txs, lastPoint: back.lastPoint, lastRefill: back.lastRefill }))) === JSON.stringify(back));
+  const r11 = S.importPlan(empty, file11, all, "replace"), m11 = S.normState({ cfg: r11.cfg, txs: r11.txs, lastRefill: r11.lastRefill });
+  t("backup 1.11 da Importa un file con Sostituisci: Fondi, Piano e Storia identici", JSON.stringify(noSkip(m11.cfg.funds)) === JSON.stringify(file11.cfg.funds) && JSON.stringify(m11.cfg.incomes) === JSON.stringify(file11.cfg.incomes)
+    && JSON.stringify(m11.cfg.fixed) === JSON.stringify(file11.cfg.fixed) && JSON.stringify(m11.cfg.log) === JSON.stringify(file11.cfg.log) && m11.lastRefill === file11.lastRefill);
+  const noAdj = file11.txs.filter((x) => x.kind !== "adj");
+  t("backup 1.11 con Sostituisci: movimenti identici, tranne gli scarti del Punto, con est", JSON.stringify(m11.txs) === JSON.stringify(noAdj) && m11.txs.some((x) => x.est != null));
+  const E11 = S.runEngine(m11.txs, m11.cfg), Ed = S.runEngine(noAdj, d.cfg);
+  t("backup 1.11 con Sostituisci: stessi saldi, stessa Cometa, stesso programma", JSON.stringify(E11.bal) === JSON.stringify(Ed.bal) && near(E11.res, Ed.res) && near(E11.invested, Ed.invested)
+    && near(S.cometInfo(m11.cfg, E11).quota, S.cometInfo(d.cfg, Ed).quota) && JSON.stringify(S.planAgendaAll(m11.cfg).map((x) => x.items.map((y) => y.text))) === JSON.stringify(S.planAgendaAll(d.cfg).map((x) => x.items.map((y) => y.text)))
+    && S.incomeBox(m11.cfg, m11.txs).manual[0].text === S.incomeBox(d.cfg, d.txs).manual[0].text && S.applyAutomatic(m11.txs, m11.cfg, m11.lastRefill).txs.length === m11.txs.length);
+  /* d. le spunte: calendario con il Piano, Storia solo con Piano e Fondi insieme, una sola Cometa */
+  const app = { cfg: { ...clone(empty.cfg), funds: [{ id: "k9", kind: "comet", name: "Spese annuali", icon: "star", color: "#9A8FC4", rule: { kind: "calendar", value: 0 }, cap: "accumulate", state: "active", star: null },
+      { id: "q1", name: "Svago e uscite", icon: "music", rule: { kind: "calendar", value: 80 }, cap: "accumulate", state: "active", star: null, plan: { from: null, pauses: [], over: { [S.ymAdd(today.slice(0, 7), 1)]: 0 } } }],
+      log: [S.logLine("note", null, "Avvio: prova")] }, txs: [], lastRefill: today };
+  const soloFondi = S.importPlan(app, file11, { txs: false, plan: false, funds: true, accounts: false, prefs: false }, "replace");
+  const sv = soloFondi.cfg.funds.find((x) => x.id === "q1"), ck = soloFondi.cfg.funds.filter((x) => S.isComet(x) && x.state !== "closed");
+  t("spunte: senza il Piano il calendario resta quello dell'app", sv && sv.rule.value === 80 && Object.keys(S.fundPlan(sv).over).length === 1 && S.fundPlan(sv).pauses.length === 0, JSON.stringify(sv && sv.plan));
+  t("spunte: la Cometa del file è quella dell'app, una sola", ck.length === 1 && ck[0].id === "k9" && soloFondi.cfg.funds.filter((x) => S.isComet(x)).length === 1);
+  t("spunte: senza il Piano la Storia resta quella dell'app", soloFondi.cfg.log.length === 1 && soloFondi.cfg.log[0].text === "Avvio: prova");
+  const tutto = S.importPlan(app, file11, all, "replace"), sv2 = tutto.cfg.funds.find((x) => x.id === "q1");
+  t("spunte: con Piano e Fondi entrano calendario e Storia del file", S.fundPlan(sv2).pauses.length === 1 && tutto.cfg.log.length === file11.cfg.log.length && tutto.cfg.fixed.filter((x) => x.fundId === "k9").length === 4 && tutto.txs.filter((x) => x.fundId === "c-ricorrenze").length === 0 && tutto.txs.some((x) => x.fundId === "k9"));
+  const agg = S.importPlan(app, file11, all, "add"), sv3 = agg.cfg.funds.find((x) => x.id === "q1");
+  t("spunte: con Aggiungi niente di quello che c'è cambia", sv3.rule.value === 80 && S.fundPlan(sv3).pauses.length === 0 && agg.cfg.log.length === 1 && agg.cfg.funds.filter((x) => S.isComet(x)).length === 1
+    && agg.cfg.funds.some((x) => x.id === "v-accumulo" && S.isOut(x) && x.worth) && agg.cfg.fixed.filter((x) => x.fundId === "k9").length === 4 && agg.cfg.incomes.some((l) => l.id === "i-lezioni" && l.auto === false));
 }
 console.log(`motore: ${ok} ok, ${ko} falliti`);
 process.exit(ko ? 1 : 0);

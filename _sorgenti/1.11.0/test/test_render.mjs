@@ -27,7 +27,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   t("splash della v14: scritta, invito e firma", !!$(w, ".splash") && $(w, ".sp-tap").textContent === "tocca per continuare" && !!$(w, ".sp-by") && $$(w, ".sp-fld circle").length === 18);
   await click($(w, ".splash"), 600);
   t("splash chiuso", !$(w, ".splash"));
-  t("barra superiore fissa sul Presente, con la fascia blu e il cielo", $(w, ".topbar")?.className.includes("t-present") && !!$(w, ".content > .sky.s-present canvas.starsbg") && !!$(w, ".content > .paper .plancard"));
+  t("barra superiore fissa sul Presente, con la fascia blu e il cielo", $(w, ".topbar")?.className === "topbar" && byText(w, ".nb.on", "Presente") && !!$(w, ".content > .sky.s-present canvas.starsbg") && !!$(w, ".content > .paper .plancard"));
   t("Fai il Punto sotto la Riserva, in orizzontale", !!$(w, ".skybody > .pointbtn") && $(w, ".skybody > .big") !== null);
   /* nuvolette */
   const hb = $(w, ".plancard .hintb");
@@ -100,7 +100,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   t("Mese per mese: colonne effettivo, in corso, piano", $$(w, ".mt .mh th.past small").every((e) => e.textContent === "effettivo") && $$(w, ".mt .mh th.past").length === 12 && $(w, ".mt .mh th.now small").textContent === "in corso"
     && $$(w, ".mt .mh th.plan").length === 24 && $$(w, ".mt .mh th.plan small").every((e) => e.textContent === "piano"));
   await click($(w, ".ovl"));
-  t("tema di sistema segue la schermata", $(w, 'meta[name="theme-color"]').getAttribute("content") === "#0D1F2E");
+  t("barra di sistema sempre del colore della fascia, in ogni tempo", $(w, 'meta[name="theme-color"]').getAttribute("content") === "#0B1822");
 }
 /* ---------- primo avvio ---------- */
 { const w = boot(null); await wait(300);
@@ -158,7 +158,9 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   await click($(w, ".ovl"));
   t("spiegazioni spente: nessuna i", $$(w, ".hintb").length === 0 && JSON.parse(w.localStorage.getItem("sestante-v15")).cfg.hints === false);
   await click($(w, ".topbar .icobtn"), 100); await click(byText(w, ".sheet .opt", "Spiegazioni"), 80); await click(byText(w, ".sheet .opt", "Come funziona"), 120);
-  t("Guida a paragrafi", $$(w, ".gch").length === 9 && $$(w, ".gch .gp").length > 25);
+  t("Guida a paragrafi, con i capitoli della 1.11", $$(w, ".gch").length === 16 && $$(w, ".gch .gp").length > 70
+    && ["Ricarica", "Cometa", "Investimenti", "Entrate", "Mese per mese", "Storia", "Schermo largo"].every((x) => $$(w, ".gch .t-h").some((e) => e.textContent === x))
+    && $$(w, ".gch").every((e) => !/[\u2014\u00B7]/.test(e.textContent)));
   await click($$(w, ".ovl").pop()); await click($(w, ".ovl"));
   await click($(w, ".fund"), 120);
   await click(byText(w, ".sheet .btn", "Riempi"), 120);
@@ -605,7 +607,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   t("D: Cerca per voce", tot().startsWith(`${nI1} moviment`) && $$(w, ".sheet .cercaris .dayh").length === nI1, tot());
   selV.value = ""; selV.dispatchEvent(new w.Event("change", { bubbles: true })); await wait(60);
   await click(byText(w, ".sheet .cercatipo button", "Modifiche al Piano"), 80);
-  t("D: Cerca fra le modifiche al Piano", tot() === "2 modifiche al Piano" && $$(w, ".sheet .cercaris .logrow").length === 2 && $$(w, ".sheet .cercaris .logrow")[0].textContent.includes("Giorno di ricarica"), tot());
+  t("D: Cerca fra le modifiche al Piano", $(w, ".sheet .cercatot .t-s.b").textContent === "2 modifiche al Piano" && !$(w, ".sheet .cercatot .trio3") && $$(w, ".sheet .cercaris .logrow").length === 2 && $$(w, ".sheet .cercaris .logrow")[0].textContent.includes("Giorno di ricarica"), tot());
   await click(byText(w, ".sheet .cercatipo button", "Tutto"), 60); await scriviD($(w, ".sheet .cercain input"), "gino");
   await click($(w, ".sheet .cercaris button.inline"), 150);
   t("D: da un risultato si apre il movimento", !$(w, ".sheet .cercain") && !!$(w, ".sheet"));

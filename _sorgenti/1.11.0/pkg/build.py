@@ -28,7 +28,9 @@ subprocess.run([str(NM / ".bin" / "esbuild"), str(ROOT / "entry.jsx"), "--bundle
                 "--legal-comments=none", f"--outfile={DIST / JS}", "--log-level=warning"], check=True, cwd=str(ROOT.parent))
 for s_, d in files: shutil.copy(s_, DIST / "fonts" / d)
 
-CIELO, BUIO = "#0B1822", "#040A11"
+# CIELO: la fascia blu in alto (barra di sistema). CARTA: il fondo chiaro dell'app, quello che resta sotto la carta.
+# BUIO: il fondo della schermata di apertura; copre la pagina solo finché l'app non è partita, così non si vede un lampo chiaro prima né uno scuro dopo.
+CIELO, CARTA, BUIO = "#0B1822", "#E9EDEC", "#040A11"
 DESC = "Il tuo denaro in tre tempi: Passato, Presente, Futuro. Riserva, Fondi e Stelle, e il Punto per restare in rotta. Un'app nautargo, i dati restano sul tuo dispositivo."
 
 # 3. pagina
@@ -55,11 +57,11 @@ DESC = "Il tuo denaro in tre tempi: Passato, Presente, Futuro. Riserva, Fondi e 
 <link rel="preload" href="fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/space-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/poppins-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<style>html,body{{margin:0;background:{BUIO}}}</style>
+<style>html,body{{margin:0;background:{CARTA}}}#root:empty{{position:fixed;inset:0;background:{BUIO}}}</style>
 </head>
 <body>
 <div id="root"></div>
-<noscript><p style="font-family:sans-serif;color:#E9EDEC;padding:24px">sestante ha bisogno di JavaScript attivo per funzionare.</p></noscript>
+<noscript><p style="position:relative;z-index:1;font-family:sans-serif;color:#E9EDEC;padding:24px">sestante ha bisogno di JavaScript attivo per funzionare.</p></noscript>
 <script src="{JS}"></script>
 </body>
 </html>
@@ -68,7 +70,7 @@ DESC = "Il tuo denaro in tre tempi: Passato, Presente, Futuro. Riserva, Fondi e 
 # 4. manifest
 (DIST / "manifest.webmanifest").write_text(json.dumps({
     "name": "sestante", "short_name": "sestante", "description": DESC, "lang": "it",
-    "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
+    "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
     "background_color": BUIO, "theme_color": CIELO,
     "icons": [
         {"src": "icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
