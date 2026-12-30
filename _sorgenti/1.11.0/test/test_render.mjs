@@ -27,7 +27,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   t("splash della v14: scritta, invito e firma", !!$(w, ".splash") && $(w, ".sp-tap").textContent === "tocca per continuare" && !!$(w, ".sp-by") && $$(w, ".sp-fld circle").length === 18);
   await click($(w, ".splash"), 600);
   t("splash chiuso", !$(w, ".splash"));
-  t("barra superiore fissa sul Presente", $(w, ".topbar")?.className.includes("t-present"));
+  t("barra superiore fissa sul Presente, con la fascia blu e il cielo", $(w, ".topbar")?.className.includes("t-present") && !!$(w, ".content > .sky.s-present canvas.starsbg") && !!$(w, ".content > .paper .plancard"));
   t("Fai il Punto sotto la Riserva, in orizzontale", !!$(w, ".skybody > .pointbtn") && $(w, ".skybody > .big") !== null);
   /* nuvolette */
   const hb = $(w, ".plancard .hintb");
@@ -68,28 +68,28 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   t("spesa salvata con un tocco sul Fondo", JSON.parse(w.localStorage.getItem("sestante-v15")).txs.length === n0 + 1);
   /* Passato */
   await click(byText(w, ".nb", "Passato"), 150);
-  t("barra superiore chiara sul Passato", $(w, ".topbar").className.includes("t-past"));
+  t("F: Passato con la fascia blu (periodo, saldo, entrate e uscite, grafico) e niente tema notte", !!$(w, ".content > .sky.s-past canvas.starsbg") && !!$(w, ".sky .per") && /^[+-]\d/.test($(w, ".sky .big").textContent) && /entrate.*uscite/.test($(w, ".sky .sub").textContent) && !!$(w, ".sky .pchart") && !$(w, ".app.night"));
   t("Passato: settimane, mesi, anni, periodo", [...$$(w, ".seg")[0].querySelectorAll("button")].map((b) => b.textContent).join("|") === "Settimane|Mesi|Anni|Periodo");
-  t("Passato: per voce o cronologico, export", !!byText(w, ".seg button", "Cronologico") && !!$(w, '.icobtn[aria-label="Esporta i movimenti"]'));
-  await click(byText(w, ".seg button", "Cronologico"), 100);
+  t("Passato: per voce o cronologico, export", !!byText(w, ".paper .seg button", "Elenco") && !!$(w, '.sky .icobtn[aria-label="Esporta i movimenti"]'));
+  await click(byText(w, ".seg button", "Elenco"), 100);
   t("Passato: elenco cronologico per giorno", $$(w, ".dayh").length > 0 && $$(w, ".pad .card .inline").length > 0);
   await click(byText(w, ".seg button", "Per voce"), 60);
   t("Passato: colonna della media ferma", byText(w, ".pchart svg text", "media") !== undefined && $$(w, ".pchart .scr svg g").length === 24);
-  t("Passato: selettore 3, 6, 12, 24", $$(w, ".card .pills button").map((b) => b.textContent).join(",") === "3,6,12,24");
+  t("Passato: selettore 3, 6, 12, 24", $$(w, ".sky .avgsel .pills button").map((b) => b.textContent).join(",") === "3,6,12,24");
   await click(byText(w, ".seg button", "Settimane"), 100);
   t("Passato: 26 settimane", $$(w, ".pchart .scr svg > g").length === 26);
   await click($$(w, ".pchart svg g").find((g) => g.textContent === "media"), 60);
-  t("Passato: la media si seleziona", /^Media settimanale/.test($$(w, ".card .t-s.b")[0]?.textContent || ""), $$(w, ".card .t-s.b")[0]?.textContent);
+  t("Passato: la media si seleziona", /^Media settimanale/.test($(w, ".sky .per")?.textContent || "") && /Saldo medio/.test($(w, ".sky .sub").textContent), $(w, ".sky .per")?.textContent);
   await click(byText(w, ".seg button", "Periodo"), 100);
-  t("Passato: periodo con date e un solo istogramma", $$(w, 'input[type="date"]').length === 2 && !$(w, ".pchart") && $$(w, ".card svg rect").length === 2);
+  t("Passato: periodo con date e un solo istogramma", $$(w, 'input[type="date"]').length === 2 && !$(w, ".pchart") && $$(w, ".sky svg rect.hbar").length === 2 && $$(w, ".sky .skychart text.ax").length >= 2);
   /* Futuro */
   await click(byText(w, ".nb", "Futuro"), 200);
-  t("barra superiore notturna sul Futuro", $(w, ".topbar").className.includes("t-future"));
+  t("F: Futuro con la fascia blu e la carta chiara sotto", !!$(w, ".content > .sky.s-future canvas.starsbg") && !$(w, ".app.night") && !!$(w, ".content > .paper .verdict") && /^Riserva prevista a /.test($(w, ".sky .per").textContent) && !!$(w, ".sky .big.ot") && /oggi.*(cresce|cala) di/.test($(w, ".sky .sub").textContent));
   t("Futuro: orizzonte 6 12 24", !!$(w, ".ctrls") && byText(w, ".ctrls .pills", "24") !== undefined);
   const labs = $$(w, ".chart text.mon");
-  t("Futuro: 13 mesi ruotati in formato lug-26", labs.length === 13 && /^[a-z]{3}-\d\d$/.test(labs[0].textContent) && labs[0].getAttribute("transform").startsWith("rotate(-90"), labs.length);
+  t("Futuro: mesi in piano sull'asse, uno ogni tre, formato lug 26", labs.length === 5 && labs.every((e) => /^[a-z]{3} \d\d$/.test(e.textContent) && !e.getAttribute("transform")) && $$(w, ".sky .rchart text.ax").length >= 2, labs.length);
   await click(byText(w, ".ctrls .pills button", "24"), 100);
-  t("Futuro: 25 mesi a 24", $$(w, ".chart text.mon").length === 25);
+  t("Futuro: a 24 mesi uno ogni sei", $$(w, ".chart text.mon").length === 5);
   t("Futuro: verdetto chiuso, Mese per mese a parte", !$(w, ".verdict .vd") && !!byText(w, ".distbtn", "Mese per mese"));
   await click($(w, ".verdict .vh"), 100);
   t("Futuro: il verdetto si apre con le Stelle", $$(w, ".verdict .vd > div").length >= 2 && !$(w, ".sheet"));
@@ -142,12 +142,12 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   await click($(w, ".skybody .eye"), 80);
   t("occhio: oscura le cifre", $(w, ".app").className.includes("hide") && JSON.parse(w.localStorage.getItem("sestante-v15")).cfg.hide === true);
   await click(byText(w, ".nb", "Futuro"), 200);
-  t("occhio: legato anche nel Futuro", $(w, ".app").className.includes("hide") && !!$(w, ".pad .eye") && !!$(w, ".num.t-xl.mask"));
-  t("Futuro: cielo animato", !!$(w, "canvas.starsbg"));
+  t("occhio: legato anche nel Futuro", $(w, ".app").className.includes("hide") && !!$(w, ".sky .eye") && !!$(w, ".sky .big.num.mask"));
+  t("Futuro: cielo animato nella fascia", !!$(w, ".sky canvas.starsbg"));
   await click($(w, ".distbtn"), 150);
   t("Mese per mese: Restano liberi e Riserva a fine mese (In tutto resta solo nel CSV)", /^Restano liberi/.test($(w, ".mt tr.tot.dl th").textContent) && /^Riserva a fine mese/.test($(w, ".mt tr.tot.rs th").textContent) && !byText(w, ".mt th", "In tutto"));
   await click($(w, ".ovl"));
-  await click($(w, ".pad .eye"), 60);
+  await click($(w, ".sky .eye"), 60);
   t("occhio: si riapre", !$(w, ".app").className.includes("hide"));
   await click(byText(w, ".nb", "Presente"), 150);
   await click($(w, ".topbar .icobtn"), 100);
@@ -507,7 +507,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
     t("C: Punto, senza gli Investimenti", /senza gli Investimenti/.test($(w, ".sheet").textContent) && !/Piano di accumulo/.test($(w, ".sheet").textContent));
     await click($(w, ".ovl"));
     /* Passato: stimato e arrivato */
-    await click(byText(w, ".nb", "Passato"), 150); await click(byText(w, ".content button", "Cronologico"), 150);
+    await click(byText(w, ".nb", "Passato"), 150); await click(byText(w, ".content button", "Elenco"), 150);
     t("C: Passato, stimato e arrivato", /stimati 2\.150,00, arrivati 2\.100,00/.test($(w, ".content").textContent));
     await click($$(w, ".content .inline").find((e) => /stimati 2\.150,00/.test(e.textContent)), 150);
     t("C: movimento, stimato e arrivato e correzione", /Stimato 2\.150,00, arrivato 2\.100,00/.test($(w, ".sheet .estline")?.textContent || "") && !!byText(w, ".sheet button", "Correggi l'importo"));
@@ -551,7 +551,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   const scriviD = async (el, v) => { Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value").set.call(el, v); el.dispatchEvent(new w.Event("input", { bubbles: true })); await wait(80); };
   await click(byText(w, ".nb", "Passato"), 150);
   const pills = () => $$(w, ".avgsel .pills button").map((b) => b.textContent).join(",");
-  const titolo = () => $$(w, ".content .card .t-s.b")[0]?.textContent || "";
+  const titolo = () => $(w, ".sky .per")?.textContent || "";
   t("D: media in mesi, 12 acceso", pills() === "3,6,12,24" && $(w, ".avgsel .pills button.on").textContent === "12" && /Media degli ultimi.*mesi/.test($(w, ".avgsel").textContent));
   await click($(w, ".pchart .avgcol"), 80);
   t("D: media sui mesi completi che ci sono", /^Media mensile, ultimi 5 mesi \(non ce ne sono 12 completi\)$/.test(titolo()) && /per ora 5/.test($(w, ".avgsel").textContent), titolo());
@@ -584,8 +584,8 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   t("D: nel periodo a scelta niente maniglia", !$(w, ".hgrip"));
   await click(byText(w, ".seg button", "Mesi"), 100);
   /* cerca */
-  const lente = $(w, '.icobtn[aria-label="Cerca nei movimenti"]');
-  t("D: lente accanto all'export", !!lente && lente.nextElementSibling === $(w, '.icobtn[aria-label="Esporta i movimenti"]'));
+  const lente = $(w, '.paper .cercabtn[aria-label="Cerca nei movimenti"]');
+  t("D: Cerca sulla carta, accanto a Per voce / Elenco; export nella fascia", !!lente && lente.nextElementSibling === $(w, ".pasttools .seg") && !!$(w, '.sky .icobtn[aria-label="Esporta i movimenti"]'));
   await click(lente, 150);
   const tot = () => $(w, ".sheet .cercatot").textContent;
   const meseN = st.txs.filter((x) => (x.kind === "in" || x.kind === "out") && x.date.slice(0, 7) === oggi.slice(0, 7)).length;
@@ -614,7 +614,7 @@ const pdown = (w, el) => el.dispatchEvent(new w.Event("pointerdown", { bubbles: 
   await scriviD($(w, ".sheet .cercain input"), "zzzz");
   t("D: Cerca, niente di trovato", /Niente di trovato/.test($(w, ".sheet").textContent) && tot().startsWith("0 movimenti"));
   await click($$(w, ".ovl").pop(), 150);
-  await click($(w, '.icobtn[aria-label="Cerca nei movimenti"]'), 150);
+  await click($(w, '[aria-label="Cerca nei movimenti"]'), 150);
   t("D: chiuso e riaperto, Cerca riparte pulito", $(w, ".sheet .cercain input").value === "");
   await click($$(w, ".ovl").pop(), 100);
 }

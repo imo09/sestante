@@ -60,19 +60,19 @@ pills = lambda: pg.locator(".avgsel .pills button").all_inner_texts()
 # ---------- punto 26: media nell'unita' del grafico ----------
 ok("media: mesi 3, 6, 12, 24 e 12 acceso", pills() == ["3", "6", "12", "24"] and pg.inner_text(".avgsel .pills button.on") == "12" and "mesi" in pg.inner_text(".avgsel"), pills())
 pg.locator(".pchart .avgcol").click(); pg.wait_for_timeout(250)
-tit = pg.locator(".content .card .t-s.b").first.inner_text()
+tit = pg.locator(".sky .per").first.inner_text()
 ok("media: mesi completi, senza quello in corso", tit.startswith("Media mensile, ultimi 12 mesi"), tit)
 shot(pg, "01_passato_media")
 pg.click(".avgsel .pills >> text=3"); pg.wait_for_timeout(250)
-ok("media: ultimi 3 mesi", pg.locator(".content .card .t-s.b").first.inner_text() == "Media mensile, ultimi 3 mesi")
+ok("media: ultimi 3 mesi", pg.locator(".sky .per").first.inner_text() == "Media mensile, ultimi 3 mesi")
 pg.click(".seg >> text=Settimane"); pg.wait_for_timeout(350)
 ok("media: settimane 4, 8, 13, 26", pills() == ["4", "8", "13", "26"] and "settimane" in pg.inner_text(".avgsel") and "Media delle ultime" in pg.inner_text(".avgsel"), pills())
 pg.locator(".pchart .avgcol").click(); pg.wait_for_timeout(250)
-ok("media: ultime 13 settimane", pg.locator(".content .card .t-s.b").first.inner_text() == "Media settimanale, ultime 13 settimane", pg.locator(".content .card .t-s.b").first.inner_text())
+ok("media: ultime 13 settimane", pg.locator(".sky .per").first.inner_text() == "Media settimanale, ultime 13 settimane", pg.locator(".sky .per").first.inner_text())
 pg.click(".seg >> text=Anni"); pg.wait_for_timeout(350)
 ok("media: anni 1, 2, 3, 5", pills() == ["1", "2", "3", "5"] and "anni" in pg.inner_text(".avgsel"), pills())
 pg.locator(".pchart .avgcol").click(); pg.wait_for_timeout(250)
-tit = pg.locator(".content .card .t-s.b").first.inner_text()
+tit = pg.locator(".sky .per").first.inner_text()
 if anno_completo:
     ok("media: anni completi", tit.startswith("Media annua, ultim") and pg.locator(".tag.proj").count() == 0, tit)
 else:
@@ -129,9 +129,9 @@ pg.reload(); pg.wait_for_timeout(1300); pg.click(".splash"); pg.wait_for_timeout
 ok("maniglia: l'altezza scelta resta dopo aver riaperto", alt() == 184 and S(pg)["cfg"]["ui"]["histH"] == 1)
 
 # ---------- punto 27: Cerca ----------
-ok("cerca: lente accanto all'export", pg.evaluate("""() => { const a = document.querySelector(".icobtn[aria-label='Cerca nei movimenti']"), b = document.querySelector(".icobtn[aria-label='Esporta i movimenti']");
-  return !!a && !!b && a.nextElementSibling === b; }"""))
-pg.click(".icobtn[aria-label='Cerca nei movimenti']"); pg.wait_for_timeout(500)
+ok("cerca: sulla carta accanto a Per voce / Elenco, export nella fascia", pg.evaluate("""() => { const a = document.querySelector(".paper .cercabtn[aria-label='Cerca nei movimenti']"), b = document.querySelector(".sky .icobtn[aria-label='Esporta i movimenti']");
+  return !!a && !!b && a.nextElementSibling === document.querySelector(".pasttools .seg") && Math.abs(a.getBoundingClientRect().top + a.getBoundingClientRect().height / 2 - a.nextElementSibling.getBoundingClientRect().top - a.nextElementSibling.getBoundingClientRect().height / 2) < 3; }"""))
+pg.click("[aria-label='Cerca nei movimenti']"); pg.wait_for_timeout(500)
 ok("cerca: foglio con testo, periodo, tipo, voce", pg.locator(".sheet h3:text-is('Cerca')").count() == 1 and pg.locator(".sheet .cercain input").count() == 1
    and pg.locator(".sheet .seg button").count() == 2 and pg.locator(".sheet .cercatipo button").all_inner_texts() == ["Tutto", "Entrate", "Uscite", "Modifiche al Piano"]
    and pg.locator(".sheet select[aria-label='Voce']").count() == 1)
@@ -171,7 +171,7 @@ pg.locator(".ovl").last.click(position={"x": 70, "y": 6}); pg.wait_for_timeout(4
 ok("cerca: tornando si ritrova la ricerca", pg.locator(".sheet .cercain input").input_value() == "gino" and tot().startswith("1 movimento"))
 ok("cerca: niente esce dal foglio", pg.evaluate("document.querySelector('.sheet .bd').scrollWidth <= document.querySelector('.sheet .bd').clientWidth + 1"))
 topclose(pg)
-pg.click(".icobtn[aria-label='Cerca nei movimenti']"); pg.wait_for_timeout(450)
+pg.click("[aria-label='Cerca nei movimenti']"); pg.wait_for_timeout(450)
 ok("cerca: chiuso e riaperto riparte pulito", pg.locator(".sheet .cercain input").input_value() == "")
 topclose(pg)
 # =================== LOTTO E: Mese per mese ===================

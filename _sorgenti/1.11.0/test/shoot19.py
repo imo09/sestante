@@ -37,7 +37,7 @@ pg.evaluate("document.querySelector('.sheet .bd').scrollTop = 9999"); pg.wait_fo
 topclose(pg)
 pg.click(".nb >> text=Futuro"); pg.wait_for_timeout(2200); pg.click(".verdict .vh"); pg.wait_for_timeout(300)
 pg.evaluate("document.querySelector('.content').scrollTop = 420"); pg.wait_for_timeout(300); shot(pg, "futuro_verdetto")
-pg.click(".nb >> text=Passato"); pg.wait_for_timeout(500); pg.click(".seg button >> text=Cronologico"); pg.wait_for_timeout(300)
+pg.click(".nb >> text=Passato"); pg.wait_for_timeout(500); pg.click(".seg button >> text=Elenco"); pg.wait_for_timeout(300)
 pg.evaluate("document.querySelector('.content').scrollTop = 520"); pg.wait_for_timeout(200); shot(pg, "passato_crono")
 pg.click(".icobtn[aria-label='Esporta i movimenti']"); pg.wait_for_timeout(400)
 pg.click(".sheet .seg button >> text=Da un giorno a un altro"); pg.wait_for_timeout(200); shot(pg, "esporta")

@@ -52,7 +52,7 @@ const CSS = `
   --shadow:0 1px 2px rgba(14,29,42,.06), 0 10px 30px -18px rgba(14,29,42,.35);
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-html,body{margin:0; padding:0; background:#C9D4D6; height:100%; overflow:hidden}
+html,body{margin:0; padding:0; background:#E9EDEC; height:100%; overflow:hidden}
 body{font-family:'Space Grotesk',system-ui,sans-serif; color:var(--ink)}
 button,input,select{font:inherit; color:inherit}
 button{cursor:pointer; border:0; background:none; padding:0; margin:0}
@@ -67,66 +67,58 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .t-m{font-size:14.5px} .t-s{font-size:13px} .t-xs{font-size:11.5px}
 .b{font-weight:600}
 
-/* La cornice ha l'altezza dello schermo e non cresce: scorre solo il
-   contenuto, e le due fasce fisse restano sempre al loro posto. Su uno
-   schermo grande l'app prende le proporzioni di un telefono. */
-.shell{height:100vh; height:100dvh; display:flex; justify-content:center; align-items:center;
-  background:radial-gradient(1100px 700px at 50% -20%, #DCE4E4 0%, #C9D4D6 60%, #B9C7CA 100%)}
-.app{position:relative; width:min(430px,100%); height:100vh; height:100dvh; background:var(--paper);
-  display:flex; flex-direction:column; overflow:hidden; color:var(--ink);
-  box-shadow:0 0 0 1px rgba(14,29,42,.06), 0 30px 90px -20px rgba(14,29,42,.45);
-  transition:background .5s ease}
-@media (min-width:600px) and (min-height:760px){
-  .app{height:min(calc(100dvh - 48px), 860px); width:400px; border-radius:30px}}
-.app.night{
-  --paper:#0B1A22; --card:rgba(233,237,236,.06); --card-2:rgba(233,237,236,.09);
-  --line:rgba(233,237,236,.1); --line-2:rgba(233,237,236,.2);
-  --ink:#E9EDEC; --ink-2:#B3C2CB; --ink-3:#7F93A3; --act:#E8A867;
-  --act-weak:rgba(232,168,103,.14); --act-line:rgba(232,168,103,.45);
-  --pos:#5DB8A8; --neg:#D97C71; --neg-weak:rgba(217,124,113,.14); --solid:#14283A; --solid-2:#1C3245;
-  background:radial-gradient(900px 640px at 62% 12%, #1B3348 0%, #0D1F2E 56%, #060E15 100%)}
+/* L'app prende tutto lo schermo (niente cornice da telefono). Sotto 1.100 px
+   il contenuto sta in una colonna centrata larga al massimo --col; la fascia
+   blu va da bordo a bordo. --gut e' il margine ai lati della colonna, per
+   gli elementi figli diretti di .app (barra in alto, barra in basso). */
+.shell{height:100vh; height:100dvh; background:var(--paper)}
+.app{--col:560px; --gut:max(0px, calc((100% - var(--col)) / 2));
+  position:relative; width:100%; height:100%; background:var(--paper);
+  display:flex; flex-direction:column; overflow:hidden; color:var(--ink)}
 
 /* ---------- barra superiore: fissa, prende il colore della schermata ---------- */
 .demob{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:99px;
   background:rgba(232,168,103,.18); color:var(--ottone); margin-left:8px; border:1px solid rgba(232,168,103,.4)}
 .topbar{position:relative; z-index:30; flex:none; display:flex; align-items:center; gap:6px;
-  height:calc(52px + env(safe-area-inset-top)); padding:env(safe-area-inset-top) 10px 0 20px;
-  transition:background-color .45s ease, color .45s ease, box-shadow .3s ease}
-.topbar.t-present{background:#0B1822; color:var(--nebbia)}
-.topbar.t-past{background:var(--paper); color:var(--ink); box-shadow:0 1px 0 var(--line)}
-.topbar.t-future{background:rgba(11,26,34,.6); color:var(--nebbia); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 1px 0 rgba(233,237,236,.07)}
+  height:calc(52px + env(safe-area-inset-top)); padding:env(safe-area-inset-top) calc(var(--gut) + 10px) 0 calc(var(--gut) + 20px);
+  background:#0B1822; color:var(--nebbia)}
 .topbar .icobtn{color:inherit; opacity:.88}
-.topbar.t-present .icobtn:hover,.topbar.t-future .icobtn:hover{background:rgba(233,237,236,.1)}
-.topbar.t-present .icobtn.dot::after{border-color:#0B1822}
-.topbar.t-future .icobtn.dot::after{border-color:#0D1F2E}
+.topbar .icobtn:hover{background:rgba(233,237,236,.1)}
+.topbar .icobtn.dot::after{border-color:#0B1822}
 .ciclo{width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; display:block}
 .ciclo circle{fill:#B3C2CB; stroke:#0B1822; stroke-width:1.6}
 .ciclo .segno{stroke:#0B1822; stroke-width:1.7}
 .ciclo.c-ok circle{fill:#5DB8A8}
 .ciclo.c-errore circle{fill:#E8897E}
 .ciclo.c-attesa circle{fill:#0B1822; stroke:currentColor}
-.t-past .ciclo circle{fill:#4A5B68; stroke:var(--paper)}
-.t-past .ciclo .segno{stroke:var(--paper)}
-.t-past .ciclo.c-ok circle{fill:#1F7468}
-.t-past .ciclo.c-errore circle{fill:#A8443A}
-.t-past .ciclo.c-attesa circle{fill:var(--paper); stroke:currentColor}
 .ciclo.c-giro .giro{transform-origin:12px 12px; animation:ciclo 1.1s linear infinite}
 @keyframes ciclo{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ciclo.c-giro .giro{animation:none}}
 .topbar .where{font-size:12px; font-weight:600; opacity:.55; letter-spacing:.02em}
 
-/* ---------- cielo: la fascia scura in testa al Presente ---------- */
+/* ---------- cielo: la fascia blu notte in testa ai tre tempi ----------
+   Dentro la fascia i colori di servizio diventano quelli chiari su scuro:
+   grafici, selettori e campi li prendono da qui senza regole a parte. */
 .sky{position:relative; background:linear-gradient(180deg,#0B1822 0%, #12283A 70%, #16304A 100%);
-  color:var(--nebbia); padding:4px 20px 32px; overflow:hidden;
-  border-radius:0 0 42% 42% / 0 0 26px 26px}
-.sky .st{position:absolute; border-radius:50%; background:#E9EDEC; pointer-events:none;
-  animation:respiro var(--d) ease-in-out var(--t) infinite alternate}
+  color:var(--nebbia); padding:0 0 32px; overflow:hidden;
+  border-radius:0 0 42% 42% / 0 0 26px 26px;
+  --ink:#E9EDEC; --ink-2:rgba(233,237,236,.76); --ink-3:rgba(233,237,236,.66);
+  --card:rgba(233,237,236,.08); --card-2:rgba(233,237,236,.07);
+  --line:rgba(233,237,236,.11); --line-2:rgba(233,237,236,.24);
+  --act:#E8A867; --act-weak:rgba(232,168,103,.16); --act-line:rgba(232,168,103,.5);
+  --pos:#5DB8A8; --neg:#D97C71; --neg-weak:rgba(217,124,113,.16)}
+.sky.grip{padding-bottom:8px}
+.sky .starsbg{position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none}
 .wordmark{font-family:'Poppins',sans-serif; font-weight:600; font-size:19px; letter-spacing:.08em}
-.skybody{position:relative; z-index:1; padding-top:6px}
-.sky .lbl{font-size:12.5px; color:rgba(233,237,236,.7); display:flex; align-items:center; gap:6px}
+.skybody{position:relative; z-index:1; max-width:var(--col); margin:0 auto; padding:0 20px}
+.paper{max-width:var(--col); margin:0 auto}
+.sky .lbl{font-size:12.5px; color:rgba(233,237,236,.76); display:flex; align-items:center; gap:6px; min-height:34px}
+.sky .lbl svg{flex:none; display:block}
+.sky .lbl .per{min-width:0; line-height:1.25}
 .sky .big{display:block; font-size:clamp(31px, 10.4vw, 40px); font-weight:700; line-height:1; margin-top:6px; letter-spacing:-.02em; text-align:left; white-space:nowrap}
-.sky .big.neg{color:#F0A79C}
-.sky .sub{margin-top:10px; font-size:12.5px; color:rgba(233,237,236,.7); display:flex; gap:14px; flex-wrap:wrap}
+.sky .big.neg{color:#F0A79C} .sky .big.ot{color:var(--ottone)}
+.sky .sub{margin-top:10px; font-size:12.5px; color:rgba(233,237,236,.76); display:flex; gap:4px 14px; flex-wrap:wrap; line-height:1.3}
+.sky .sub .k{display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px}
 .sky .sub b{color:rgba(233,237,236,.95); font-weight:500}
 .pointbtn{display:flex; align-items:center; gap:9px; width:100%; height:42px; margin-top:16px; padding:0 14px;
   border-radius:13px; background:var(--ottone); color:var(--inchiostro);
@@ -200,8 +192,7 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .chip{display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border-radius:99px;
   background:var(--card); border:1px solid var(--line); font-size:13px; font-weight:500; white-space:nowrap;
   transition:background .15s ease, border-color .15s ease}
-.chip.on{background:var(--ink); color:var(--paper); border-color:var(--ink)}
-.night .chip.on{background:var(--nebbia); color:var(--inchiostro); border-color:var(--nebbia)}
+.chip.on{background:var(--act-weak); color:var(--ink); border-color:var(--act); box-shadow:inset 0 0 0 1px var(--act)}
 .chip .pl{color:var(--act); display:grid}
 
 .alert{margin:0 16px; display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:var(--r-s);
@@ -213,22 +204,26 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .seg button{flex:1; padding:8px 6px; border-radius:9px; font-size:13px; font-weight:600; color:var(--ink-2); transition:all .2s ease}
 .seg.grid2{display:grid; grid-template-columns:1fr 1fr}
 .seg button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(14,29,42,.12)}
-.night .seg button.on{background:rgba(233,237,236,.16); color:var(--nebbia); box-shadow:none}
+.sky .seg{background:rgba(233,237,236,.08)}
+.sky .seg button.on,.sky .pills button.on{background:rgba(233,237,236,.92); color:var(--inchiostro); box-shadow:none}
 .pills{display:inline-flex; gap:4px; background:var(--card-2); padding:3px; border-radius:99px}
 .pills button{padding:4px 10px; border-radius:99px; font-size:12px; font-weight:600; color:var(--ink-2)}
 .pills button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(14,29,42,.12)}
-.night .pills button.on{background:rgba(233,237,236,.16); color:var(--nebbia); box-shadow:none}
+.sky .pills{background:rgba(233,237,236,.08)}
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 18px; border-radius:14px;
   font-size:14.5px; font-weight:700; background:var(--ottone); color:var(--inchiostro); width:100%;
   transition:transform .12s ease, opacity .2s ease}
 .btn:active{transform:scale(.98)} .btn:disabled{opacity:.4; cursor:default; transform:none}
 .btn.ghost{background:var(--card); color:var(--ink); border:1px solid var(--line-2)}
 .btn.line{background:transparent; border:1px solid var(--line-2); color:var(--ink)}
-.btn.danger{background:var(--neg-weak); color:var(--neg)}
+.btn.danger{background:transparent; color:var(--neg); border:1px solid color-mix(in srgb, var(--neg) 55%, transparent)}
 .btn.sm{padding:9px 13px; font-size:13px; width:auto; border-radius:11px}
 .btn.xs{padding:6px 10px; font-size:12px; width:auto; border-radius:9px}
 .icobtn{display:grid; place-items:center; width:38px; height:38px; border-radius:12px; color:var(--ink-2); position:relative; transition:background .15s ease}
 .icobtn:hover{background:var(--card-2)}
+.sky .icobtn{color:rgba(233,237,236,.86)}
+.sky .inp{background:rgba(233,237,236,.08); border-color:rgba(233,237,236,.22); color:var(--nebbia); color-scheme:dark}
+.sky .field label{color:rgba(233,237,236,.76)}
 .icobtn.dot::after{content:""; position:absolute; top:8px; right:8px; width:8px; height:8px; border-radius:50%; background:var(--ottone); border:2px solid var(--paper)}
 
 /* ---------- campi ---------- */
@@ -258,10 +253,9 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 
 /* ---------- fogli ---------- */
 .ovl{position:absolute; inset:0; z-index:40; background:rgba(6,14,21,.5); backdrop-filter:blur(2px);
-  display:flex; align-items:flex-end; animation:fade .2s ease both}
-.sheet{width:100%; max-height:92%; background:var(--paper); border-radius:24px 24px 0 0; display:flex; flex-direction:column;
+  display:flex; align-items:flex-end; justify-content:center; animation:fade .2s ease both}
+.sheet{width:100%; max-width:var(--col); max-height:92%; background:var(--paper); border-radius:24px 24px 0 0; display:flex; flex-direction:column;
   animation:up .32s cubic-bezier(.2,.9,.25,1) both; box-shadow:0 -10px 40px rgba(6,14,21,.3)}
-.night .sheet{background:#0F2130}
 .sheet .hd{display:flex; align-items:center; gap:8px; padding:8px 12px 6px 18px; position:relative}
 .sheet .hd::before{content:""; position:absolute; top:7px; left:50%; width:40px; height:4px; border-radius:99px; background:var(--line-2); transform:translateX(-50%)}
 .sheet .hd h3{margin:14px 0 0; font-size:18px; font-weight:700; flex:1; letter-spacing:-.01em}
@@ -360,7 +354,7 @@ input::placeholder{color:var(--ink-3); opacity:.8}
   font-family:'Space Grotesk',sans-serif; font-size:10px; font-weight:700; line-height:1; display:inline-grid; place-items:center;
   vertical-align:middle; transition:background .15s ease, color .15s ease, border-color .15s ease}
 .hintb.dk{border-color:rgba(233,237,236,.35); color:rgba(233,237,236,.75)}
-.hintb.on{background:var(--ink); border-color:var(--ink); color:var(--paper)}
+.hintb.on{background:var(--act-weak); border-color:var(--act); color:var(--ink)}
 .hintb.dk.on{background:var(--nebbia); border-color:var(--nebbia); color:var(--inchiostro)}
 .hintlayer{position:absolute; inset:0; z-index:95; pointer-events:none}
 .hintbox{position:absolute; pointer-events:auto; background:#0E1D2A; color:#E9EDEC; border-radius:14px;
@@ -376,28 +370,22 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 /* ---------- toast e riepilogo ---------- */
 .toasts{position:absolute; left:0; right:0; bottom:96px; display:flex; flex-direction:column; align-items:center; gap:6px; z-index:60; pointer-events:none}
 .toast{pointer-events:auto; background:var(--inchiostro); color:var(--nebbia); padding:11px 16px; border-radius:14px; font-size:13.5px;
-  display:flex; align-items:center; gap:14px; box-shadow:0 12px 30px -10px rgba(6,14,21,.6); animation:up .3s ease both; max-width:88%}
-.night .toast{background:var(--nebbia); color:var(--inchiostro)}
+  display:flex; align-items:center; gap:14px; box-shadow:0 12px 30px -10px rgba(6,14,21,.6); animation:up .3s ease both; max-width:min(88%, 480px)}
 .toast button{color:var(--ottone); font-weight:700; font-size:13px}
-.night .toast button{color:var(--ottone-ink)}
-.recap{pointer-events:auto; background:var(--inchiostro); color:var(--nebbia); padding:12px 16px; border-radius:16px; min-width:240px; max-width:88%;
+.recap{pointer-events:auto; background:var(--inchiostro); color:var(--nebbia); padding:12px 16px; border-radius:16px; min-width:240px; max-width:min(88%, 480px);
   box-shadow:0 12px 30px -10px rgba(6,14,21,.6); animation:up .3s ease both}
-.night .recap{background:var(--nebbia); color:var(--inchiostro)}
 .recap .r{display:flex; justify-content:space-between; gap:16px; font-size:13.5px; padding:3px 0}
 .recap .r b{font-weight:500}
-.recap .num.pos{color:#8FD6C6} .recap .num.neg{color:#F0A79C} .night .recap .num.pos{color:#2F9184} .night .recap .num.neg{color:#B4544A}
+.recap .num.pos{color:#8FD6C6} .recap .num.neg{color:#F0A79C}
 .recap .n{font-size:12px; opacity:.7; margin-top:6px; display:flex; gap:6px; align-items:center}
 
 /* ---------- navigazione ---------- */
 .bnav{position:absolute; left:0; right:0; bottom:0; z-index:30; display:flex; align-items:center; gap:4px;
-  padding:10px 14px calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(180deg, rgba(233,237,236,0), var(--paper) 40%)}
-.night .bnav{background:linear-gradient(180deg, rgba(11,26,34,0), #0B1A22 40%)}
+  padding:10px calc(var(--gut) + 14px) calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(180deg, rgba(233,237,236,0), var(--paper) 40%)}
 .nbwrap{flex:1; display:flex; background:var(--card); border-radius:22px; padding:5px; box-shadow:var(--shadow); border:1px solid var(--line)}
-.night .nbwrap{background:rgba(22,41,58,.94); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px)}
 .nb{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px 7px; border-radius:17px; color:var(--ink-3);
   font-size:11px; font-weight:600; transition:background .2s ease, color .2s ease}
-.nb.on{background:var(--ink); color:var(--paper)}
-.night .nb.on{background:var(--nebbia); color:var(--inchiostro)}
+.nb.on{background:#0B1822; color:var(--nebbia)}
 .addb{width:58px; height:58px; border-radius:20px; background:var(--ottone); color:var(--inchiostro); display:grid; place-items:center;
   box-shadow:0 12px 28px -10px rgba(232,168,103,.95); margin-left:6px; transition:transform .15s ease}
 .addb:active{transform:scale(.94)}
@@ -405,6 +393,13 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 /* ---------- grafici ---------- */
 .chart{width:100%; height:auto; display:block; overflow:visible}
 .chart text{font-family:'Space Mono',monospace; font-size:10px; fill:var(--ink-3)}
+.rchart{width:100%; min-width:0}
+.chart.cols{margin-left:auto}
+.chart .colbg{fill:transparent; stroke:transparent}
+.chart .colbg.avg{fill:var(--card-2)}
+.chart .colbg.on{fill:var(--card-2); stroke:var(--line-2)}
+.sky .chart .colbg.on{fill:rgba(233,237,236,.1)}
+.chart .mark:focus-visible{outline:none}
 .chart .lbl{font-family:'Space Grotesk',sans-serif}
 .chart .lbl.mon{font-family:'Space Mono',monospace; font-size:9.5px}
 .chart.fixed{width:auto; flex:none}
@@ -433,10 +428,28 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .catbar i{display:block; height:100%; border-radius:99px}
 
 /* ---------- Futuro ---------- */
-.ctrls{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
-.night .starsbg{position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; z-index:0}
-.night .starsbg i{position:absolute; border-radius:50%; background:#E9EDEC; animation:respiro var(--d) ease-in-out var(--t) infinite alternate}
-.night .content{position:relative; z-index:1}
+/* ---------- dentro la fascia: selettori e grafici del Passato e del Futuro ---------- */
+.granseg{margin-top:14px}
+.granseg .seg button{padding:8px 2px; white-space:nowrap}
+.avgsel{gap:6px; margin-top:10px; flex-wrap:wrap; min-height:26px}
+.avgsel .pills button{min-width:30px; padding:5px 9px}
+.perdates{gap:8px; margin-top:10px}
+.skychart{margin-top:10px}
+.sky .hgrip{margin:0; height:24px}
+.sky .hgrip i{background:rgba(233,237,236,.3)}
+.ctrls{display:flex; align-items:stretch; gap:12px; margin-top:14px}
+.ctrls>div{flex:1; min-width:0; display:flex}
+.ctrls>.hz{flex:1.15}
+.ctrls .pills{display:flex; flex:1; border-radius:12px; gap:2px}
+.ctrls .pills button{flex:1; padding:8px 4px; border-radius:9px; font-size:13px; white-space:nowrap}
+.pasttools{display:flex; align-items:center; gap:8px; padding-top:16px}
+.pasttools .seg{flex:none}
+.pasttools .seg button{padding:8px 10px; white-space:nowrap}
+.cercabtn{flex:1; min-width:0; display:flex; align-items:center; gap:8px; height:40px; padding:0 12px; border-radius:12px; background:var(--card);
+  border:1px solid var(--line-2); color:var(--ink-2); font-size:13.5px; text-align:left}
+.cercabtn svg{flex:none}
+.cercabtn span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.starrow.focus{border-color:var(--act); box-shadow:0 0 0 1px var(--act)}
 .verdict{margin:0 16px; border-radius:var(--r); background:var(--card); border:1px solid var(--line)}
 .verdict .vh{display:flex; gap:12px; align-items:center; text-align:left; width:100%; padding:14px}
 .verdict .vh .chev{color:var(--ink-3); transition:transform .25s ease; flex:none} .verdict.open .vh .chev{transform:rotate(180deg)}
@@ -445,8 +458,8 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .verdict .vd div b{display:flex; align-items:center; gap:7px; font-size:13px; color:var(--ink)}
 .verdict .vd div b i{width:8px; height:8px; border-radius:50%; flex:none; margin-left:-15px}
 .verdict .tip{display:block; font-size:12px; color:var(--act); margin-top:4px; font-weight:600}
-.distbtn{margin:10px 16px 0; width:calc(100% - 32px); display:flex}
-.verdict .dotc{width:12px; height:12px; border-radius:50%; flex:none; box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+.distbtn{margin:10px 16px 0; width:calc(100% - 32px); display:flex; font-weight:600}
+.verdict .dotc{width:12px; height:12px; border-radius:50%; flex:none; background:currentColor; box-shadow:0 0 0 4px color-mix(in srgb, currentColor 20%, transparent)}
 .verdict b{display:block; font-size:15px} .verdict small{display:block; font-size:12.5px; color:var(--ink-2); margin-top:2px}
 .starrow{display:grid; grid-template-columns:44px 1fr auto; gap:12px; align-items:center; padding:12px 14px; background:var(--card); border-radius:var(--r); border:1px solid var(--line); text-align:left}
 .ring{width:44px; height:44px}
@@ -458,16 +471,14 @@ input::placeholder{color:var(--ink-3); opacity:.8}
    Riserva (ottone). Titoli di sezione in maiuscoletto e totali in grassetto,
    voci piu' piccole e rientrate; il mese in corso e' una colonna evidenziata. */
 /* ---------- Mese per mese (1.11): tabella che scorre, prima colonna ferma ---------- */
-.mpmsheet{height:96%; max-height:96%; overflow:hidden}
+.mpmsheet{height:96%; max-height:96%; max-width:min(100%, 980px); overflow:hidden}
 .mpm{--cell:#fff; --c0:118px; --cw:80px; flex:1; min-height:0; display:flex; flex-direction:column; gap:14px}
-.night .mpm{--cell:var(--solid)}
 .mpan,.mside{min-width:0; min-height:0; display:flex; flex-direction:column}
 .mpan{flex:1}
 .mhd{display:flex; align-items:center; gap:8px; flex:none; padding:14px 8px 8px 16px; position:relative}
 .mpmsheet .mpan>.mhd::before{content:""; position:absolute; top:7px; left:50%; width:40px; height:4px; border-radius:99px; background:var(--line-2); transform:translateX(-50%)}
 .mhd h3{margin:0; font-size:17px; font-weight:700; letter-spacing:-.01em; white-space:nowrap}
 .mhd .pi{width:28px; height:28px; border-radius:9px; display:grid; place-items:center; background:var(--ink); color:var(--paper); flex:none}
-.night .mhd .pi{background:var(--ottone); color:var(--inchiostro)}
 .mhd .msub{display:none; font-size:12px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
 .mhd .mhz{display:flex; align-items:center; gap:6px; flex:none; font-size:11.5px; color:var(--ink-2)}
 .mpm:not(.full) .mhd{flex-wrap:wrap; padding-bottom:4px}
@@ -484,12 +495,10 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .mt tr>th:first-child{position:sticky; left:0; z-index:2; width:var(--c0); min-width:var(--c0); max-width:var(--c0); text-align:left; font-weight:500; font-size:12.5px; padding-left:12px}
 .mwrap.scrolled .mt tr>th:first-child{box-shadow:7px 0 9px -7px rgba(14,29,42,.28)}
 .mt .mh th{position:sticky; top:0; z-index:3; height:44px; background:var(--paper); font-size:12px; font-weight:700; vertical-align:middle; font-family:'Space Mono',monospace; letter-spacing:-.02em}
-.night .mt .mh th{background:#0F2130}
 .mt .mh th.c0{z-index:5; padding-left:8px; font-family:'Space Grotesk',sans-serif}
 .mt .mh th small{display:block; font-family:'Space Grotesk',sans-serif; font-weight:400; font-size:10px; color:var(--ink-2); letter-spacing:0}
 .mt .mh th.past{color:var(--ink-2)}
 .mt .mh th.now{background:color-mix(in srgb, var(--ottone) 30%, var(--paper)); border-radius:10px 10px 0 0}
-.night .mt .mh th.now{background:color-mix(in srgb, var(--ottone) 26%, #0F2130)}
 .mt .prec{display:inline-flex; align-items:center; gap:3px; height:28px; padding:0 8px 0 5px; border-radius:9px; border:1px solid var(--line-2); font-size:11px; font-weight:600; color:var(--ink-2); white-space:nowrap; max-width:100%; overflow:hidden}
 .mt .gap td{height:9px; min-width:0; padding:0}
 .mt .grp th,.mt .grp td{height:38px; font-weight:700; font-size:12px; background:var(--gb)}
@@ -519,7 +528,7 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .mt td.tap:hover,.mt td.tap:focus-visible{box-shadow:inset 0 0 0 1.5px var(--act-line); outline:none}
 .mk{display:inline-grid; place-items:center; width:15px; height:15px; border-radius:5px; margin-right:4px; vertical-align:-3px; flex:none; color:#fff; background:var(--ink-3)}
 .mk i{display:block; width:5px; height:5px; border-radius:50%; background:var(--inchiostro)}
-.mk-pause,.mk-skip{background:var(--inchiostro)} .night .mk-pause,.night .mk-skip{background:#41576A}
+.mk-pause,.mk-skip{background:var(--inchiostro)}
 .mk-over{background:var(--ottone)}
 .mk-done{background:#2F9184}
 .mk-due{background:#3E6F99}
@@ -540,24 +549,20 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .mt .tot.rs td.past{color:rgba(233,237,236,.78)}
 .mt .tot.rs td.now{box-shadow:none; background:#22384A}
 .mt .tot.rs td.neg{color:#F0A79C}
-.night .mt .tot.rs th,.night .mt .tot.rs td{background:#E9EDEC; color:#0E1D2A}
-.night .mt .tot.rs td.past{color:#41576A} .night .mt .tot.rs td.now{background:#fff} .night .mt .tot.rs td.neg{color:#B4544A}
 .mlg{display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; padding:9px 16px calc(11px + env(safe-area-inset-bottom)); font-size:11.5px; color:var(--ink-2); border-top:1px solid var(--line); flex:none}
 .mlg span{display:inline-flex; align-items:center; white-space:nowrap}
 .mlg .mk{margin-right:6px}
 .mlg .mtip{color:var(--ink-3)}
 /* schermo largo: tutta la larghezza, con "In programma" e la Storia a fianco */
 .ovl.mpmovl.wide{position:fixed; inset:0; z-index:60; align-items:stretch; padding:18px 24px 22px}
-.mpmovl.wide .mpmsheet{height:100%; max-height:none; background:none; box-shadow:none; border-radius:0; overflow:visible; animation:fade .2s ease both}
+.mpmovl.wide .mpmsheet{height:100%; max-height:none; max-width:none; background:none; box-shadow:none; border-radius:0; overflow:visible; animation:fade .2s ease both}
 .mpmovl.wide .mpan>.mhd::before{display:none}
 .mpm.full{--c0:170px; --cw:86px; display:grid; grid-template-columns:minmax(0,1fr) 272px}
 .mpm.full .mpan,.mpm.full .mside{background:var(--card); border:1px solid var(--line); border-radius:22px; overflow:hidden;
   box-shadow:0 1px 2px rgba(14,29,42,.05), 0 14px 34px -22px rgba(14,29,42,.4)}
-.night .mpm.full .mpan,.night .mpm.full .mside{background:#0F2130}
 .mpm.full .mhd{height:52px; padding:0 8px 0 14px; border-bottom:1px solid var(--line)}
 .mpm.full .mhd .msub{display:block}
 .mpm.full .mt .mh th{background:var(--card)}
-.night .mpm.full .mt .mh th{background:#0F2130}
 .mpm.full .mt .mh th.now{background:color-mix(in srgb, var(--ottone) 30%, var(--card))}
 .mpm.full .mwrap{margin:2px 0 0 10px; padding:0 10px 6px 0}
 .mpm.full .mt .it th{padding-left:29px!important}
@@ -578,11 +583,11 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 
 /* ---------- avvio guidato ---------- */
 .ob{position:absolute; inset:0; z-index:100; background:var(--paper); display:flex; flex-direction:column}
-.ob .steps{display:flex; gap:6px; padding:18px 20px 0}
+.ob .steps{display:flex; gap:6px; padding:18px calc(var(--gut) + 20px) 0}
 .ob .steps i{flex:1; height:3px; border-radius:99px; background:var(--line-2)} .ob .steps i.on{background:var(--ottone)}
-.ob .bd{flex:1; overflow-y:auto; padding:18px 20px 20px; display:flex; flex-direction:column; gap:14px}
+.ob .bd{flex:1; overflow-y:auto; padding:18px calc(var(--gut) + 20px) 20px; display:flex; flex-direction:column; gap:14px}
 .ob h1{margin:6px 0 0; font-size:26px; font-weight:700; letter-spacing:-.02em; line-height:1.1}
-.ob .ft{padding:12px 20px calc(18px + env(safe-area-inset-bottom)); display:flex; gap:10px; border-top:1px solid var(--line)}
+.ob .ft{padding:12px calc(var(--gut) + 20px) calc(18px + env(safe-area-inset-bottom)); display:flex; gap:10px; border-top:1px solid var(--line)}
 .ob .steps{padding-top:calc(18px + env(safe-area-inset-top))}
 .obsec{display:flex; align-items:baseline; gap:10px; font-size:14px; margin-top:4px}
 .obsec b{font-size:15px} .obsec span{font-size:12px}
@@ -640,7 +645,6 @@ input::placeholder{color:var(--ink-3); opacity:.8}
 .plancard .barl{font-size:11px; color:var(--ink-3); margin-top:6px}
 .fund .pz{display:inline-flex; align-items:center; gap:3px; flex:none; font-size:11px; font-weight:500; color:var(--ink-3); white-space:nowrap}
 .tag.comet{background:rgba(154,143,196,.18); color:#6F63A6}
-.night .tag.comet{color:#B9AEE6}
 .incard{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:12px 14px; display:flex; flex-direction:column; gap:10px}
 .incard .hd{display:grid; grid-template-columns:40px 1fr auto; gap:12px; align-items:center}
 .incard .ico{width:40px; height:40px; border-radius:13px; display:grid; place-items:center; color:#fff}
@@ -2563,80 +2567,152 @@ const Ring = ({ p, color, size = 44, icon }) => {
 };
 
 /* ===================== CIELO STELLATO ================================== */
-/* Cielo del Futuro: un solo disegno su canvas. Stelle che si accendono e si
-   spengono piano, a turno; quattro costellazioni appena tracciate; una
-   stella cadente ogni tanto. Si ferma quando l'app non e' in primo piano e
-   resta ferma con "riduci movimento". */
+/* Il cielo della fascia blu, uguale nei tre tempi: un solo disegno su
+   canvas, dietro ai dati. Stelle che respirano piano; quattro costellazioni
+   a linee fini che si tracciano, restano un poco e svaniscono, a turno; una
+   stella cadente ogni tanto. Nessun lavoro di React: un solo
+   requestAnimationFrame, che si ferma quando l'app non e' in primo piano o
+   la fascia e' fuori vista. Con "riduci movimento" il disegno resta fermo.
+   Il tempo e' quello dell'orologio della pagina, cosi' passando da un tempo
+   all'altro il cielo continua da dov'era. data-run dice se sta girando. */
 const seeded = (n) => { let x = n; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; };
+/* centro (in frazioni della fascia) e punti in px alla scala piena */
 const CONSTELLATIONS = [
-  [[.12, .16], [.2, .11], [.27, .17], [.35, .13], [.42, .2]],
-  [[.68, .08], [.74, .15], [.82, .12], [.86, .22], [.78, .26]],
-  [[.08, .86], [.15, .8], [.23, .85], [.19, .94]],
-  [[.64, .9], [.71, .84], [.79, .89], [.87, .83], [.92, .93]],
+  { at: [.3, .58], pts: [[0, 24], [85, 0], [168, 36], [252, 12], [320, 50]] },
+  { at: [.8, .15], pts: [[0, 0], [67, 38], [153, 20], [199, 78], [115, 102], [67, 38]] },
+  { at: [.76, .8], pts: [[0, 42], [58, 8], [128, 36], [182, 0]] },
+  { at: [.2, .9], pts: [[0, 28], [68, 0], [140, 40], [108, 78]] },
 ];
+const SKY_CYCLE = 28000, SKY_STEP = 7000;
 const NightSky = () => {
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current;
     const ctx = c && c.getContext ? c.getContext("2d") : null;
     if (!ctx) return undefined;
-    const rnd = seeded(7);
-    const stars = Array.from({ length: 95 }, () => ({ x: rnd(), y: rnd(), r: .4 + rnd() * 1.1, a: .18 + rnd() * .5,
-      p: rnd() * 6.28, w: (2 * Math.PI) / (5 + rnd() * 9) }));
-    const reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
-    let W = 0, H = 0, raf = 0, last = 0, shoot = null, nextShoot = 4000 + rnd() * 6000;
-    const size = () => {
+    const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    let reduce = !!(mq && mq.matches), seen = true, W = 0, H = 0, raf = 0, last = 0, stars = [], shapes = [], shoot = null, nextShoot = 0;
+    const rs = seeded(11);
+    const lay = () => {
       const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
-      W = r.width; H = r.height; c.width = Math.round(W * d); c.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
-    };
-    const draw = (t) => {
-      ctx.clearRect(0, 0, W, H);
-      ctx.lineWidth = .6;
-      CONSTELLATIONS.forEach((k, i) => {
-        const breath = .05 + .03 * Math.sin(t / 4000 + i * 1.7);
-        ctx.strokeStyle = `rgba(233,237,236,${breath})`;
-        ctx.beginPath(); k.forEach(([x, y], j) => (j ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H))); ctx.stroke();
-        k.forEach(([x, y], j) => { ctx.fillStyle = `rgba(233,237,236,${.45 + .25 * Math.sin(t / 2600 + i + j)})`;
-          ctx.beginPath(); ctx.arc(x * W, y * H, 1.3, 0, 6.28); ctx.fill(); });
+      W = r.width; H = r.height; if (W < 2 || H < 2) return;
+      c.width = Math.round(W * d); c.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
+      const rnd = seeded(7), n = clamp(Math.round(W * H / 2400), 36, 120);
+      stars = Array.from({ length: n }, () => ({ x: rnd(), y: rnd(), r: .45 + rnd() * .75, a: .16 + rnd() * .46,
+        p: rnd() * 6.28, w: 6.28 / (5 + rnd() * 9) }));
+      /* su uno schermo largo le costellazioni stanno ai lati della colonna dei dati */
+      const k = clamp(W / 1100, .5, 1), side = (W - 600) / 2;
+      shapes = CONSTELLATIONS.map(({ at, pts }, i) => {
+        const bw = Math.max(...pts.map((p) => p[0])) * k, bh = Math.max(...pts.map((p) => p[1])) * k;
+        const fx = side > bw + 30 ? (at[0] < .5 ? side * (i === 0 ? .5 : .62) : W - side * (i === 1 ? .5 : .6)) : at[0] * W;
+        const x0 = clamp(fx - bw / 2, 6, Math.max(6, W - bw - 6)), y0 = clamp(at[1] * H - bh / 2, 6, Math.max(6, H - bh - 6));
+        const p = pts.map(([x, y]) => [x0 + x * k, y0 + y * k]);
+        const seg = p.slice(1).map((q, j) => Math.hypot(q[0] - p[j][0], q[1] - p[j][1]));
+        return { p, seg, len: seg.reduce((a, b) => a + b, 0), r: 1 + .4 * k };
       });
+    };
+    const draw = (t, still) => {
+      if (W < 2) return;
+      ctx.clearRect(0, 0, W, H);
       stars.forEach((s2) => {
-        const k = reduce ? 1 : .25 + .75 * (.5 + .5 * Math.sin(t / 1000 * s2.w + s2.p));
-        ctx.fillStyle = `rgba(233,237,236,${s2.a * k})`;
+        const k = still ? .8 : .3 + .7 * (.5 + .5 * Math.sin(t / 1000 * s2.w + s2.p));
+        ctx.fillStyle = `rgba(233,237,236,${(s2.a * k).toFixed(3)})`;
         ctx.beginPath(); ctx.arc(s2.x * W, s2.y * H, s2.r, 0, 6.28); ctx.fill();
       });
-      if (shoot) {
+      ctx.lineWidth = .7; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      shapes.forEach((sh, i) => {
+        /* 0-22% si traccia, fino al 60% resta, al 75% e' svanita, poi riposa */
+        const q = still ? .4 : ((t + i * SKY_STEP) % SKY_CYCLE) / SKY_CYCLE;
+        const part = q < .22 ? q / .22 : 1;
+        const al = q < .22 ? .16 : q < .6 ? .16 - .05 * (q - .22) / .38 : q < .75 ? .11 * (1 - (q - .6) / .15) : 0;
+        const nd = q < .22 ? .2 + .35 * part : q < .6 ? .55 : q < .75 ? .55 - .35 * (q - .6) / .15 : .2;
+        if (al > .004) {
+          let left = sh.len * part;
+          ctx.strokeStyle = `rgba(233,237,236,${al.toFixed(3)})`;
+          ctx.beginPath(); ctx.moveTo(sh.p[0][0], sh.p[0][1]);
+          for (let j = 0; j < sh.seg.length && left > 0; j++) {
+            const f = Math.min(1, left / sh.seg[j]), a = sh.p[j], b = sh.p[j + 1];
+            ctx.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); left -= sh.seg[j];
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(233,237,236,${nd.toFixed(3)})`;
+        sh.p.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, sh.r, 0, 6.28); ctx.fill(); });
+      });
+      if (shoot && !still) {
         const q = (t - shoot.t0) / 1100;
         if (q >= 1) shoot = null;
         else {
-          const x = shoot.x - q * 220, y = shoot.y + q * 120, fade = Math.sin(q * Math.PI);
-          const g = ctx.createLinearGradient(x, y, x + 70, y - 38);
-          g.addColorStop(0, `rgba(240,214,170,${.75 * fade})`); g.addColorStop(1, "rgba(240,214,170,0)");
-          ctx.strokeStyle = g; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 70, y - 38); ctx.stroke();
+          const x = shoot.x - q * 200, y = shoot.y + q * 108, fade = Math.sin(q * Math.PI);
+          const g = ctx.createLinearGradient(x, y, x + 64, y - 34);
+          g.addColorStop(0, `rgba(240,214,170,${.6 * fade})`); g.addColorStop(1, "rgba(240,214,170,0)");
+          ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 64, y - 34); ctx.stroke();
         }
       }
     };
     const loop = (t) => {
       raf = requestAnimationFrame(loop);
-      if (document.hidden || t - last < 40) return;
+      if (t - last < 48) return;
       last = t;
-      if (!shoot && t > nextShoot) { shoot = { t0: t, x: W * (.45 + rnd() * .5), y: H * (.05 + rnd() * .3) }; nextShoot = t + 10000 + rnd() * 10000; }
-      draw(t);
+      if (!nextShoot) nextShoot = t + 7000 + rs() * 8000;
+      if (!shoot && t > nextShoot) { shoot = { t0: t, x: W * (.45 + rs() * .5), y: H * (.04 + rs() * .3) }; nextShoot = t + 12000 + rs() * 12000; }
+      draw(t, false);
     };
-    size();
-    const onR = () => { size(); draw(performance.now()); };
-    window.addEventListener("resize", onR);
-    if (reduce) draw(0); else raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", onR); };
+    /* gira solo se serve: mai con "riduci movimento", mai in secondo piano, mai fuori vista */
+    const run = () => {
+      cancelAnimationFrame(raf); raf = 0;
+      const go = !reduce && !document.hidden && seen;
+      c.dataset.run = go ? "1" : "0";
+      if (go) raf = requestAnimationFrame(loop); else if (reduce) draw(0, true);
+    };
+    const onSize = () => { lay(); draw(reduce ? 0 : performance.now(), reduce); };
+    const onMq = () => { reduce = !!mq.matches; run(); };
+    lay(); draw(reduce ? 0 : performance.now(), reduce); run();
+    document.addEventListener("visibilitychange", run);
+    if (mq) { if (mq.addEventListener) mq.addEventListener("change", onMq); else if (mq.addListener) mq.addListener(onMq); }
+    let ro = null, io = null;
+    if (typeof ResizeObserver !== "undefined") { ro = new ResizeObserver(onSize); ro.observe(c); } else window.addEventListener("resize", onSize);
+    if (typeof IntersectionObserver !== "undefined") {
+      /* "in vista" si misura dentro il contenitore che scorre, se c'e' */
+      let root = c.parentElement;
+      while (root && !/auto|scroll/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+      io = new IntersectionObserver((es) => { const e = es[es.length - 1]; seen = e.isIntersecting && e.intersectionRect.height > 1; run(); }, root ? { root } : undefined);
+      io.observe(c);
+    }
+    return () => {
+      cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", run);
+      if (mq) { if (mq.removeEventListener) mq.removeEventListener("change", onMq); else if (mq.removeListener) mq.removeListener(onMq); }
+      if (ro) ro.disconnect(); else window.removeEventListener("resize", onSize);
+      if (io) io.disconnect();
+    };
   }, []);
   return <canvas ref={ref} className="starsbg" aria-hidden="true" />;
 };
-const SKY_DOTS = Array.from({ length: 22 }, (_, i) => ({
-  x: (i * 41 + 9) % 100, y: (i * 29 + 11) % 60, s: 1 + (i % 3) * .5,
-  o: .2 + ((i * 5) % 5) * .1, d: 2.4 + (i % 4) * .8, t: -(i % 6) * .6 }));
-const SkyDots = () => SKY_DOTS.map((s, i) => (
-  <span key={i} className="st" style={{ left: s.x + "%", top: s.y + "%", width: s.s, height: s.s,
-    "--o": s.o, "--d": s.d + "s", "--t": s.t + "s", opacity: s.o }} />
-));
+/* La fascia blu: il cielo e, sopra, quello che le si mette dentro. Va da
+   bordo a bordo; il contenuto (.skybody) sta nella colonna. */
+const SkyBand = ({ children, cls }) => (
+  <div className={"sky" + (cls ? " " + cls : "")}>
+    <NightSky />
+    <div className="skybody">{children}</div>
+  </div>
+);
+/* La carta chiara sotto la fascia, nella colonna. */
+const Paper = ({ children }) => <div className="paper">{children}</div>;
+/* Larghezza di un contenitore, tenuta aggiornata: i grafici disegnano alla
+   misura vera, senza ingrandire o rimpicciolire i caratteri. */
+const useWidth = (fallback = 350) => {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current; if (!el) return undefined;
+    const f = () => setW(el.clientWidth || 0);
+    f();
+    if (typeof ResizeObserver === "undefined") { window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }
+    const ro = new ResizeObserver(f); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w > 40 ? w : fallback];
+};
 
 /* ============================ SPLASH ====================================
    La composizione della v14: un orizzonte curvo, una stella che lo ha
@@ -2656,13 +2732,16 @@ const SP_FIELD = [
 ];
 const Splash = ({ onSkip, ready }) => {
   const [out, setOut] = useState(false);
+  /* su uno schermo largo la scena sta tutta in altezza e continua ai lati:
+     cielo e orizzonte sono disegnati oltre i bordi del riquadro 390 x 844 */
+  const wide = useMedia("(min-width:600px)");
   const want = useRef(false);
   const leave = () => { setOut(true); setTimeout(onSkip, 420); };
   const go = () => { want.current = true; if (ready && !out) leave(); };
   useEffect(() => { if (ready && want.current && !out) leave(); }, [ready]); // eslint-disable-line
   return (
     <div className={"splash" + (out ? " out" : "")} onClick={go} role="button" aria-label="Entra">
-      <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <svg viewBox="0 0 390 844" preserveAspectRatio={wide ? "xMidYMid meet" : "xMidYMid slice"} aria-hidden="true">
         <defs>
           <radialGradient id="spSky" gradientUnits="userSpaceOnUse" cx="309.5" cy="392" r="507">
             <stop offset="0" stopColor="#1B3348" /><stop offset=".55" stopColor="#0D1F2E" /><stop offset="1" stopColor="#040A11" />
@@ -2670,7 +2749,7 @@ const Splash = ({ onSkip, ready }) => {
           <linearGradient id="spTop" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#02070C" stopOpacity=".8" /><stop offset=".58" stopColor="#02070C" stopOpacity="0" />
           </linearGradient>
-          <linearGradient id="spLeft" x1="0" y1="0" x2="1" y2="0">
+          <linearGradient id="spLeft" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="390" y2="0">
             <stop offset="0" stopColor="#02070C" stopOpacity=".42" /><stop offset=".56" stopColor="#02070C" stopOpacity="0" />
           </linearGradient>
           <radialGradient id="spMass" gradientUnits="userSpaceOnUse" cx="309.5" cy="392" r="437">
@@ -2683,9 +2762,9 @@ const Splash = ({ onSkip, ready }) => {
             <stop offset=".42" stopColor="#E8A867" stopOpacity=".17" /><stop offset=".72" stopColor="#E8A867" stopOpacity=".07" /><stop offset="1" stopColor="#E8A867" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <rect width="390" height="844" fill="url(#spSky)" />
-        <rect width="390" height="844" fill="url(#spTop)" />
-        <rect width="390" height="844" fill="url(#spLeft)" />
+        <rect x="-1800" y="-400" width="3990" height="1644" fill="url(#spSky)" />
+        <rect x="-1800" width="3990" height="844" fill="url(#spTop)" />
+        <rect x="-1800" y="-400" width="3990" height="1644" fill="url(#spLeft)" />
         <g className="sp-fld">
           {SP_FIELD.map(([cx, cy, r, o, dur, del_], i) => (
             <circle key={i} cx={cx} cy={cy} r={r} style={{ "--o": o, "--d": dur + "s", "--t": del_ + "s" }} />
@@ -2694,9 +2773,10 @@ const Splash = ({ onSkip, ready }) => {
         <circle className="sp-halo" cx="309.5" cy="392" r="101" fill="url(#spHalo)" />
         {/* il disco resta piatto: nessuna sfumatura, come nell'icona */}
         <circle className="sp-star" cx="309.5" cy="392" r="43" fill="#E8A867" />
-        <path className="sp-mass" d="M 0 422 A 520 520 0 0 1 390 523 L 390 844 L 0 844 Z" fill="url(#spMass)" />
-        <path className="sp-atmo" d="M 0 420.6 A 521.4 521.4 0 0 1 390 521.2" />
-        <path className="sp-atmo2" d="M 0 416.4 A 525.5 525.5 0 0 1 390 516.1" />
+        {/* l'orizzonte e' un disco intero: dentro il riquadro e' lo stesso arco di prima */}
+        <circle className="sp-mass" cx="74.8" cy="936.6" r="520" fill="url(#spMass)" />
+        <circle className="sp-atmo" cx="74.8" cy="936.6" r="521.4" />
+        <circle className="sp-atmo2" cx="74.8" cy="936.6" r="525.5" />
       </svg>
       <div className="sp-text">
         <div className="sp-word">sestante</div>
@@ -2722,53 +2802,66 @@ const smoothPath = (pts) => {
   }
   return d;
 };
-/* La rotta: la linea nel cielo, con i segnalini delle Stelle. */
-const RouteChart = ({ points, stars, sel, onSel }) => {
-  const W = 390, H = 236, L = 44, R = 12, T = 18, B = 50;
+/* valori sull'asse: corti, con la k dalle migliaia ("500", "2k", "2,5k", "10k") */
+const axK = (v) => (Math.abs(v) >= 1000
+  ? new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1, useGrouping: false }).format(v / 1000) + "k"
+  : new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0, useGrouping: false }).format(v || 0));
+/* La rotta: la linea nel cielo, con i segnalini delle Stelle. Linee di
+   riferimento con i valori sull'asse; i mesi in basso, uno ogni tanto.
+   Prende la larghezza del contenitore (o width) e l'altezza che le si da'. */
+const ROUTE_TICK = { 6: 2, 12: 3, 24: 6 };
+const RouteChart = ({ points, stars, sel, onSel, width, height = 150 }) => {
+  const [box, bw] = useWidth();
+  const W = width || bw, H = height, L = 38, R = 14, T = 12, B = 22;
   const vals = points.map((p) => p.v);
   let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
   if (hi - lo < 1) hi = lo + 100;
   const step = gridStep(hi - lo);
   lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
-  const x = (i) => L + (i / Math.max(1, points.length - 1)) * (W - L - R);
+  const n = points.length - 1;
+  const x = (i) => L + (i / Math.max(1, n)) * (W - L - R);
   const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const pts = points.map((p, i) => [x(i), y(p.v)]);
   const path = smoothPath(pts);
-  const area = path + ` L ${pts[pts.length - 1][0]} ${y(lo)} L ${pts[0][0]} ${y(lo)} Z`;
+  const area = pts.length ? path + ` L ${pts[pts.length - 1][0]} ${y(lo)} L ${pts[0][0]} ${y(lo)} Z` : "";
   const grid = []; for (let g = lo; g <= hi + .001; g += step) grid.push(g);
+  const tick = ROUTE_TICK[n] || Math.max(1, Math.ceil(n / 4));
   const uid = useRef("g" + Math.random().toString(36).slice(2, 7)).current;
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`}>
+    <div className="rchart" ref={box}>
+    <svg className="chart fixed" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Andamento previsto, mese per mese">
       <defs>
         <linearGradient id={uid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#E8A867" stopOpacity=".28" /><stop offset="1" stopColor="#E8A867" stopOpacity="0" />
+          <stop offset="0" stopColor="#E9EDEC" stopOpacity=".16" /><stop offset="1" stopColor="#E9EDEC" stopOpacity=".02" />
         </linearGradient>
       </defs>
       {grid.map((g) => (
         <g key={g}>
           <line x1={L} x2={W - R} y1={y(g)} y2={y(g)} stroke={g === 0 ? "var(--line-2)" : "var(--line)"} strokeDasharray={g === 0 ? "" : "2 4"} />
-          <text x={L - 6} y={y(g) + 3} textAnchor="end">{eurK(g)}</text>
+          <text className="ax" x={L - 6} y={y(g) + 3.5} textAnchor="end">{axK(g)}</text>
         </g>
       ))}
       <path d={area} fill={`url(#${uid})`} />
       <path d={path} fill="none" stroke="#E8A867" strokeWidth="2.2" strokeLinecap="round" />
-      {points.map((p, i) => (
-        <text key={i} className="lbl mon" x={x(i) + 3.5} y={H - B + 10} textAnchor="end"
-          transform={`rotate(-90 ${x(i) + 3.5} ${H - B + 10})`}>{p.label}</text>
-      ))}
+      {points.map((p, i) => (i % tick === 0 || i === n) && (i === n || n - i >= tick * .6) ? (
+        <text key={i} className="lbl mon" x={x(i)} y={H - 6} textAnchor={i === 0 ? "start" : i === n ? "end" : "middle"}
+          dx={i === 0 ? -8 : i === n ? 8 : 0}>{String(p.label).replace("-", " ")}</text>
+      ) : null)}
       {stars.map((s) => {
         const i = s.arriveM; if (i == null || i > points.length - 1) return null;
         const on = sel === s.f.id;
         return (
-          <g key={s.f.id} onClick={() => onSel(on ? null : s.f.id)} style={{ cursor: "pointer" }}>
-            <circle cx={x(i)} cy={pts[i][1]} r={on ? 11 : 8} fill={s.ok ? STAR_OK : STAR_LATE} opacity=".18" />
+          <g key={s.f.id} className="mark" onClick={() => onSel(on ? null : s.f.id)} style={{ cursor: "pointer" }} role="button" aria-label={`${s.f.name}: arriva a ${String(points[i].label).replace("-", " ")}`}>
+            <circle cx={x(i)} cy={pts[i][1]} r="13" fill="transparent" />
+            <circle cx={x(i)} cy={pts[i][1]} r={on ? 10 : 7.5} fill={s.ok ? STAR_OK : STAR_LATE} opacity=".2" />
             <circle cx={x(i)} cy={pts[i][1]} r={on ? 5.5 : 4.5} fill={s.ok ? STAR_OK : STAR_LATE} stroke="#0B1A22" strokeWidth="1.5" />
-            {on && <text className="lbl" x={x(i)} y={pts[i][1] - 14} textAnchor="middle" style={{ fill: "var(--ink)", fontWeight: 600 }}>{s.f.name}</text>}
+            {on && <text className="lbl" x={clamp(x(i), L + 30, W - R - 30)} y={Math.max(11, pts[i][1] - 13)} textAnchor="middle" style={{ fill: "var(--ink)", fontWeight: 600, fontSize: 11 }}>{s.f.name}</text>}
           </g>
         );
       })}
       {pts.length > 0 && <circle cx={pts[0][0]} cy={pts[0][1]} r="3.5" fill="var(--nebbia)" />}
     </svg>
+    </div>
   );
 };
 /* Passato: entrate e uscite per periodo, a barre affiancate. A sinistra,
@@ -2781,13 +2874,18 @@ const PAST_SLOT = { w: 30, m: 34, y: 58 };
    dell'asse segue le colonne che si vedono mentre si scorre. */
 const HIST_H = [132, 184, 256];
 const HIST_WORD = ["bassa", "media", "alta"];
-const PastChart = ({ cols, avg, gran, sel, onSel, h = 1, onH }) => {
+/* height (px) vince sulle tre altezze: serve a chi mette il grafico in un
+   riquadro di misura sua; la larghezza e' quella del contenitore. Se le
+   colonne non riempiono lo spazio si allargano, fino a un certo punto. */
+const PastChart = ({ cols, avg, gran, sel, onSel, h = 1, onH, height }) => {
   const hIdx = HIST_H[h] ? h : 1;
   const [dragH, setDragH] = useState(null);
   const [vis, setVis] = useState(null);
   const grab = useRef(null);
-  const H = dragH != null ? dragH : HIST_H[hIdx], T = 12, B = 34, AX = 38, AVW = 52;
-  const slot = PAST_SLOT[gran] || 34, W = cols.length * slot;
+  const [avail, setAvail] = useState(0);
+  const H = dragH != null ? dragH : (height || HIST_H[hIdx]), T = 12, B = 34, AX = 34, AVW = 52;
+  const slot0 = PAST_SLOT[gran] || 34;
+  const slot = cols.length && avail > cols.length * slot0 ? Math.min(slot0 * 2.2, avail / cols.length) : slot0, W = cols.length * slot;
   const seen = vis ? cols.slice(vis[0], vis[1] + 1) : cols;
   const hi0 = Math.max(1, ...seen.map((c) => Math.max(c.inv, c.outv)), avg ? Math.max(avg.inv, avg.outv) : 0);
   const step = gridStep(hi0); const hi = Math.ceil(hi0 / step) * step;
@@ -2797,16 +2895,23 @@ const PastChart = ({ cols, avg, gran, sel, onSel, h = 1, onH }) => {
   const scr = useRef(null);
   const measure = useCallback(() => {
     const el = scr.current; if (!el || !el.clientWidth) return;
+    setAvail(el.clientWidth);
     const a = Math.max(0, Math.min(cols.length - 1, Math.floor((el.scrollLeft + 1) / slot)));
     const b = Math.max(a, Math.min(cols.length - 1, Math.ceil((el.scrollLeft + el.clientWidth - 1) / slot) - 1));
     setVis((v) => (v && v[0] === a && v[1] === b ? v : [a, b]));
   }, [slot, cols.length]);
   useEffect(() => { const el = scr.current; if (el) el.scrollLeft = el.scrollWidth; measure(); }, [gran, cols.length, measure]);
-  useEffect(() => { window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, [measure]);
-  const bars = (cx, c) => (
+  useEffect(() => {
+    const el = scr.current;
+    if (!el || typeof ResizeObserver === "undefined") { window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
+  useEffect(() => { const el = scr.current; if (el) el.scrollLeft = el.scrollWidth; }, [slot]);
+  const bars = (cx, c, dim) => (
     <>
-      <rect className="hbar" x={cx - bw - 1} y={y(c.inv)} width={bw} height={Math.max(0, y(0) - y(c.inv))} fill="var(--pos)" rx="2" />
-      <rect className="hbar" x={cx + 1} y={y(c.outv)} width={bw} height={Math.max(0, y(0) - y(c.outv))} fill="var(--neg)" rx="2" />
+      <rect className="hbar" x={cx - bw - 1} y={y(c.inv)} width={bw} height={Math.max(0, y(0) - y(c.inv))} fill="var(--pos)" rx="2" opacity={dim ? .62 : 1} />
+      <rect className="hbar" x={cx + 1} y={y(c.outv)} width={bw} height={Math.max(0, y(0) - y(c.outv))} fill="var(--neg)" rx="2" opacity={dim ? .62 : 1} />
     </>
   );
   const avgOn = sel === "avg";
@@ -2831,12 +2936,12 @@ const PastChart = ({ cols, avg, gran, sel, onSel, h = 1, onH }) => {
         {grid.map((g) => (
           <g key={g}>
             <line x1={AX} x2={AX + AVW} y1={y(g)} y2={y(g)} stroke="var(--line)" strokeDasharray="2 4" />
-            <text className="ax" x={AX - 5} y={y(g) + 3} textAnchor="end">{eurK(g)}</text>
+            <text className="ax" x={AX - 5} y={y(g) + 3.5} textAnchor="end">{axK(g)}</text>
           </g>
         ))}
         {avg ? (
-          <g className="avgcol" onClick={() => onSel("avg")} style={{ cursor: "pointer" }}>
-            <rect x={AX + 3} y={T - 4} width={AVW - 8} height={H - T - B + 8} rx="7" fill={avgOn ? "var(--act-weak)" : "var(--card-2)"} />
+          <g className="avgcol" onClick={() => onSel("avg")} style={{ cursor: "pointer" }} role="button" aria-label="Media">
+            <rect className={"colbg avg" + (avgOn ? " on" : "")} x={AX + 3.5} y={T - 4.5} width={AVW - 9} height={H - T + 2} rx="8" />
             {bars(AX + AVW / 2 - 1, avg)}
             <text className="lbl" x={AX + AVW / 2 - 1} y={H - 18} textAnchor="middle" style={{ fontWeight: 700, fill: avgOn ? "var(--ink)" : "var(--ink-2)" }}>{avg.proj ? "proiez." : "media"}</text>
             {avg.proj && <text className="lbl" x={AX + AVW / 2 - 1} y={H - 5} textAnchor="middle" style={{ fontSize: 9 }}>annua</text>}
@@ -2847,14 +2952,14 @@ const PastChart = ({ cols, avg, gran, sel, onSel, h = 1, onH }) => {
         <line x1={AX + AVW - .5} x2={AX + AVW - .5} y1={T - 4} y2={H - B + 4} stroke="var(--line-2)" />
       </svg>
       <div className="scr" ref={scr} onScroll={measure}>
-        <svg className="chart fixed" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+        <svg className="chart fixed cols" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {grid.map((g) => <line key={g} x1={0} x2={W} y1={y(g)} y2={y(g)} stroke="var(--line)" strokeDasharray="2 4" />)}
           {cols.map((c, i) => {
             const cx = slot * i + slot / 2, on = sel === i;
             return (
-              <g key={c.key} onClick={() => onSel(i)} style={{ cursor: "pointer" }} opacity={sel == null || on ? 1 : .45}>
-                <rect x={slot * i + 2} y={T - 4} width={slot - 4} height={H - T - B + 8} fill={on ? "var(--act-weak)" : "transparent"} rx="6" />
-                {bars(cx, c)}
+              <g key={c.key} onClick={() => onSel(i)} style={{ cursor: "pointer" }}>
+                <rect className={"colbg" + (on ? " on" : "")} x={slot * i + 2.5} y={T - 4.5} width={slot - 5} height={H - T + 2} rx="8" />
+                {bars(cx, c, sel != null && !on)}
                 <text className="lbl" x={cx} y={H - 18} textAnchor="middle" style={{ fontWeight: on ? 700 : 400, fill: on ? "var(--ink)" : "var(--ink-3)" }}>{c.label}</text>
                 {c.sub && <text className="lbl" x={cx} y={H - 5} textAnchor="middle" style={{ fontSize: 9 }}>{c.sub}</text>}
               </g>
@@ -2869,22 +2974,35 @@ const PastChart = ({ cols, avg, gran, sel, onSel, h = 1, onH }) => {
     </>
   );
 };
-const PeriodBars = ({ inv, outv }) => {
-  const W = 390, H = 170, T = 24, B = 26;
-  const hi = Math.max(1, inv, outv) * 1.08;
+/* Periodo scelto a mano: due colonne, con le linee di riferimento e i
+   valori sull'asse come gli altri grafici. */
+const PeriodBars = ({ inv, outv, width, height = 170 }) => {
+  const [box, bw] = useWidth();
+  const W = width || bw, H = height, T = 24, B = 26, L = 38, R = 8;
+  const step = gridStep(Math.max(1, inv, outv) * 1.08);
+  const hi = Math.max(step, Math.ceil(Math.max(1, inv, outv) * 1.08 / step) * step);
   const y = (v) => T + (1 - v / hi) * (H - T - B);
-  const col = [["Entrate", inv, "var(--pos)", W * .3], ["Uscite", outv, "var(--neg)", W * .7]];
+  const grid = []; for (let g = 0; g <= hi + .001; g += step) grid.push(g);
+  const pw = W - L - R, bwid = Math.min(84, pw * .28);
+  const col = [["Entrate", inv, "var(--pos)", L + pw * .3], ["Uscite", outv, "var(--neg)", L + pw * .72]];
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`}>
-      <line x1={20} x2={W - 20} y1={y(0)} y2={y(0)} stroke="var(--line-2)" />
+    <div className="rchart" ref={box}>
+    <svg className="chart fixed" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Entrate ${eur(inv)}, uscite ${eur(outv)}`}>
+      {grid.map((g) => (
+        <g key={g}>
+          <line x1={L} x2={W - R} y1={y(g)} y2={y(g)} stroke={g === 0 ? "var(--line-2)" : "var(--line)"} strokeDasharray={g === 0 ? "" : "2 4"} />
+          <text className="ax" x={L - 6} y={y(g) + 3.5} textAnchor="end">{axK(g)}</text>
+        </g>
+      ))}
       {col.map(([l, v, c, cx]) => (
         <g key={l}>
-          <rect x={cx - 42} y={y(v)} width={84} height={Math.max(0, y(0) - y(v))} rx="6" fill={c} />
+          <rect className="hbar" x={cx - bwid / 2} y={y(v)} width={bwid} height={Math.max(0, y(0) - y(v))} rx="6" fill={c} />
           <text x={cx} y={y(v) - 7} textAnchor="middle" style={{ fontSize: 12, fill: "var(--ink)", fontWeight: 700 }}>{eur(v)}</text>
           <text className="lbl" x={cx} y={H - 7} textAnchor="middle" style={{ fontSize: 11.5 }}>{l}</text>
         </g>
       ))}
     </svg>
+    </div>
   );
 };
 
@@ -3019,7 +3137,37 @@ const SuggestRail = ({ list, taken, onPick }) => {
     </div>
   );
 };
-const PresentView = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, open }) => {
+/* Presente in due pezzi che stanno anche da soli: PresentHero (quello che
+   va nella fascia blu: Riserva, nei Fondi, in tutto, Fai il Punto) e
+   PresentBody (la carta: Piano del mese, avvisi, entrate, Fondi, Stelle,
+   Investimenti). PresentView li mette uno sopra l'altro per il telefono. */
+const PresentHero = ({ cfg, E, lastPoint, act, open }) => {
+  const resAnim = useCountUp(E.res);
+  const daysPoint = lastPoint ? daysBetween(lastPoint, todayISO()) : null;
+  const pointDue = daysPoint == null || daysPoint > 30;
+  return (
+    <>
+      <div className="lbl">
+        <button className="row" style={{ gap: 6, color: "inherit" }} onClick={() => open({ type: "reserve" })}>
+          <Anchor size={13} /> Riserva <ChevronRight size={13} style={{ opacity: .6 }} /></button>
+        <Hint dark to="riserva">Il conto dove arrivano le entrate. Riempie Fondi e Stelle; quello che resta è libero.</Hint>
+        <div className="grow" />
+        <EyeBtn hide={cfg.hide} onToggle={act.toggleHide} dark />
+      </div>
+      <button className={"big num mask" + (E.res < -0.005 ? " neg" : "")} aria-label={"Riserva " + eur(E.res)} onClick={() => open({ type: "reserve" })}>{eur(resAnim)}</button>
+      <div className="sub">
+        <span>nei Fondi <b className="num mask">{eur(E.inFunds)}</b></span>
+        <span>in tutto <b className="num mask">{eur(E.netWorth)}</b></span>
+      </div>
+      <button className={"pointbtn" + (pointDue ? " due" : "")} onClick={() => open({ type: "point" })}>
+        <Scale size={17} />
+        <b>Fai il Punto</b>
+        <small>{daysPoint == null ? "mai fatto" : daysPoint === 0 ? "fatto oggi" : daysPoint === 1 ? "ieri" : `${daysPoint} giorni fa`}</small>
+      </button>
+    </>
+  );
+};
+const PresentBody = ({ cfg, E, F, txs, freq, lastRefill, act, open }) => {
   const all = orderFunds(cfg.funds, freq);
   /* tre sezioni: Fondi, Stelle (con la Cometa), Investimenti (i fuori conto) */
   const funds = all.filter((f) => !f.star && !isComet(f) && !isOut(f));
@@ -3029,9 +3177,6 @@ const PresentView = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, open })
   const cl = { ...DEFAULT_CFG.collapsed, ...(cfg.collapsed || {}) };
   const planOpen = !cl.plan;
   const pct = F.income > 0 ? Math.round((F.totalRefill / F.income) * 100) : null;
-  const resAnim = useCountUp(E.res);
-  const daysPoint = lastPoint ? daysBetween(lastPoint, todayISO()) : null;
-  const pointDue = daysPoint == null || daysPoint > 30;
   const badStars = F.stars.filter((s) => !s.ok && s.need > 0);
   const negFunds = funds.filter((f) => (E.bal[f.id] || 0) < -0.005);
   const fundsTot = r2(funds.reduce((s, f) => s + (E.bal[f.id] || 0), 0));
@@ -3043,29 +3188,6 @@ const PresentView = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, open })
   const nextRefill = refillDates(cfg, lastRefill && lastRefill > todayISO() ? lastRefill : todayISO(), isoAt(3, 28))[0];
   return (
     <>
-      <div className="sky">
-        <SkyDots />
-        <div className="skybody">
-          <div className="lbl">
-            <button className="row" style={{ gap: 6, color: "inherit" }} onClick={() => open({ type: "reserve" })}>
-              <Anchor size={13} /> Riserva <ChevronRight size={13} style={{ opacity: .6 }} /></button>
-            <Hint dark to="riserva">Il conto dove arrivano le entrate. Riempie Fondi e Stelle; quello che resta è libero.</Hint>
-            <div className="grow" />
-            <EyeBtn hide={cfg.hide} onToggle={act.toggleHide} dark />
-          </div>
-          <button className={"big num mask" + (E.res < -0.005 ? " neg" : "")} onClick={() => open({ type: "reserve" })}>{eur(resAnim)}</button>
-          <div className="sub">
-            <span>nei Fondi <b className="num mask">{eur(E.inFunds)}</b></span>
-            <span>in tutto <b className="num mask">{eur(E.netWorth)}</b></span>
-          </div>
-          <button className={"pointbtn" + (pointDue ? " due" : "")} onClick={() => open({ type: "point" })}>
-            <Scale size={17} />
-            <b>Fai il Punto</b>
-            <small>{daysPoint == null ? "mai fatto" : daysPoint === 0 ? "fatto oggi" : daysPoint === 1 ? "ieri" : `${daysPoint} giorni fa`}</small>
-          </button>
-        </div>
-      </div>
-
       {/* Piano del mese: il tocco apre e chiude il dettaglio, la freccia apre il Piano */}
       <div className={"plancard" + (planOpen ? " open" : " closed")} role="button" tabIndex={0} aria-expanded={planOpen} onClick={() => act.toggleSection("plan")}
         onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) act.toggleSection("plan"); }}>
@@ -3160,6 +3282,12 @@ const PresentView = ({ cfg, E, F, txs, freq, lastPoint, lastRefill, act, open })
     </>
   );
 };
+const PresentView = (p) => (
+  <>
+    <SkyBand cls="s-present"><PresentHero {...p} /></SkyBand>
+    <Paper><PresentBody {...p} /></Paper>
+  </>
+);
 
 /* ============================= PASSATO ==================================
    Settimane, mesi, anni, oppure un periodo scelto da giorno a giorno. */
@@ -3281,7 +3409,12 @@ const AVG_UNIT = { w: ["settimana", "settimane"], m: ["mese", "mesi"], y: ["anno
 const avgSpan = (g, n) => { const fem = g === "w"; return n === 1 ? `${fem ? "ultima" : "ultimo"} ${AVG_UNIT[g][0]}` : `${fem ? "ultime" : "ultimi"} ${n} ${AVG_UNIT[g][1]}`; };
 const avgTitle = (a) => (!a ? "" : a.proj ? `Proiezione annua, media di ${a.months === 1 ? "un mese" : a.months + " mesi"} per 12`
   : `${AVG_WORD[a.gran]}, ${avgSpan(a.gran, a.n)}${a.short ? ` (non ce ne sono ${a.asked} ${a.gran === "w" ? "complete" : "completi"})` : ""}`);
-const PastView = ({ cfg, txs, act, open }) => {
+/* Passato in tre pezzi. usePast tiene scelte e conti (unita', colonna,
+   media, periodo, vista) e li passa a PastHero (fascia blu: periodo scelto,
+   saldo, entrate e uscite, selettore, istogramma) e a PastBody (carta:
+   Cerca, per voce o in elenco). Chi li usa separati chiama usePast una
+   volta e da' lo stesso P a tutti e due. */
+const usePast = (cfg, txs) => {
   const [view, setView] = useState("cat");
   const [shown, setShown] = useState(30);
   const [gran, setGran] = useState("m");
@@ -3310,7 +3443,6 @@ const PastView = ({ cfg, txs, act, open }) => {
     return { key: "c", inv: r2(inv), outv: r2(outv), test: (d) => d >= a && d <= b, long: `dal ${dayShort(a)} al ${dayShort(b)}` };
   }, [flows, gran, from, to]);
   const avgLong = avgTitle(avg);
-  const histH = normUi(cfg.ui).histH;
   const cur = gran === "c" ? custom
     : sel === "avg" && avg ? { ...avg, long: avgLong }
     : cols[sel == null || sel === "avg" || sel >= cols.length ? cols.length - 1 : sel];
@@ -3332,55 +3464,67 @@ const PastView = ({ cfg, txs, act, open }) => {
   /* elenco cronologico del periodo scelto, dal piu' recente */
   const chrono = useMemo(() => (view === "time" ? flows.filter((t) => cur.test(t.date))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0)) : []), [view, flows, cur]);
+  const long = isAvg ? avgLong : cur.long;
+  return { view, setView, shown, setShown, gran, setGran, sel, setSel, avgN, setAvgN: (n) => setAvgNs((o) => ({ ...o, [gran]: n })),
+    from, setFrom, to, setTo, cols, avg, custom, cur, cats, isAvg, chrono, long,
+    title: long ? long.charAt(0).toUpperCase() + long.slice(1) : "" };
+};
+/* chartH: altezza in px dell'istogramma, per chi lo mette in un riquadro di
+   misura sua (allora la maniglia non c'e'); senza, valgono le tre altezze. */
+const PastHero = ({ P, cfg, act, open, chartH }) => {
+  const { gran, cur, avg, cols, sel, isAvg } = P;
+  const saldo = r2(cur.inv - cur.outv);
+  const histH = normUi(cfg.ui).histH;
+  return (
+    <>
+      <div className="lbl">
+        <Landmark size={13} /> <span className="per">{P.title}</span>
+        <Hint dark to="passato">Entrate e spese registrate. Tocca una colonna, poi una voce per vedere e correggere i movimenti.</Hint>
+        <div className="grow" />
+        <button className="icobtn" aria-label="Esporta i movimenti" onClick={() => open({ type: "export" })}><FileSpreadsheet size={18} /></button>
+      </div>
+      <div className={"big num" + (saldo < -0.005 ? " neg" : "")} aria-label={"Saldo " + eur(saldo)}>{saldo < -0.005 ? "-" : "+"}{eur(Math.abs(saldo))}</div>
+      <div className="sub">
+        {isAvg && <span>{cur.proj ? "Saldo annuo" : "Saldo medio"}</span>}
+        <span><i className="k" style={{ background: "var(--pos)" }} />entrate <b className="num">{eur(cur.inv)}</b></span>
+        <span><i className="k" style={{ background: "var(--neg)" }} />uscite <b className="num">{eur(cur.outv)}</b></span>
+      </div>
+      <div className="granseg"><Seg value={gran} onChange={(g) => { P.setGran(g); P.setSel(null); }} items={GRANS} /></div>
+      {gran !== "c" ? (
+        <div className="row avgsel">
+          <span className="t-xs dim">{AVG_LEAD[gran]}</span>
+          <Pills value={P.avgN} onChange={P.setAvgN} items={AVG_OPTS[gran].map((n) => [n, String(n)])} />
+          <span className="t-xs dim">{AVG_UNIT[gran][1]}</span>
+          <Hint dark to="passato">Il tuo ritmo medio per {AVG_UNIT[gran][0]}. Conta solo {gran === "w" ? "le settimane complete" : gran === "y" ? "gli anni completi" : "i mesi completi"}: {gran === "w" ? "quella" : "quello"} in corso resta fuori.{gran === "y" ? " Senza un anno completo vedi la proiezione annua: la media mensile per 12." : ""}</Hint>
+          {avg && avg.proj && <span className="tag proj">proiezione annua</span>}
+          {avg && !avg.proj && avg.short && <span className="t-xs faint avgshort">per ora {avg.n === 1 ? (gran === "w" ? "una sola" : "uno solo") : avg.n}</span>}
+        </div>
+      ) : (
+        <div className="row perdates">
+          <div className="field grow"><label htmlFor="pdal">Dal</label><input id="pdal" className="inp sm" type="date" value={P.from} max={todayISO()} onChange={(e) => e.target.value && P.setFrom(e.target.value)} /></div>
+          <div className="field grow"><label htmlFor="pal">Al</label><input id="pal" className="inp sm" type="date" value={P.to} max={todayISO()} onChange={(e) => e.target.value && P.setTo(e.target.value)} /></div>
+        </div>
+      )}
+      <div className="skychart">
+        {gran === "c" ? <PeriodBars inv={P.custom.inv} outv={P.custom.outv} height={chartH || 150} />
+          : <PastChart cols={cols} avg={avg} gran={gran} sel={sel == null ? cols.length - 1 : sel} onSel={P.setSel} h={histH} height={chartH}
+              onH={act && !chartH ? (i) => act.setUi({ histH: i }) : null} />}
+      </div>
+    </>
+  );
+};
+const PastBody = ({ P, cfg, open }) => {
+  const { view, shown, cur, cats, isAvg, chrono } = P;
   const fOf = (id) => cfg.funds.find((f) => f.id === id), lOf = (id) => cfg.incomes.find((l) => l.id === id);
   return (
     <>
-      <div className="pad" style={{ paddingTop: 14 }}>
-        <div className="row" style={{ marginBottom: 12 }}>
-          <div className="t-h">Passato</div>
-          <Hint to="passato">Entrate e spese registrate. Tocca una colonna, poi una voce per vedere e correggere i movimenti.</Hint>
-          <div className="grow" /><span className="t-xs faint">quello che è successo</span>
-          <button className="icobtn" aria-label="Cerca nei movimenti" onClick={() => open({ type: "search", test: cur.test, long: isAvg ? avgLong : cur.long })}><Search size={18} /></button>
-          <button className="icobtn" aria-label="Esporta i movimenti" onClick={() => open({ type: "export" })}><FileSpreadsheet size={18} /></button>
-        </div>
-        <Seg value={gran} onChange={(g) => { setGran(g); setSel(null); }} items={GRANS} />
-        <div className="card" style={{ padding: "12px 10px 6px", marginTop: 10 }}>
-          {gran !== "c" ? (
-            <div className="row avgsel" style={{ gap: 6, padding: "0 4px 8px", flexWrap: "wrap" }}>
-              <span className="t-xs dim">{AVG_LEAD[gran]}</span>
-              <Pills value={avgN} onChange={(n) => setAvgNs((o) => ({ ...o, [gran]: n }))} items={AVG_OPTS[gran].map((n) => [n, String(n)])} />
-              <span className="t-xs dim">{AVG_UNIT[gran][1]}</span>
-              <Hint to="passato">Il tuo ritmo medio per {AVG_UNIT[gran][0]}. Conta solo {gran === "w" ? "le settimane complete" : gran === "y" ? "gli anni completi" : "i mesi completi"}: {gran === "w" ? "quella" : "quello"} in corso resta fuori.{gran === "y" ? " Senza un anno completo vedi la proiezione annua: la media mensile per 12." : ""}</Hint>
-              {avg && avg.proj && <span className="tag proj">proiezione annua</span>}
-              {avg && !avg.proj && avg.short && <span className="t-xs faint avgshort">per ora {avg.n === 1 ? (gran === "w" ? "una sola" : "uno solo") : avg.n}</span>}
-            </div>
-          ) : (
-            <div className="row" style={{ gap: 8, padding: "0 4px 8px" }}>
-              <div className="field grow"><label>Dal</label><input className="inp sm" type="date" value={from} max={todayISO()} onChange={(e) => e.target.value && setFrom(e.target.value)} /></div>
-              <div className="field grow"><label>Al</label><input className="inp sm" type="date" value={to} max={todayISO()} onChange={(e) => e.target.value && setTo(e.target.value)} /></div>
-            </div>
-          )}
-          {gran === "c" ? <PeriodBars inv={custom.inv} outv={custom.outv} />
-            : <PastChart cols={cols} avg={avg} gran={gran} sel={sel == null ? cols.length - 1 : sel} onSel={setSel} h={histH} onH={act ? (i) => act.setUi({ histH: i }) : null} />}
-          <div className="legend" style={{ padding: "6px 6px 6px" }}>
-            <span><i style={{ background: "var(--pos)" }} />Entrate</span>
-            <span><i style={{ background: "var(--neg)" }} />Uscite</span>
-          </div>
-        </div>
-        <div className="card" style={{ marginTop: 10 }}>
-          <div className="t-s b" style={{ marginBottom: 8 }}>{cur.long ? cur.long.charAt(0).toUpperCase() + cur.long.slice(1) : ""}</div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-            <div><div className="t-xs faint">Entrate</div><div className="num b" style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.inv)}</div></div>
-            <div><div className="t-xs faint">Uscite</div><div className="num b" style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.outv)}</div></div>
-            <div><div className="t-xs faint">{isAvg ? (cur.proj ? "Saldo annuo" : "Saldo medio") : "Saldo"}</div><div className={"num b " + (cur.inv - cur.outv >= 0 ? "pos" : "neg")} style={{ fontSize: 15, marginTop: 2 }}>{eur(cur.inv - cur.outv)}</div></div>
-          </div>
-        </div>
-      </div>
-      <div className="pad" style={{ marginTop: 14 }}>
-        <Seg value={view} onChange={(v) => { setView(v); setShown(30); }} items={[["cat", "Per voce"], ["time", "Cronologico"]]} />
+      <div className="pad pasttools">
+        <button className="cercabtn" aria-label="Cerca nei movimenti" onClick={() => open({ type: "search", test: cur.test, long: P.long })}>
+          <Search size={16} /><span>Cerca nota, voce, importo</span></button>
+        <Seg value={view} onChange={(v) => { P.setView(v); P.setShown(30); }} items={[["cat", "Per voce"], ["time", "Elenco"]]} />
       </div>
       {view === "time" && (
-        <div className="pad" style={{ marginTop: 10 }}>
+        <div className="pad" style={{ marginTop: 12 }}>
           {chrono.length === 0 ? <div className="empty">Niente in questo periodo.</div> : (
             <div className="card" style={{ padding: "0 14px" }}>
               {chrono.slice(0, shown).map((t, i) => {
@@ -3401,20 +3545,20 @@ const PastView = ({ cfg, txs, act, open }) => {
               })}
             </div>
           )}
-          {chrono.length > shown && <button className="btn ghost sm" style={{ marginTop: 8, width: "100%" }} onClick={() => setShown(shown + 30)}>
+          {chrono.length > shown && <button className="btn ghost sm" style={{ marginTop: 8, width: "100%" }} onClick={() => P.setShown(shown + 30)}>
             Visualizza altri {Math.min(30, chrono.length - shown)} <span className="faint" style={{ fontWeight: 400 }}>di {chrono.length - shown}</span></button>}
         </div>
       )}
       {view === "cat" && [["Uscite", cats.outs, cur.outv, "out"], ["Entrate", cats.ins, cur.inv, "in"]].map(([title, list, tot, kind]) => (
         <div key={kind}>
-          <div className="sec"><h2>{title}</h2><span className="cnt">{list.length ? eur(tot) + (isAvg ? (cur.proj ? " in proiezione" : " in media") : "") : ""}</span></div>
+          <div className="sec"><h2>{title}</h2><span className="cnt num">{list.length ? eur(tot) + (isAvg ? (cur.proj ? " in proiezione" : " in media") : "") : ""}</span></div>
           <div className="list">
             {list.length === 0 ? <div className="empty">Niente in questo periodo.</div> : list.map((c) => {
               const col = kind === "out" ? colOf(c.f || { icon: "wallet" }) : colOf(c.l || { icon: "salary" });
               const ico = kind === "out" ? (c.f?.icon || "wallet") : (c.l?.icon || "gift");
               return (
                 <button key={c.id} className="fund" style={{ gridTemplateColumns: "34px 1fr auto" }}
-                  onClick={() => open({ type: "cat", kind, id: c.id, name: c.name, test: cur.test, long: isAvg ? avgLong : cur.long })}>
+                  onClick={() => open({ type: "cat", kind, id: c.id, name: c.name, test: cur.test, long: P.long })}>
                   <div className="ico" style={{ background: col, width: 34, height: 34, borderRadius: 11 }}><IcoOf k={ico} size={16} /></div>
                   <div style={{ minWidth: 0 }}><div className="nm"><span>{c.name}</span></div>
                     <div className="meta">{pctFmt(tot > 0 ? c.v / tot * 100 : 0)} del totale</div></div>
@@ -3429,20 +3573,61 @@ const PastView = ({ cfg, txs, act, open }) => {
     </>
   );
 };
+const PastView = ({ cfg, txs, act, open }) => {
+  const P = usePast(cfg, txs);
+  return (
+    <>
+      <SkyBand cls={"s-past" + (P.gran !== "c" && act ? " grip" : "")}><PastHero P={P} cfg={cfg} act={act} open={open} /></SkyBand>
+      <Paper><PastBody P={P} cfg={cfg} open={open} /></Paper>
+    </>
+  );
+};
 
 /* ============================== FUTURO ================================== */
-const FutureView = ({ cfg, E, F, act, open }) => {
+/* Futuro in tre pezzi, come il Passato: useFuture tiene le scelte (Riserva
+   o in tutto, Stella messa a fuoco) e la serie; FutureHero va nella fascia
+   blu (cifra prevista in ottone, selettori, grafico); FutureBody e' la
+   carta (verdetto, Mese per mese, Stelle). */
+const useFuture = (E, F) => {
   const [mode, setMode] = useState("res");
   const [sel, setSel] = useState(null);
   const points = F.series.map((s) => ({ label: s.label, v: mode === "res" ? s.res : s.net }));
   const last = points[points.length - 1];
+  const now = mode === "res" ? E.res : E.netWorth;
+  return { mode, setMode, sel, setSel, points, last, now, end: last ? last.v : 0, delta: r2((last ? last.v : 0) - now) };
+};
+const FutureHero = ({ V, cfg, F, act, chartH }) => {
+  const { mode, end, delta } = V;
+  const bigAnim = useCountUp(end);
+  return (
+    <>
+      <div className="lbl">
+        <Sparkles size={13} /> <span className="per">{mode === "res" ? "Riserva prevista" : "Patrimonio previsto"} a {ymTag(ymAt(F.H))}</span>
+        <Hint dark to="futuro">Dove arrivi se non cambia niente: si calcola dal Piano, mese per mese. La Riserva è denaro libero: se cresce molto sopra zero non ha una rotta, assegnalo a Stelle o Fondi.</Hint>
+        <div className="grow" />
+        <EyeBtn hide={cfg.hide} onToggle={act.toggleHide} dark />
+      </div>
+      <div className={"big num mask" + (end < -0.005 ? " neg" : " ot")} aria-label={(mode === "res" ? "Riserva prevista " : "Patrimonio previsto ") + eur(end)}>{eur(bigAnim)}</div>
+      <div className="sub">
+        <span>oggi <b className="num mask">{eur(V.now)}</b></span>
+        <span>{delta >= 0 ? "cresce di" : "cala di"} <b className="num mask">{eur(Math.abs(delta))}</b></span>
+      </div>
+      <div className="ctrls">
+        <div role="group" aria-label="Cosa mostrare"><Pills value={mode} onChange={V.setMode} items={[["res", "Riserva"], ["net", "In tutto"]]} /></div>
+        <div role="group" aria-label="Orizzonte in mesi" className="hz"><Pills value={F.H} onChange={(h) => act.setHorizon(h)} items={HORIZONS.map((h) => [h, String(h)])} /></div>
+      </div>
+      <div className="skychart mask"><RouteChart points={V.points} stars={F.stars} sel={V.sel} onSel={V.setSel} height={chartH || 150} /></div>
+    </>
+  );
+};
+const FutureBody = ({ V, cfg, E, F, open }) => {
+  const { sel, mode } = V;
   const bad = F.stars.filter((s) => !s.ok && s.need > 0);
   let verdict, vsub, vcol;
   if (F.income <= 0 && F.totalRefill <= 0) { verdict = "Nessuna rotta ancora"; vsub = "Dichiara le Entrate e le assegnazioni nel Piano."; vcol = "var(--ink-3)"; }
   else if (F.resNegAt != null) { verdict = `Riserva esaurita a ${ymTag(ymAt(F.resNegAt))}`; vsub = "Con il Piano di adesso i soldi finiscono prima dell'orizzonte."; vcol = STAR_LATE; }
   else if (bad.length) { verdict = bad.length === 1 ? "Una Stella in ritardo" : `${bad.length} Stelle in ritardo`; vsub = bad[0].gap > 0 ? `"${bad[0].f.name}": servono ${eur(bad[0].gap)} in più al mese.` : `"${bad[0].f.name}" non arriva entro la data.`; vcol = STAR_OK; }
-  else { verdict = "Rotta sostenibile"; vsub = `In ${F.H} mesi la Riserva ${F.resDelta >= 0 ? "cresce" : "cala"} di ${eur(Math.abs((last?.v || 0) - (mode === "res" ? E.res : E.netWorth)))}.`; vcol = "var(--pos)"; }
-  const bigAnim = useCountUp(last ? last.v : 0);
+  else { verdict = "Rotta sostenibile"; vsub = `In ${F.H} mesi ${mode === "res" ? "la Riserva" : "il patrimonio"} ${V.delta >= 0 ? "cresce" : "cala"} di ${eur(Math.abs(V.delta))}.`; vcol = "var(--pos)"; }
   const [vOpen, setVOpen] = useState(false);
   /* Consiglio: se a fine orizzonte la Riserva supera un mese di entrate,
      sono soldi senza rotta, da assegnare a una Stella o a un Fondo. */
@@ -3454,33 +3639,14 @@ const FutureView = ({ cfg, E, F, act, open }) => {
     s: s.need <= 0 ? "Traguardo raggiunto." : !s.ok ? (s.gap > 0 ? `In ritardo: ${starPhrase(s)}. Servono ${eur(s.gap)} in più al mese, oppure sposta la data.` : `Non arriva entro ${ymTag(ymOf(s.f.star.date))}: ${starPhrase(s)}.`)
       : `In tempo: ${starPhrase(s)}.` }));
   if (excess) details.push({ c: "var(--act)", t: "Consiglio", s: `A ${ymTag(ymAt(F.H))} la Riserva arriva a ${eur(excess)}, più di un mese di entrate: sono soldi senza rotta. Assegnali a una Stella o a un Fondo, oppure dai una destinazione alle entrate nel Piano.` });
+  const nStars = F.stars.length + (F.comet ? 1 : 0);
+  const starsTot = r2(F.stars.reduce((a, s) => a + (s.have || 0), 0) + (F.comet ? Math.max(0, E.bal[F.comet.f.id] || 0) : 0));
   return (
     <>
-      <div className="pad" style={{ paddingTop: 14 }}>
-        <div className="row" style={{ marginBottom: 12 }}>
-          <div className="t-h">Futuro</div>
-          <Hint to="futuro">Dove arrivi se non cambia niente. Si calcola dal Piano, mese per mese.</Hint>
-          <div className="grow" /><span className="t-xs faint">se non cambia niente</span>
-          <EyeBtn hide={cfg.hide} onToggle={act.toggleHide} />
-        </div>
-        <div className="ctrls">
-          <Pills value={mode} onChange={setMode} items={[["res", "Riserva"], ["net", "In tutto"]]} />
-          <div className="row" style={{ gap: 6 }}>
-            <Pills value={F.H} onChange={(h) => act.setHorizon(h)} items={HORIZONS.map((h) => [h, String(h)])} />
-            <span className="t-xs dim">mesi</span>
-          </div>
-        </div>
-        <div style={{ margin: "14px 0 4px" }}>
-          <div className="row" style={{ gap: 6 }}><span className="t-xs dim">{mode === "res" ? "Riserva prevista" : "Patrimonio previsto"} a {ymTag(ymAt(F.H))}</span>
-            {mode === "res" && <Hint to="futuro">La Riserva è denaro libero. Se cresce molto sopra zero non ha una rotta: assegnalo a Stelle o Fondi.</Hint>}</div>
-          <div className={"num t-xl mask" + ((last?.v || 0) < -0.005 ? " neg" : "")} style={{ marginTop: 4, color: (last?.v || 0) < -0.005 ? undefined : "var(--ottone)" }}>{eur(bigAnim)}</div>
-        </div>
-        <RouteChart points={points} stars={F.stars} sel={sel} onSel={setSel} />
-      </div>
-      <div style={{ marginTop: 6 }}>
+      <div style={{ paddingTop: 16 }}>
         <div className={"verdict" + (vOpen ? " open" : "")}>
           <button className="vh" aria-expanded={vOpen} onClick={() => setVOpen(!vOpen)}>
-            <span className="dotc" style={{ background: vcol }} />
+            <span className="dotc" style={{ color: vcol }} />
             <div className="grow"><b>{verdict}</b><small className="mask">{vsub}</small>
               {excess > 0 && !vOpen && <span className="tip">Un consiglio sulla Riserva</span>}</div>
             {details.length > 0 && <ChevronDown size={18} className="chev" />}
@@ -3489,11 +3655,11 @@ const FutureView = ({ cfg, E, F, act, open }) => {
             {details.map((x, i) => <div key={i}><b><i style={{ background: x.c }} />{x.t}</b>{x.s}</div>)}
           </div>}
         </div>
-        <button className="btn line distbtn" onClick={() => open({ type: "dist" })}><Table2 size={16} /> Mese per mese</button>
+        <button className="btn ghost distbtn" onClick={() => open({ type: "dist" })}><Table2 size={16} /> Mese per mese</button>
       </div>
       <div className="sec"><h2>Stelle</h2>
         <Hint to="stella">I tuoi traguardi. Ognuno dice quando arriva con il Piano di adesso.</Hint>
-        <span className="cnt">{F.stars.length + (F.comet ? 1 : 0) ? `${F.stars.length + (F.comet ? 1 : 0)}` : ""}</span><div className="grow" />
+        <span className="cnt">{nStars ? `${nStars}${starsTot > 0 ? ` - ${eur(starsTot)}` : ""}` : ""}</span><div className="grow" />
         <button className="add" onClick={() => open(cometOf(cfg) ? { type: "fundEdit", star: true } : { type: "starNew" })} aria-label="Nuova Stella"><Plus size={17} /></button></div>
       <div className="list">
         {F.comet && (() => { const cm = F.comet, nx = cm.dues[0], bal = E.bal[cm.f.id] || 0; return (
@@ -3505,7 +3671,7 @@ const FutureView = ({ cfg, E, F, act, open }) => {
           </button>); })()}
         {F.stars.length === 0 ? F.comet ? null : <div className="empty">Nessuna Stella sulla rotta. Aggiungine una dal +: un traguardo, una data, e vedi quando arrivi.</div>
           : F.stars.map((s) => (
-            <button key={s.f.id} className="starrow" style={{ outline: sel === s.f.id ? "1px solid var(--act-line)" : "none" }}
+            <button key={s.f.id} className={"starrow" + (sel === s.f.id ? " focus" : "")}
               onClick={() => open({ type: "fund", id: s.f.id })}>
               <Ring p={s.p} color={s.ok ? STAR_OK : STAR_LATE} icon={s.f.icon} />
               <div style={{ minWidth: 0 }}><div className="nm">{s.f.name}</div>
@@ -3514,6 +3680,15 @@ const FutureView = ({ cfg, E, F, act, open }) => {
             </button>
           ))}
       </div>
+    </>
+  );
+};
+const FutureView = ({ cfg, E, F, act, open }) => {
+  const V = useFuture(E, F);
+  return (
+    <>
+      <SkyBand cls="s-future"><FutureHero V={V} cfg={cfg} F={F} act={act} /></SkyBand>
+      <Paper><FutureBody V={V} cfg={cfg} E={E} F={F} open={open} /></Paper>
     </>
   );
 };
@@ -5858,7 +6033,6 @@ export default function Sestante() {
   const [syncRun, setSyncRun] = useState("");
   const syncWho = useRef(""), syncAgain = useRef(false), syncMute = useRef(false), syncNowRef = useRef(null), savedOnce = useRef(false);
   const stateRef = useRef(null);
-  const night = tab === "future";
   const hintHost = useRef(null);
   const mainRef = useRef(null);
   /* il colore della barra di sistema segue la schermata */
@@ -6444,7 +6618,7 @@ export default function Sestante() {
     <HelpCtx.Provider value={helpCtx}>
     <div className="shell">
       <style>{CSS}</style>
-      <div className={"app" + (night ? " night" : "") + (cfg.hide ? " hide" : "")}>
+      <div className={"app" + (cfg.hide ? " hide" : "")}>
         {splash && <Splash onSkip={() => setSplash(false)} ready={loaded || locked} />}
         {locked && !splash && secHdr && <LockScreen hdr={secHdr} onUnlock={unlock} onReset={resetFromLock} />}
         {first && start === "choose" && <StartScreen onGuided={() => setStart("guided")} onFile={importStart} onDemo={startDemo} syncRun={syncRun}
@@ -6452,7 +6626,6 @@ export default function Sestante() {
         {first && start === "point" && impInfo && <ImportPoint cfg={cfg} E={E} info={impInfo} onDone={finishImportStart} onBack={cancelImportStart} />}
         {showOb && <Onboarding cfg0={null} refillLabel={refillLabel} startMode={cfg.startMode} onDone={finishOnboarding}
           onBack={() => setStart("choose")} />}
-        {night && <NightSky />}
         <header className={"topbar t-" + tab}>
           <span className="wordmark">sestante</span>
           {cfg.demo && loaded && <button className="demob" onClick={exitDemo}><FlaskConical size={13} /> Dati di prova <X size={13} /></button>}

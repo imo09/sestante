@@ -99,7 +99,7 @@ ok("correggi: la Riserva sale della differenza", abs(res1 - res0 - 50.5) < 0.011
 ok("correggi: l'entrata sparisce dal riquadro", pg.locator(".incard.auto").count() == 0)
 pg.wait_for_timeout(4300)
 pg.click(".nb >> text=Passato"); pg.wait_for_timeout(500)
-pg.click(".content >> text=Cronologico"); pg.wait_for_timeout(400)
+pg.click(".content >> text=Elenco"); pg.wait_for_timeout(400)
 ok("passato: stimato e arrivato sul movimento", "stimati 2.150,00, arrivati 2.200,50" in pg.inner_text(".content"), "")
 shot(pg, "04_passato")
 pg.click(".nb >> text=Presente"); pg.wait_for_timeout(400)
